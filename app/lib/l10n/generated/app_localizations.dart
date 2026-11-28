@@ -265,6 +265,234 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Price unavailable'**
   String get priceUnavailable;
+
+  /// No description provided for @authSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get authSignIn;
+
+  /// No description provided for @authSignOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get authSignOut;
+
+  /// No description provided for @authRegisterTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Create account'**
+  String get authRegisterTitle;
+
+  /// No description provided for @authEmailHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get authEmailHint;
+
+  /// No description provided for @authPasswordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get authPasswordHint;
+
+  /// No description provided for @authNewPasswordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'New password'**
+  String get authNewPasswordHint;
+
+  /// No description provided for @authEmailInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid email address'**
+  String get authEmailInvalid;
+
+  /// No description provided for @authPasswordTooShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Password must be at least 8 characters'**
+  String get authPasswordTooShort;
+
+  /// No description provided for @authCodeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'6-digit code'**
+  String get authCodeHint;
+
+  /// No description provided for @authCodeInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the 6-digit code from the email'**
+  String get authCodeInvalid;
+
+  /// No description provided for @authRegisterButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Create account'**
+  String get authRegisterButton;
+
+  /// No description provided for @authRegisterSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'If this address can be registered, a verification code is on its way.'**
+  String get authRegisterSuccess;
+
+  /// No description provided for @authVerifyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify your email'**
+  String get authVerifyTitle;
+
+  /// No description provided for @authVerifyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the 6-digit code we sent to {email}.'**
+  String authVerifyMessage(String email);
+
+  /// No description provided for @authVerifyButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify'**
+  String get authVerifyButton;
+
+  /// No description provided for @authVerifySuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Email verified. Welcome!'**
+  String get authVerifySuccess;
+
+  /// No description provided for @authResendButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Resend code'**
+  String get authResendButton;
+
+  /// No description provided for @authResendCooldown.
+  ///
+  /// In en, this message translates to:
+  /// **'You can resend in {seconds} s'**
+  String authResendCooldown(int seconds);
+
+  /// No description provided for @authLoginTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get authLoginTitle;
+
+  /// No description provided for @authLoginButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get authLoginButton;
+
+  /// No description provided for @authInvalidCredentials.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid email or password.'**
+  String get authInvalidCredentials;
+
+  /// No description provided for @authEmailNotVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify your email before signing in.'**
+  String get authEmailNotVerified;
+
+  /// No description provided for @authCodeInvalidError.
+  ///
+  /// In en, this message translates to:
+  /// **'The code is invalid.'**
+  String get authCodeInvalidError;
+
+  /// No description provided for @authCodeExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'The code has expired.'**
+  String get authCodeExpired;
+
+  /// No description provided for @authCodeTooManyAttempts.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Request a new code.'**
+  String get authCodeTooManyAttempts;
+
+  /// No description provided for @authDailyCodeCap.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many codes requested today.'**
+  String get authDailyCodeCap;
+
+  /// No description provided for @authSessionPersistError.
+  ///
+  /// In en, this message translates to:
+  /// **'We could not keep you signed in on this device. You can sign in manually.'**
+  String get authSessionPersistError;
+
+  /// No description provided for @authResetRequestTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset password'**
+  String get authResetRequestTitle;
+
+  /// No description provided for @authResetRequestButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Send reset code'**
+  String get authResetRequestButton;
+
+  /// No description provided for @authResetRequestSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'If this address is registered, a reset code is on its way.'**
+  String get authResetRequestSuccess;
+
+  /// No description provided for @authResetConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a new password'**
+  String get authResetConfirmTitle;
+
+  /// No description provided for @authResetConfirmButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset password'**
+  String get authResetConfirmButton;
+
+  /// No description provided for @authResetConfirmSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Password updated. You can sign in now.'**
+  String get authResetConfirmSuccess;
+
+  /// No description provided for @authForgotPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot password?'**
+  String get authForgotPassword;
+
+  /// No description provided for @authNoAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'No account yet? Create one'**
+  String get authNoAccount;
+
+  /// No description provided for @authHaveAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Already have an account? Sign in'**
+  String get authHaveAccount;
+
+  /// No description provided for @authGoToVerify.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify email'**
+  String get authGoToVerify;
+
+  /// No description provided for @authSignedInAs.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in'**
+  String get authSignedInAs;
 }
 
 class _AppLocalizationsDelegate

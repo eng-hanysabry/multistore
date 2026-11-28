@@ -97,4 +97,127 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get priceUnavailable => 'Price unavailable';
+
+  @override
+  String get authSignIn => 'Sign in';
+
+  @override
+  String get authSignOut => 'Sign out';
+
+  @override
+  String get authRegisterTitle => 'Create account';
+
+  @override
+  String get authEmailHint => 'Email';
+
+  @override
+  String get authPasswordHint => 'Password';
+
+  @override
+  String get authNewPasswordHint => 'New password';
+
+  @override
+  String get authEmailInvalid => 'Enter a valid email address';
+
+  @override
+  String get authPasswordTooShort => 'Password must be at least 8 characters';
+
+  @override
+  String get authCodeHint => '6-digit code';
+
+  @override
+  String get authCodeInvalid => 'Enter the 6-digit code from the email';
+
+  @override
+  String get authRegisterButton => 'Create account';
+
+  @override
+  String get authRegisterSuccess =>
+      'If this address can be registered, a verification code is on its way.';
+
+  @override
+  String get authVerifyTitle => 'Verify your email';
+
+  @override
+  String authVerifyMessage(String email) {
+    return 'Enter the 6-digit code we sent to $email.';
+  }
+
+  @override
+  String get authVerifyButton => 'Verify';
+
+  @override
+  String get authVerifySuccess => 'Email verified. Welcome!';
+
+  @override
+  String get authResendButton => 'Resend code';
+
+  @override
+  String authResendCooldown(int seconds) {
+    return 'You can resend in $seconds s';
+  }
+
+  @override
+  String get authLoginTitle => 'Sign in';
+
+  @override
+  String get authLoginButton => 'Sign in';
+
+  @override
+  String get authInvalidCredentials => 'Invalid email or password.';
+
+  @override
+  String get authEmailNotVerified => 'Verify your email before signing in.';
+
+  @override
+  String get authCodeInvalidError => 'The code is invalid.';
+
+  @override
+  String get authCodeExpired => 'The code has expired.';
+
+  @override
+  String get authCodeTooManyAttempts =>
+      'Too many attempts. Request a new code.';
+
+  @override
+  String get authDailyCodeCap => 'Too many codes requested today.';
+
+  @override
+  String get authSessionPersistError =>
+      'We could not keep you signed in on this device. You can sign in manually.';
+
+  @override
+  String get authResetRequestTitle => 'Reset password';
+
+  @override
+  String get authResetRequestButton => 'Send reset code';
+
+  @override
+  String get authResetRequestSuccess =>
+      'If this address is registered, a reset code is on its way.';
+
+  @override
+  String get authResetConfirmTitle => 'Choose a new password';
+
+  @override
+  String get authResetConfirmButton => 'Reset password';
+
+  @override
+  String get authResetConfirmSuccess =>
+      'Password updated. You can sign in now.';
+
+  @override
+  String get authForgotPassword => 'Forgot password?';
+
+  @override
+  String get authNoAccount => 'No account yet? Create one';
+
+  @override
+  String get authHaveAccount => 'Already have an account? Sign in';
+
+  @override
+  String get authGoToVerify => 'Verify email';
+
+  @override
+  String get authSignedInAs => 'Signed in';
 }

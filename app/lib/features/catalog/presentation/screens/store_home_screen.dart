@@ -1,5 +1,7 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:multistore_app/core/network/providers.dart';
 import 'package:multistore_app/core/routing/app_router.dart';
 import 'package:multistore_app/design_system/layout/directional.dart';
 import 'package:multistore_app/design_system/tokens/spacing.dart';
@@ -9,16 +11,42 @@ import 'package:multistore_app/l10n/generated/app_localizations.dart';
 /// code. No invented name, colors or logo; the branding endpoint is deferred
 /// and NOT awaited. Tenant validity surfaces as the 404-safe state of the
 /// first catalog request (categories/products).
-class StoreHomeScreen extends StatelessWidget {
+class StoreHomeScreen extends ConsumerWidget {
   const StoreHomeScreen({super.key, required this.tenantCode});
 
   final String tenantCode;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final session = ref.watch(sessionControllerProvider);
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.storeHomeTitle(tenantCode))),
+      appBar: AppBar(
+        title: Text(l10n.storeHomeTitle(tenantCode)),
+        actions: [
+          if (session.isCustomer)
+            IconButton(
+              key: const Key('authSignOutButton'),
+              tooltip: l10n.authSignOut,
+              icon: const Icon(Icons.logout),
+              onPressed: () async {
+                await ref.read(sessionControllerProvider.notifier).signOut();
+              },
+            )
+          else
+            IconButton(
+              key: const Key('authSignInButton'),
+              tooltip: l10n.authSignIn,
+              icon: const Icon(Icons.login),
+              onPressed: () => context.push(
+                AppRoutes.loginPath(
+                  tenantCode,
+                  from: AppRoutes.storePath(tenantCode),
+                ),
+              ),
+            ),
+        ],
+      ),
       body: Padding(
         padding: screenPadding(),
         child: Column(

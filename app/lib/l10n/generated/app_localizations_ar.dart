@@ -96,4 +96,128 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get priceUnavailable => 'السعر غير متاح';
+
+  @override
+  String get authSignIn => 'تسجيل الدخول';
+
+  @override
+  String get authSignOut => 'تسجيل الخروج';
+
+  @override
+  String get authRegisterTitle => 'إنشاء حساب';
+
+  @override
+  String get authEmailHint => 'البريد الإلكتروني';
+
+  @override
+  String get authPasswordHint => 'كلمة المرور';
+
+  @override
+  String get authNewPasswordHint => 'كلمة المرور الجديدة';
+
+  @override
+  String get authEmailInvalid => 'أدخلي بريدًا إلكترونيًا صحيحًا';
+
+  @override
+  String get authPasswordTooShort => 'كلمة المرور يجب ألا تقل عن 8 أحرف';
+
+  @override
+  String get authCodeHint => 'الرمز المكوّن من 6 أرقام';
+
+  @override
+  String get authCodeInvalid => 'أدخلي الرمز المكوّن من 6 أرقام من البريد';
+
+  @override
+  String get authRegisterButton => 'إنشاء الحساب';
+
+  @override
+  String get authRegisterSuccess =>
+      'إذا كان هذا البريد يمكن تسجيله، فقد أرسلنا رمز التحقق.';
+
+  @override
+  String get authVerifyTitle => 'تفعيل البريد الإلكتروني';
+
+  @override
+  String authVerifyMessage(String email) {
+    return 'أدخلي الرمز المكوّن من 6 أرقام المرسل إلى $email.';
+  }
+
+  @override
+  String get authVerifyButton => 'تفعيل';
+
+  @override
+  String get authVerifySuccess => 'تم تفعيل البريد. أهلًا بك!';
+
+  @override
+  String get authResendButton => 'إعادة إرسال الرمز';
+
+  @override
+  String authResendCooldown(int seconds) {
+    return 'يمكنك إعادة الإرسال بعد $seconds ثانية';
+  }
+
+  @override
+  String get authLoginTitle => 'تسجيل الدخول';
+
+  @override
+  String get authLoginButton => 'تسجيل الدخول';
+
+  @override
+  String get authInvalidCredentials =>
+      'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
+
+  @override
+  String get authEmailNotVerified => 'فعّلي بريدك الإلكتروني قبل تسجيل الدخول.';
+
+  @override
+  String get authCodeInvalidError => 'الرمز غير صالح.';
+
+  @override
+  String get authCodeExpired => 'انتهت صلاحية الرمز.';
+
+  @override
+  String get authCodeTooManyAttempts =>
+      'محاولات كثيرة جدًا. اطلبي رمزًا جديدًا.';
+
+  @override
+  String get authDailyCodeCap => 'طلبات الرموز اليومية تجاوزت الحد.';
+
+  @override
+  String get authSessionPersistError =>
+      'تعذر إبقاء تسجيل دخولك على هذا الجهاز. يمكنك تسجيل الدخول يدويًا.';
+
+  @override
+  String get authResetRequestTitle => 'إعادة تعيين كلمة المرور';
+
+  @override
+  String get authResetRequestButton => 'إرسال رمز إعادة التعيين';
+
+  @override
+  String get authResetRequestSuccess =>
+      'إذا كان هذا البريد مسجلًا، فقد أرسلنا رمز إعادة التعيين.';
+
+  @override
+  String get authResetConfirmTitle => 'اختيار كلمة مرور جديدة';
+
+  @override
+  String get authResetConfirmButton => 'إعادة تعيين كلمة المرور';
+
+  @override
+  String get authResetConfirmSuccess =>
+      'تم تحديث كلمة المرور. يمكنك تسجيل الدخول الآن.';
+
+  @override
+  String get authForgotPassword => 'نسيتِ كلمة المرور؟';
+
+  @override
+  String get authNoAccount => 'لا يوجد حساب؟ أنشئي واحدًا';
+
+  @override
+  String get authHaveAccount => 'لديك حساب بالفعل؟ سجّلي الدخول';
+
+  @override
+  String get authGoToVerify => 'تفعيل البريد';
+
+  @override
+  String get authSignedInAs => 'تم تسجيل الدخول';
 }

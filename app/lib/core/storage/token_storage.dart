@@ -1,6 +1,7 @@
-/// Secure token storage abstraction (M0E). Exists so M2 auth can persist
-/// access/refresh tokens safely; M0/M1 writes no tokens and runs no auth
-/// logic. Implementations must never log token values.
+/// Secure token storage abstraction (M0E, reshaped for M2 B5). The
+/// access/refresh pair plus its expiry metadata is ONE logical session
+/// record: a crash mid-rotation can never persist half a pair.
+/// Implementations must never log token values.
 library;
 
 /// Thrown by [TokenStorage] operations; carries no sensitive data.
@@ -11,12 +12,29 @@ class TokenStorageError implements Exception {
   String toString() => 'TokenStorageError';
 }
 
-abstract class TokenStorage {
-  Future<String?> readAccessToken();
-  Future<String?> readRefreshToken();
-  Future<void> writeTokens({
-    required String accessToken,
-    required String refreshToken,
+/// One persisted session: both tokens plus `accessTokenExpiresIn`, kept for
+/// session management per the M2 auto-login amendment.
+class StoredSession {
+  const StoredSession({
+    required this.accessToken,
+    required this.accessTokenExpiresIn,
+    required this.refreshToken,
   });
+
+  final String accessToken;
+  final int accessTokenExpiresIn;
+  final String refreshToken;
+
+  @override
+  String toString() => 'StoredSession(expiresIn: $accessTokenExpiresIn)';
+}
+
+abstract class TokenStorage {
+  /// The stored session, or null when absent or unreadable-as-a-session.
+  Future<StoredSession?> readSession();
+
+  /// Atomically replaces the stored session record.
+  Future<void> writeSession(StoredSession session);
+
   Future<void> clear();
 }

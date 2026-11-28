@@ -68,7 +68,11 @@ AppError mapDioException(DioException e) {
           requestId: requestId,
         );
       }
-      if (status == 401 || status == 404 || status == 400 || status == 409) {
+      if (status == 401 ||
+          status == 403 ||
+          status == 404 ||
+          status == 400 ||
+          status == 409) {
         final env = _envelope(
           response?.data,
           fallbackCode: status == 404 ? 'NOT_FOUND' : 'UNKNOWN',

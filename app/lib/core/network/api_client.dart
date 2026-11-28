@@ -32,4 +32,25 @@ class ApiClient {
       throw mapDioException(e);
     }
   }
+
+  /// POSTs [path] with a JSON [body]. Returns the decoded JSON object, or an
+  /// empty map for empty bodies (204 / zero-length 200). Throws an [AppError]
+  /// via [mapDioException] for transport/HTTP failures, or [InvalidDataError]
+  /// when a non-empty body is not a JSON object.
+  Future<Map<String, dynamic>> postJson(
+    String path,
+    Map<String, dynamic> body,
+  ) async {
+    try {
+      final response = await _dio.post<Object?>(path, data: body);
+      final data = response.data;
+      if (data == null || (data is String && data.isEmpty)) {
+        return const <String, dynamic>{};
+      }
+      if (data is Map<String, dynamic>) return data;
+      throw const InvalidDataError();
+    } on DioException catch (e) {
+      throw mapDioException(e);
+    }
+  }
 }

@@ -2,6 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:multistore_app/design_system/components/state_views.dart';
+import 'package:multistore_app/core/network/providers.dart';
+import 'package:multistore_app/features/auth/application/session_controller.dart';
+import 'package:multistore_app/features/auth/presentation/screens/login_screen.dart';
+import 'package:multistore_app/features/auth/presentation/screens/register_screen.dart';
+import 'package:multistore_app/features/auth/presentation/screens/reset_confirm_screen.dart';
+import 'package:multistore_app/features/auth/presentation/screens/reset_request_screen.dart';
+import 'package:multistore_app/features/auth/presentation/screens/verify_email_screen.dart';
 import 'package:multistore_app/features/catalog/presentation/screens/categories_screen.dart';
 import 'package:multistore_app/features/catalog/presentation/screens/product_details_screen.dart';
 import 'package:multistore_app/features/catalog/presentation/screens/products_screen.dart';
@@ -19,6 +26,11 @@ class AppRoutes {
   static const products = '/t/:tenantCode/products';
   static const search = '/t/:tenantCode/search';
   static const productDetails = '/t/:tenantCode/products/:productId';
+  static const login = '/t/:tenantCode/auth/login';
+  static const register = '/t/:tenantCode/auth/register';
+  static const verifyEmail = '/t/:tenantCode/auth/verify';
+  static const resetRequest = '/t/:tenantCode/auth/reset';
+  static const resetConfirm = '/t/:tenantCode/auth/reset/confirm';
 
   static String storePath(String tenantCode) => '/t/$tenantCode';
   static String categoriesPath(String tenantCode) =>
@@ -30,6 +42,17 @@ class AppRoutes {
   static String searchPath(String tenantCode) => '/t/$tenantCode/search';
   static String productDetailsPath(String tenantCode, String productId) =>
       '/t/$tenantCode/products/$productId';
+  static String loginPath(String tenantCode, {String? from}) => from == null
+      ? '/t/$tenantCode/auth/login'
+      : '/t/$tenantCode/auth/login?from=${Uri.encodeComponent(from)}';
+  static String registerPath(String tenantCode) =>
+      '/t/$tenantCode/auth/register';
+  static String verifyEmailPath(String tenantCode, String email) =>
+      '/t/$tenantCode/auth/verify?email=${Uri.encodeComponent(email)}';
+  static String resetRequestPath(String tenantCode) =>
+      '/t/$tenantCode/auth/reset';
+  static String resetConfirmPath(String tenantCode, String email) =>
+      '/t/$tenantCode/auth/reset/confirm?email=${Uri.encodeComponent(email)}';
 }
 
 /// The tenant code of the current route, or null outside a store route.
@@ -73,7 +96,55 @@ List<RouteBase> buildAppRoutes() {
         productId: state.pathParameters['productId']!,
       ),
     ),
+    GoRoute(
+      path: AppRoutes.login,
+      builder: (context, state) => LoginScreen(
+        tenantCode: tenantCodeOf(state)!,
+        from: state.uri.queryParameters['from'],
+      ),
+    ),
+    GoRoute(
+      path: AppRoutes.register,
+      builder: (context, state) =>
+          RegisterScreen(tenantCode: tenantCodeOf(state)!),
+    ),
+    GoRoute(
+      path: AppRoutes.verifyEmail,
+      builder: (context, state) => VerifyEmailScreen(
+        tenantCode: tenantCodeOf(state)!,
+        email: state.uri.queryParameters['email'] ?? '',
+      ),
+    ),
+    GoRoute(
+      path: AppRoutes.resetRequest,
+      builder: (context, state) =>
+          ResetRequestScreen(tenantCode: tenantCodeOf(state)!),
+    ),
+    GoRoute(
+      path: AppRoutes.resetConfirm,
+      builder: (context, state) => ResetConfirmScreen(
+        tenantCode: tenantCodeOf(state)!,
+        email: state.uri.queryParameters['email'] ?? '',
+      ),
+    ),
   ];
+}
+
+/// Route guard policy (B10). Guests may use every public browsing page and
+/// every auth page. A known Customer is redirected away from login/register
+/// to their store (no loops: the store route itself is never redirected).
+/// Protected customer-only routes are not part of M2's screens; this
+/// infrastructure is ready for them without inventing deferred screens.
+String? appRouteRedirect(SessionState session, GoRouterState state) {
+  final location = state.matchedLocation;
+  final tenant = tenantCodeOf(state);
+  if (tenant == null) return null;
+  final isLogin = location == AppRoutes.loginPath(tenant);
+  final isRegister = location == AppRoutes.registerPath(tenant);
+  if (session.isCustomer && (isLogin || isRegister)) {
+    return AppRoutes.storePath(tenant);
+  }
+  return null;
 }
 
 /// Unknown-route fallback.
@@ -88,10 +159,18 @@ Widget appRouteErrorBuilder(BuildContext context, GoRouterState state) {
   );
 }
 
-final routerProvider = Provider<GoRouter>((ref) {
+final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
+  // Re-run the guard when the session changes (login, logout, revocation).
+  final refresh = ValueNotifier<int>(0);
+  ref
+    ..onDispose(refresh.dispose)
+    ..listen(sessionControllerProvider, (_, _) => refresh.value++);
   return GoRouter(
     initialLocation: AppRoutes.entry,
     routes: buildAppRoutes(),
     errorBuilder: appRouteErrorBuilder,
+    refreshListenable: refresh,
+    redirect: (context, state) =>
+        appRouteRedirect(ref.read(sessionControllerProvider), state),
   );
 });

@@ -1,14 +1,22 @@
 {
   "@@locale": "en",
   "appTitle": "MultiStore",
-  "@appTitle": { "description": "Application title" },
+  "@appTitle": {
+    "description": "Application title"
+  },
   "foundationReady": "Foundation ready",
   "storeEntryTitle": "Enter a store",
   "storeEntryHint": "Store code",
   "storeEntryButton": "Open store",
   "storeEntryInvalid": "Enter a store code",
   "storeHomeTitle": "Store {tenantCode}",
-  "@storeHomeTitle": { "placeholders": { "tenantCode": { "type": "String" } } },
+  "@storeHomeTitle": {
+    "placeholders": {
+      "tenantCode": {
+        "type": "String"
+      }
+    }
+  },
   "categoriesTitle": "Categories",
   "categoriesEmpty": "No categories yet",
   "productsTitle": "Products",
@@ -26,9 +34,67 @@
   "errorTimeout": "The request timed out. Try again.",
   "rateLimitedTitle": "Too many requests",
   "rateLimitedWait": "You can retry in {seconds} s",
-  "@rateLimitedWait": { "placeholders": { "seconds": { "type": "int" } } },
+  "@rateLimitedWait": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
   "retry": "Retry",
   "back": "Back",
   "imageUnavailable": "Image unavailable",
-  "priceUnavailable": "Price unavailable"
+  "priceUnavailable": "Price unavailable",
+  "authSignIn": "Sign in",
+  "authSignOut": "Sign out",
+  "authRegisterTitle": "Create account",
+  "authEmailHint": "Email",
+  "authPasswordHint": "Password",
+  "authNewPasswordHint": "New password",
+  "authEmailInvalid": "Enter a valid email address",
+  "authPasswordTooShort": "Password must be at least 8 characters",
+  "authCodeHint": "6-digit code",
+  "authCodeInvalid": "Enter the 6-digit code from the email",
+  "authRegisterButton": "Create account",
+  "authRegisterSuccess": "If this address can be registered, a verification code is on its way.",
+  "authVerifyTitle": "Verify your email",
+  "authVerifyMessage": "Enter the 6-digit code we sent to {email}.",
+  "@authVerifyMessage": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "authVerifyButton": "Verify",
+  "authVerifySuccess": "Email verified. Welcome!",
+  "authResendButton": "Resend code",
+  "authResendCooldown": "You can resend in {seconds} s",
+  "@authResendCooldown": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "authLoginTitle": "Sign in",
+  "authLoginButton": "Sign in",
+  "authInvalidCredentials": "Invalid email or password.",
+  "authEmailNotVerified": "Verify your email before signing in.",
+  "authCodeInvalidError": "The code is invalid.",
+  "authCodeExpired": "The code has expired.",
+  "authCodeTooManyAttempts": "Too many attempts. Request a new code.",
+  "authDailyCodeCap": "Too many codes requested today.",
+  "authSessionPersistError": "We could not keep you signed in on this device. You can sign in manually.",
+  "authResetRequestTitle": "Reset password",
+  "authResetRequestButton": "Send reset code",
+  "authResetRequestSuccess": "If this address is registered, a reset code is on its way.",
+  "authResetConfirmTitle": "Choose a new password",
+  "authResetConfirmButton": "Reset password",
+  "authResetConfirmSuccess": "Password updated. You can sign in now.",
+  "authForgotPassword": "Forgot password?",
+  "authNoAccount": "No account yet? Create one",
+  "authHaveAccount": "Already have an account? Sign in",
+  "authGoToVerify": "Verify email",
+  "authSignedInAs": "Signed in"
 }

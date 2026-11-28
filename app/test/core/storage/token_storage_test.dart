@@ -4,34 +4,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:multistore_app/core/storage/secure_token_storage.dart';
 import 'package:multistore_app/core/storage/token_storage.dart';
 
-/// Fake used by M0 tests (M0E: testable abstraction, no platform channels).
-class FakeTokenStorage implements TokenStorage {
-  String? accessToken;
-  String? refreshToken;
-  var clearCalls = 0;
-
-  @override
-  Future<String?> readAccessToken() async => accessToken;
-
-  @override
-  Future<String?> readRefreshToken() async => refreshToken;
-
-  @override
-  Future<void> writeTokens({
-    required String accessToken,
-    required String refreshToken,
-  }) async {
-    this.accessToken = accessToken;
-    this.refreshToken = refreshToken;
-  }
-
-  @override
-  Future<void> clear() async {
-    clearCalls++;
-    accessToken = null;
-    refreshToken = null;
-  }
-}
+import '../../helpers/fake_token_storage.dart';
 
 class MockSecureStorage extends Mock implements FlutterSecureStorage {}
 
@@ -39,17 +12,25 @@ void main() {
   group('FakeTokenStorage contract', () {
     test('read/write/delete round trip', () async {
       final storage = FakeTokenStorage();
-      expect(await storage.readAccessToken(), isNull);
-      await storage.writeTokens(accessToken: 'a', refreshToken: 'r');
-      expect(await storage.readAccessToken(), 'a');
-      expect(await storage.readRefreshToken(), 'r');
+      expect(await storage.readSession(), isNull);
+      await storage.writeSession(
+        const StoredSession(
+          accessToken: 'a',
+          accessTokenExpiresIn: 900,
+          refreshToken: 'r',
+        ),
+      );
+      final session = await storage.readSession();
+      expect(session?.accessToken, 'a');
+      expect(session?.accessTokenExpiresIn, 900);
+      expect(session?.refreshToken, 'r');
       await storage.clear();
-      expect(await storage.readAccessToken(), isNull);
+      expect(await storage.readSession(), isNull);
       expect(storage.clearCalls, 1);
     });
   });
 
-  group('SecureTokenStorage', () {
+  group('SecureTokenStorage (single session record, M2 B5)', () {
     late MockSecureStorage mock;
     late SecureTokenStorage storage;
 
@@ -58,41 +39,73 @@ void main() {
       storage = SecureTokenStorage(storage: mock);
     });
 
-    test('writes both tokens under app keys', () async {
+    test('writes the whole pair as ONE JSON record under one key', () async {
+      String? writtenKey;
+      String? writtenValue;
       when(
         () => mock.write(
           key: any(named: 'key'),
           value: any(named: 'value'),
         ),
-      ).thenAnswer((_) async {});
-      await storage.writeTokens(accessToken: 'a', refreshToken: 'r');
-      verify(() => mock.write(key: 'multistore.access_token', value: 'a'))
-          .called(1);
-      verify(() => mock.write(key: 'multistore.refresh_token', value: 'r'))
-          .called(1);
-    });
-
-    test('reads both tokens', () async {
-      when(() => mock.read(key: any(named: 'key'))).thenAnswer(
-        (i) async =>
-            i.namedArguments[#key] == 'multistore.access_token' ? 'a' : 'r',
+      ).thenAnswer((i) async {
+        writtenKey = i.namedArguments[#key] as String;
+        writtenValue = i.namedArguments[#value] as String;
+      });
+      await storage.writeSession(
+        const StoredSession(
+          accessToken: 'a',
+          accessTokenExpiresIn: 900,
+          refreshToken: 'r',
+        ),
       );
-      expect(await storage.readAccessToken(), 'a');
-      expect(await storage.readRefreshToken(), 'r');
+      // Exactly one write: no half-pair can be persisted (B5).
+      verify(
+        () => mock.write(
+          key: any(named: 'key'),
+          value: any(named: 'value'),
+        ),
+      ).called(1);
+      expect(writtenKey, 'multistore.session.v1');
+      expect(writtenValue, contains('"accessToken":"a"'));
+      expect(writtenValue, contains('"refreshToken":"r"'));
+      expect(writtenValue, contains('"accessTokenExpiresIn":900'));
     });
 
-    test('clear deletes both keys', () async {
+    test('reads a stored session record', () async {
+      when(() => mock.read(key: any(named: 'key'))).thenAnswer(
+        (_) async =>
+            '{"accessToken":"a","accessTokenExpiresIn":900,"refreshToken":"r"}',
+      );
+      final session = await storage.readSession();
+      expect(session?.accessToken, 'a');
+      expect(session?.accessTokenExpiresIn, 900);
+      expect(session?.refreshToken, 'r');
+    });
+
+    test('absent, malformed or partial records read as null', () async {
+      when(() => mock.read(key: any(named: 'key')))
+          .thenAnswer((_) async => null);
+      expect(await storage.readSession(), isNull);
+      when(() => mock.read(key: any(named: 'key')))
+          .thenAnswer((_) async => 'not json');
+      expect(await storage.readSession(), isNull);
+      // Half a pair is not a session.
+      when(() => mock.read(key: any(named: 'key')))
+          .thenAnswer((_) async => '{"accessToken":"a"}');
+      expect(await storage.readSession(), isNull);
+    });
+
+    test('clear deletes the session key', () async {
       when(() => mock.delete(key: any(named: 'key'))).thenAnswer((_) async {});
       await storage.clear();
-      verify(() => mock.delete(key: 'multistore.access_token')).called(1);
-      verify(() => mock.delete(key: 'multistore.refresh_token')).called(1);
+      verify(() => mock.delete(key: 'multistore.session.v1')).called(1);
     });
 
     test('plugin failures map to TokenStorageError with no detail', () async {
       when(() => mock.read(key: any(named: 'key')))
           .thenThrow(Exception('platform says secret stuff'));
       await expectLater(
-        storage.readAccessToken,
+        storage.readSession,
         throwsA(
           isA<TokenStorageError>().having(
             (e) => e.toString(),
