@@ -109,6 +109,162 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Foundation ready'**
   String get foundationReady;
+
+  /// No description provided for @storeEntryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a store'**
+  String get storeEntryTitle;
+
+  /// No description provided for @storeEntryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Store code'**
+  String get storeEntryHint;
+
+  /// No description provided for @storeEntryButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Open store'**
+  String get storeEntryButton;
+
+  /// No description provided for @storeEntryInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a store code'**
+  String get storeEntryInvalid;
+
+  /// No description provided for @storeHomeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Store {tenantCode}'**
+  String storeHomeTitle(String tenantCode);
+
+  /// No description provided for @categoriesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Categories'**
+  String get categoriesTitle;
+
+  /// No description provided for @categoriesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No categories yet'**
+  String get categoriesEmpty;
+
+  /// No description provided for @productsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Products'**
+  String get productsTitle;
+
+  /// No description provided for @productsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No products yet'**
+  String get productsEmpty;
+
+  /// No description provided for @searchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get searchTitle;
+
+  /// No description provided for @searchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search products'**
+  String get searchHint;
+
+  /// No description provided for @searchIdle.
+  ///
+  /// In en, this message translates to:
+  /// **'Type to search this store'**
+  String get searchIdle;
+
+  /// No description provided for @searchEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching products'**
+  String get searchEmpty;
+
+  /// No description provided for @storeNotFoundTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Store not found'**
+  String get storeNotFoundTitle;
+
+  /// No description provided for @storeNotFoundMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the store code and try again.'**
+  String get storeNotFoundMessage;
+
+  /// No description provided for @productNotFoundTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Product not available'**
+  String get productNotFoundTitle;
+
+  /// No description provided for @routeNotFoundTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Page not found'**
+  String get routeNotFoundTitle;
+
+  /// No description provided for @errorGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong'**
+  String get errorGeneric;
+
+  /// No description provided for @errorConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection. Check your network and try again.'**
+  String get errorConnection;
+
+  /// No description provided for @errorTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'The request timed out. Try again.'**
+  String get errorTimeout;
+
+  /// No description provided for @rateLimitedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many requests'**
+  String get rateLimitedTitle;
+
+  /// No description provided for @rateLimitedWait.
+  ///
+  /// In en, this message translates to:
+  /// **'You can retry in {seconds} s'**
+  String rateLimitedWait(int seconds);
+
+  /// No description provided for @retry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get retry;
+
+  /// No description provided for @back.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get back;
+
+  /// No description provided for @imageUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Image unavailable'**
+  String get imageUnavailable;
+
+  /// No description provided for @priceUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Price unavailable'**
+  String get priceUnavailable;
 }
 
 class _AppLocalizationsDelegate

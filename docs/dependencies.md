@@ -28,7 +28,10 @@ Not added, by your decision: passport, @nestjs/passport, passport-jwt. Not yet a
 | material_ui | Material widgets; Flutter 3.50 moved them out of the framework into this first-party package | SDK replacement, flag |
 | flutter_lints | lints (8.5) | listed |
 | mocktail (dev) | test mocks (4.4) | listed |
-Not yet added: go_router, dio, flutter_secure_storage, shared_preferences, cached_network_image, riverpod_lint.
+| dio (**5.11.1**, IP-6 M0) | HTTP client for `core/network` (spec 4.2, decision D2). MIT. Resolved with no overrides; transitive additions only (http_parser, etc.) | **Approved by you for IP-6, 28 Nov 2026 (Telegram 31855059/31855066/31855074/31855080/31855082, Phase 3)**; named in spec 4.2 |
+| go_router (**18.1.4**, IP-6 M0) | declarative routing with tenant path context (`core/routing`, decision D3). BSD-3. No App Links/Universal Links platform configuration in this phase | **Approved by you for IP-6, 28 Nov 2026 (same Telegram set, D3)**; named in spec 4.2 |
+| flutter_secure_storage (**11.2.0**, IP-6 M0) | secure token-storage abstraction under `core/storage`, for M2 auth use (decision D4). BSD-3. Not used for language/onboarding/non-sensitive data; no real tokens written in M0/M1 | **Approved by you for IP-6, 28 Nov 2026 (same Telegram set, D4)**; named in spec 4.2 |
+Not yet added: shared_preferences, cached_network_image, riverpod_lint. All three are explicitly deferred by your IP-6 authorization (cached_network_image deferred, shared_preferences forbidden).
 
 ## IP-3 hosting change (26 Nov 2026)
 No new package. Vercel needs none (zero-config NestJS). `api/package.json` gains a `postinstall` script (`prisma generate`) and the Prisma schema adds the `rhel-openssl-3.0.x` binary target for the Vercel runtime. Node 24 stays required.

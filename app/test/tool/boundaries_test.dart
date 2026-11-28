@@ -6,6 +6,23 @@ List<String> rules(Map<String, String> files) =>
     checkBoundaries(files).map((v) => v.rule).toList();
 
 void main() {
+  test(
+    'domain must not import presentation code or platform storage (M0G)',
+    () {
+      expect(
+        rules({
+          'lib/features/catalog/domain/a.dart': "import 'package:multistore_app/features/catalog/presentation/s.dart';\n",
+          'lib/features/catalog/domain/b.dart':
+              "import '../presentation/s.dart';\n",
+          'lib/features/catalog/domain/c.dart': "import 'package:flutter_secure_storage/flutter_secure_storage.dart';\n",
+          'lib/features/catalog/domain/d.dart': "import 'package:multistore_app/core/storage/token_storage.dart';\n",
+          'lib/features/catalog/domain/ok.dart': "import 'package:multistore_app/features/catalog/domain/x.dart';\nimport 'dart:async';\n",
+        }),
+        ['domain-pure', 'domain-pure', 'domain-pure', 'domain-pure'],
+      );
+    },
+  );
+
   test('domain must not import Flutter or dio (absolute)', () {
     expect(
       rules({

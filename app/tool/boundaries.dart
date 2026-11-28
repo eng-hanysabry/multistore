@@ -25,6 +25,21 @@ bool _isFlutter(String i) =>
 
 bool _isDio(String i) => i.startsWith('package:dio/');
 
+/// Presentation-specific code: another layer's widgets/screens/providers,
+/// reached via package import or a relative path that climbs into
+/// `presentation/`.
+bool _isPresentation(String i) =>
+    RegExp(r'^package:multistore_app/features/[^/]+/presentation/')
+        .hasMatch(i) ||
+    RegExp(r'^(?:\.{0,2}/)*presentation/').hasMatch(i) ||
+    i.contains('/presentation/');
+
+/// Platform-specific storage: the secure-storage plugin or the core storage
+/// abstraction that wraps it.
+bool _isPlatformStorage(String i) =>
+    i.startsWith('package:flutter_secure_storage/') ||
+    i.startsWith('${_pkg}core/storage/');
+
 const _pkg = 'package:multistore_app/';
 
 /// [files] maps a path relative to the app root (for example `lib/features/catalog/domain/x.dart`)
@@ -43,12 +58,16 @@ List<Violation> checkBoundaries(Map<String, String> files) {
         ?.group(1);
 
     for (final i in imports) {
-      if (inDomain && (_isFlutter(i) || _isDio(i))) {
+      if (inDomain &&
+          (_isFlutter(i) ||
+              _isDio(i) ||
+              _isPresentation(i) ||
+              _isPlatformStorage(i))) {
         out.add(
           Violation(
             'domain-pure',
             path,
-            'domain/ must not import Flutter or dio: $i',
+            'domain/ must not import Flutter, dio, presentation code or platform storage: $i',
           ),
         );
       }

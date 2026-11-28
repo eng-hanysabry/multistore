@@ -1,0 +1,35 @@
+import 'package:dio/dio.dart';
+import 'package:multistore_app/core/error/app_error.dart';
+import 'package:multistore_app/core/error/error_mapper.dart';
+
+/// Typed JSON access over the shared Dio (M0A). Guest catalog calls only:
+/// no Authorization header is ever attached here.
+class ApiClient {
+  ApiClient(this._dio);
+
+  final Dio _dio;
+
+  /// GETs [path] (joined onto the configured base URL, prefix included) and
+  /// returns the decoded JSON object. Throws an [AppError] via [mapDioException]
+  /// for transport/HTTP failures, or [InvalidDataError] when the body is not a
+  /// JSON object. [cancelToken] lets callers drop stale requests (tenant or
+  /// query switches).
+  Future<Map<String, dynamic>> getJson(
+    String path, {
+    Map<String, String>? queryParameters,
+    CancelToken? cancelToken,
+  }) async {
+    try {
+      final response = await _dio.get<Object?>(
+        path,
+        queryParameters: queryParameters,
+        cancelToken: cancelToken,
+      );
+      final data = response.data;
+      if (data is Map<String, dynamic>) return data;
+      throw const InvalidDataError();
+    } on DioException catch (e) {
+      throw mapDioException(e);
+    }
+  }
+}

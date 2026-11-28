@@ -1,16 +1,19 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:multistore_app/design_system/layout/directional.dart';
+import 'package:multistore_app/core/routing/app_router.dart';
 import 'package:multistore_app/l10n/generated/app_localizations.dart';
 
-/// Foundation shell. Feature screens arrive in later phases (IP-6 onward).
-class App extends StatelessWidget {
+/// App shell: gen_l10n wired (spec 4.5), neutral default theme (D1), store
+/// routing via go_router (D3).
+class App extends ConsumerWidget {
   const App({super.key, this.locale});
 
   final Locale? locale;
 
   @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
+  Widget build(BuildContext context, WidgetRef ref) {
+    final router = ref.watch(routerProvider);
+    return MaterialApp.router(
       locale: locale,
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
       localizationsDelegates: [
@@ -18,18 +21,10 @@ class App extends StatelessWidget {
         ...GlobalMaterialLocalizations.delegates,
       ],
       supportedLocales: AppLocalizations.supportedLocales,
-      home: Builder(
-        builder: (context) => Scaffold(
-          appBar: AppBar(title: Text(AppLocalizations.of(context).appTitle)),
-          body: Padding(
-            padding: screenPadding(),
-            child: Align(
-              alignment: AlignmentDirectional.topStart,
-              child: Text(AppLocalizations.of(context).foundationReady),
-            ),
-          ),
-        ),
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF607D8B)),
       ),
+      routerConfig: router,
     );
   }
 }
