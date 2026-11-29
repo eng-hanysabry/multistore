@@ -37,8 +37,11 @@ Widget buildTestApp({
       ),
       if (repo != null) catalogRepositoryProvider.overrideWithValue(repo),
       if (authRepo != null) authRepositoryProvider.overrideWithValue(authRepo),
-      if (tokenStorage != null)
-        tokenStorageProvider.overrideWithValue(tokenStorage),
+      // Default to the fake: the real SecureTokenStorage's plugin call never
+      // completes in widget tests, which hangs any screen with a spinner.
+      tokenStorageProvider.overrideWithValue(
+        tokenStorage ?? FakeTokenStorage(),
+      ),
       routerProvider.overrideWithValue(
         GoRouter(
           initialLocation: initialLocation,

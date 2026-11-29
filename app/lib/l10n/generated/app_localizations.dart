@@ -493,6 +493,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Signed in'**
   String get authSignedInAs;
+
+  /// No description provided for @favoritesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Favorites'**
+  String get favoritesTitle;
+
+  /// No description provided for @favoritesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No favorites yet'**
+  String get favoritesEmpty;
+
+  /// No description provided for @favoritesLoginPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to use favorites'**
+  String get favoritesLoginPrompt;
+
+  /// No description provided for @favoriteAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to favorites'**
+  String get favoriteAdd;
+
+  /// No description provided for @favoriteRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from favorites'**
+  String get favoriteRemove;
+
+  /// No description provided for @contactStoreTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact Store'**
+  String get contactStoreTitle;
+
+  /// No description provided for @contactStoreEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No contact channels published yet'**
+  String get contactStoreEmpty;
+
+  /// No description provided for @contactPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone'**
+  String get contactPhone;
+
+  /// No description provided for @contactWhatsapp.
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp'**
+  String get contactWhatsapp;
+
+  /// No description provided for @contactEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get contactEmail;
+
+  /// No description provided for @contactOpenUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open this contact channel on your device'**
+  String get contactOpenUnsupported;
 }
 
 class _AppLocalizationsDelegate

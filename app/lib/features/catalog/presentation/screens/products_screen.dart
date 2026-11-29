@@ -9,6 +9,7 @@ import 'package:multistore_app/features/catalog/presentation/catalog_error_view.
 import 'package:multistore_app/features/catalog/presentation/catalog_providers.dart';
 import 'package:multistore_app/features/catalog/presentation/widgets/paged_list_view.dart';
 import 'package:multistore_app/features/catalog/presentation/widgets/price_text.dart';
+import 'package:multistore_app/features/favorites/favorites.dart';
 import 'package:multistore_app/l10n/generated/app_localizations.dart';
 
 /// M1C: published products with cursor pagination, optional category filter,
@@ -68,7 +69,13 @@ class ProductsScreen extends ConsumerWidget {
           amount: product.priceAmount,
           currency: product.priceCurrency,
         ),
-        trailing: const Icon(Icons.arrow_forward),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            FavoriteButton(tenantCode: tenantCode, productId: product.id),
+            const Icon(Icons.arrow_forward),
+          ],
+        ),
         onTap: () =>
             context.push(AppRoutes.productDetailsPath(tenantCode, product.id)),
       ),

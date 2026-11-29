@@ -53,4 +53,28 @@ class ApiClient {
       throw mapDioException(e);
     }
   }
+
+  /// PUTs [path] with no body. Returns the decoded JSON object. Throws an
+  /// [AppError] via [mapDioException] for transport/HTTP failures, or
+  /// [InvalidDataError] when the body is not a JSON object.
+  Future<Map<String, dynamic>> putJson(String path) async {
+    try {
+      final response = await _dio.put<Object?>(path);
+      final data = response.data;
+      if (data is Map<String, dynamic>) return data;
+      throw const InvalidDataError();
+    } on DioException catch (e) {
+      throw mapDioException(e);
+    }
+  }
+
+  /// DELETEs [path]; the body is ignored (the contract answers 204). Throws
+  /// an [AppError] via [mapDioException] for transport/HTTP failures.
+  Future<void> deleteNoContent(String path) async {
+    try {
+      await _dio.delete<Object?>(path);
+    } on DioException catch (e) {
+      throw mapDioException(e);
+    }
+  }
 }

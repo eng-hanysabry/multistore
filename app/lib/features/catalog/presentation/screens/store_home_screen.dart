@@ -5,12 +5,16 @@ import 'package:multistore_app/core/network/providers.dart';
 import 'package:multistore_app/core/routing/app_router.dart';
 import 'package:multistore_app/design_system/layout/directional.dart';
 import 'package:multistore_app/design_system/tokens/spacing.dart';
+import 'package:multistore_app/features/auth/auth.dart';
+import 'package:multistore_app/features/branding/branding.dart';
 import 'package:multistore_app/l10n/generated/app_localizations.dart';
 
-/// Store home (M1A, D1): neutral default theme, keyed by the route's tenant
-/// code. No invented name, colors or logo; the branding endpoint is deferred
-/// and NOT awaited. Tenant validity surfaces as the 404-safe state of the
-/// first catalog request (categories/products).
+/// Store home (M1A, M4): keyed by the route's tenant code. Store branding
+/// (display name, colors, logo) comes from the public store-profile
+/// endpoint; while it loads, on 404 and on network failure the neutral
+/// default theme and title apply unchanged. No invented name, colors or
+/// logo. Tenant validity still surfaces as the 404-safe state of the first
+/// catalog request (categories/products).
 class StoreHomeScreen extends ConsumerWidget {
   const StoreHomeScreen({super.key, required this.tenantCode});
 
@@ -20,9 +24,34 @@ class StoreHomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final session = ref.watch(sessionControllerProvider);
+    // Branding (M4): loaded profile, or null while loading / on 404 / on
+    // failure; every non-data path keeps the default theme and title.
+    final profile = ref.watch(storeProfileProvider(tenantCode)).value;
+    final baseTheme = Theme.of(context);
+    final theme = tenantTheme(baseTheme, profile);
+    final title = profile != null && profile.displayName.isNotEmpty
+        ? profile.displayName
+        : l10n.storeHomeTitle(tenantCode);
+    return Theme(
+      data: theme,
+      child: Builder(
+        builder: (context) =>
+            _home(context, ref, l10n, session, profile, title),
+      ),
+    );
+  }
+
+  Widget _home(
+    BuildContext context,
+    WidgetRef ref,
+    AppLocalizations l10n,
+    SessionState session,
+    StoreProfile? profile,
+    String title,
+  ) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(l10n.storeHomeTitle(tenantCode)),
+        title: Text(title),
         actions: [
           if (session.isCustomer)
             IconButton(
@@ -52,6 +81,10 @@ class StoreHomeScreen extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (profile?.logoUrl != null) ...[
+              StoreLogo(logoUrl: profile!.logoUrl),
+              const SizedBox(height: Spacing.sm),
+            ],
             _NavTile(
               icon: Icons.category_outlined,
               label: l10n.categoriesTitle,
@@ -69,6 +102,20 @@ class StoreHomeScreen extends ConsumerWidget {
               label: l10n.searchTitle,
               onTap: () => context.push(AppRoutes.searchPath(tenantCode)),
             ),
+            const SizedBox(height: Spacing.sm),
+            _NavTile(
+              key: const Key('favoritesNavTile'),
+              icon: Icons.favorite_border,
+              label: l10n.favoritesTitle,
+              onTap: () => context.push(AppRoutes.favoritesPath(tenantCode)),
+            ),
+            const SizedBox(height: Spacing.sm),
+            _NavTile(
+              key: const Key('contactStoreNavTile'),
+              icon: Icons.contact_page_outlined,
+              label: l10n.contactStoreTitle,
+              onTap: () => context.push(AppRoutes.contactStorePath(tenantCode)),
+            ),
           ],
         ),
       ),
@@ -78,6 +125,7 @@ class StoreHomeScreen extends ConsumerWidget {
 
 class _NavTile extends StatelessWidget {
   const _NavTile({
+    super.key,
     required this.icon,
     required this.label,
     required this.onTap,

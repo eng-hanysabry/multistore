@@ -96,5 +96,16 @@
   "authNoAccount": "No account yet? Create one",
   "authHaveAccount": "Already have an account? Sign in",
   "authGoToVerify": "Verify email",
-  "authSignedInAs": "Signed in"
+  "authSignedInAs": "Signed in",
+  "favoritesTitle": "Favorites",
+  "favoritesEmpty": "No favorites yet",
+  "favoritesLoginPrompt": "Sign in to use favorites",
+  "favoriteAdd": "Add to favorites",
+  "favoriteRemove": "Remove from favorites",
+  "contactStoreTitle": "Contact Store",
+  "contactStoreEmpty": "No contact channels published yet",
+  "contactPhone": "Phone",
+  "contactWhatsapp": "WhatsApp",
+  "contactEmail": "Email",
+  "contactOpenUnsupported": "Couldn't open this contact channel on your device"
 }

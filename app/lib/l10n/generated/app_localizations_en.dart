@@ -220,4 +220,38 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get authSignedInAs => 'Signed in';
+
+  @override
+  String get favoritesTitle => 'Favorites';
+
+  @override
+  String get favoritesEmpty => 'No favorites yet';
+
+  @override
+  String get favoritesLoginPrompt => 'Sign in to use favorites';
+
+  @override
+  String get favoriteAdd => 'Add to favorites';
+
+  @override
+  String get favoriteRemove => 'Remove from favorites';
+
+  @override
+  String get contactStoreTitle => 'Contact Store';
+
+  @override
+  String get contactStoreEmpty => 'No contact channels published yet';
+
+  @override
+  String get contactPhone => 'Phone';
+
+  @override
+  String get contactWhatsapp => 'WhatsApp';
+
+  @override
+  String get contactEmail => 'Email';
+
+  @override
+  String get contactOpenUnsupported =>
+      'Couldn\'t open this contact channel on your device';
 }

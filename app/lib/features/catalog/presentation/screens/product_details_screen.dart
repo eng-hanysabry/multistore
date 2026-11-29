@@ -13,6 +13,7 @@ import 'package:multistore_app/features/catalog/domain/catalog_models.dart';
 import 'package:multistore_app/features/catalog/presentation/catalog_error_view.dart';
 import 'package:multistore_app/features/catalog/presentation/catalog_providers.dart';
 import 'package:multistore_app/features/catalog/presentation/widgets/price_text.dart';
+import 'package:multistore_app/features/favorites/favorites.dart';
 import 'package:multistore_app/l10n/generated/app_localizations.dart';
 
 /// Resolves the product's D3 `imageUrl` against the configured API base URL
@@ -47,7 +48,10 @@ class ProductDetailsScreen extends ConsumerWidget {
       productProvider((tenantCode: tenantCode, productId: productId)),
     );
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.productsTitle)),
+      appBar: AppBar(
+        title: Text(l10n.productsTitle),
+        actions: [FavoriteButton(tenantCode: tenantCode, productId: productId)],
+      ),
       body: switch (asyncProduct) {
         AsyncLoading() => const LoadingView(),
         AsyncError(:final error) => catalogErrorView(

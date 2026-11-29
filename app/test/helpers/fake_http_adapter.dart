@@ -9,6 +9,9 @@ import 'package:dio/dio.dart';
 class FakeHttpAdapter implements HttpClientAdapter {
   final requests = <Uri>[];
 
+  /// HTTP method per request (same order as [requests]).
+  final methods = <String>[];
+
   /// path → queue of responses (status, body, headers).
   final routes = <String, List<FakeResponse>>{};
   FakeResponse? fallback;
@@ -19,6 +22,16 @@ class FakeHttpAdapter implements HttpClientAdapter {
   }
 
   void onPost(String path, FakeResponse response, {bool replace = false}) {
+    if (replace) routes.remove(path);
+    routes.putIfAbsent(path, () => []).add(response);
+  }
+
+  void onPut(String path, FakeResponse response, {bool replace = false}) {
+    if (replace) routes.remove(path);
+    routes.putIfAbsent(path, () => []).add(response);
+  }
+
+  void onDelete(String path, FakeResponse response, {bool replace = false}) {
     if (replace) routes.remove(path);
     routes.putIfAbsent(path, () => []).add(response);
   }
@@ -39,6 +52,7 @@ class FakeHttpAdapter implements HttpClientAdapter {
     Future<void>? cancelFuture,
   ) async {
     requests.add(options.uri);
+    methods.add(options.method);
     headersSeen.add(Map<String, dynamic>.from(options.headers));
     Object? body;
     if (requestStream != null) {

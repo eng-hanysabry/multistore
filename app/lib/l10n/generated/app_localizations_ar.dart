@@ -220,4 +220,37 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get authSignedInAs => 'تم تسجيل الدخول';
+
+  @override
+  String get favoritesTitle => 'المفضلة';
+
+  @override
+  String get favoritesEmpty => 'لا توجد عناصر مفضلة بعد';
+
+  @override
+  String get favoritesLoginPrompt => 'سجّلي الدخول لاستخدام المفضلة';
+
+  @override
+  String get favoriteAdd => 'أضيفي إلى المفضلة';
+
+  @override
+  String get favoriteRemove => 'إزالة من المفضلة';
+
+  @override
+  String get contactStoreTitle => 'تواصل مع المتجر';
+
+  @override
+  String get contactStoreEmpty => 'لا توجد قنوات تواصل منشورة بعد';
+
+  @override
+  String get contactPhone => 'الهاتف';
+
+  @override
+  String get contactWhatsapp => 'واتساب';
+
+  @override
+  String get contactEmail => 'البريد الإلكتروني';
+
+  @override
+  String get contactOpenUnsupported => 'تعذّر فتح قناة التواصل على جهازك';
 }

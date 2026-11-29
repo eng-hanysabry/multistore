@@ -65,5 +65,16 @@
   "authGoToVerify": "تفعيل البريد",
   "authSignedInAs": "تم تسجيل الدخول",
   "authLoginTitle": "تسجيل الدخول",
-  "authLoginButton": "تسجيل الدخول"
+  "authLoginButton": "تسجيل الدخول",
+  "favoritesTitle": "المفضلة",
+  "favoritesEmpty": "لا توجد عناصر مفضلة بعد",
+  "favoritesLoginPrompt": "سجّلي الدخول لاستخدام المفضلة",
+  "favoriteAdd": "أضيفي إلى المفضلة",
+  "favoriteRemove": "إزالة من المفضلة",
+  "contactStoreTitle": "تواصل مع المتجر",
+  "contactStoreEmpty": "لا توجد قنوات تواصل منشورة بعد",
+  "contactPhone": "الهاتف",
+  "contactWhatsapp": "واتساب",
+  "contactEmail": "البريد الإلكتروني",
+  "contactOpenUnsupported": "تعذّر فتح قناة التواصل على جهازك"
 }

@@ -14,7 +14,9 @@ import 'package:multistore_app/features/catalog/presentation/screens/product_det
 import 'package:multistore_app/features/catalog/presentation/screens/products_screen.dart';
 import 'package:multistore_app/features/catalog/presentation/screens/search_screen.dart';
 import 'package:multistore_app/features/catalog/presentation/screens/store_entry_screen.dart';
+import 'package:multistore_app/features/branding/presentation/screens/contact_store_screen.dart';
 import 'package:multistore_app/features/catalog/presentation/screens/store_home_screen.dart';
+import 'package:multistore_app/features/favorites/presentation/screens/favorites_screen.dart';
 import 'package:multistore_app/l10n/generated/app_localizations.dart';
 
 /// Store routes (D3). The tenant code only ever comes from the path
@@ -26,6 +28,8 @@ class AppRoutes {
   static const products = '/t/:tenantCode/products';
   static const search = '/t/:tenantCode/search';
   static const productDetails = '/t/:tenantCode/products/:productId';
+  static const favorites = '/t/:tenantCode/favorites';
+  static const contactStore = '/t/:tenantCode/contact';
   static const login = '/t/:tenantCode/auth/login';
   static const register = '/t/:tenantCode/auth/register';
   static const verifyEmail = '/t/:tenantCode/auth/verify';
@@ -42,6 +46,8 @@ class AppRoutes {
   static String searchPath(String tenantCode) => '/t/$tenantCode/search';
   static String productDetailsPath(String tenantCode, String productId) =>
       '/t/$tenantCode/products/$productId';
+  static String favoritesPath(String tenantCode) => '/t/$tenantCode/favorites';
+  static String contactStorePath(String tenantCode) => '/t/$tenantCode/contact';
   static String loginPath(String tenantCode, {String? from}) => from == null
       ? '/t/$tenantCode/auth/login'
       : '/t/$tenantCode/auth/login?from=${Uri.encodeComponent(from)}';
@@ -97,6 +103,16 @@ List<RouteBase> buildAppRoutes() {
       ),
     ),
     GoRoute(
+      path: AppRoutes.favorites,
+      builder: (context, state) =>
+          FavoritesScreen(tenantCode: tenantCodeOf(state)!),
+    ),
+    GoRoute(
+      path: AppRoutes.contactStore,
+      builder: (context, state) =>
+          ContactStoreScreen(tenantCode: tenantCodeOf(state)!),
+    ),
+    GoRoute(
       path: AppRoutes.login,
       builder: (context, state) => LoginScreen(
         tenantCode: tenantCodeOf(state)!,
@@ -130,11 +146,11 @@ List<RouteBase> buildAppRoutes() {
   ];
 }
 
-/// Route guard policy (B10). Guests may use every public browsing page and
-/// every auth page. A known Customer is redirected away from login/register
-/// to their store (no loops: the store route itself is never redirected).
-/// Protected customer-only routes are not part of M2's screens; this
-/// infrastructure is ready for them without inventing deferred screens.
+/// Route guard policy (B10, M3). Guests may use every public browsing page
+/// and every auth page. A known Customer is redirected away from
+/// login/register to their store (no loops: the store route itself is never
+/// redirected). The favorites route is customer-only: a known guest is sent
+/// to Login with the original location as `from`.
 String? appRouteRedirect(SessionState session, GoRouterState state) {
   final location = state.matchedLocation;
   final tenant = tenantCodeOf(state);
@@ -143,6 +159,14 @@ String? appRouteRedirect(SessionState session, GoRouterState state) {
   final isRegister = location == AppRoutes.registerPath(tenant);
   if (session.isCustomer && (isLogin || isRegister)) {
     return AppRoutes.storePath(tenant);
+  }
+  // Favorites are customer-only (M3): a known guest is sent to Login with
+  // the favorites route as `from`, keeping the tenant context (D8). A
+  // still-restoring session is not redirected (no silent downgrade; the
+  // screen shows a loading state until restoration resolves).
+  final isFavorites = location == AppRoutes.favoritesPath(tenant);
+  if (isFavorites && session.status == SessionStatus.guest) {
+    return AppRoutes.loginPath(tenant, from: location);
   }
   return null;
 }
