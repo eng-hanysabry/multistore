@@ -1,3 +1,4 @@
+import { ApiResponse } from '@nestjs/swagger';
 import {
   Body,
   Controller,
@@ -101,6 +102,11 @@ export class MediaController {
     }
   }
 
+  @ApiResponse({
+    status: 409,
+    description:
+      'MEDIA_ON_PUBLISHED_PRODUCT: images cannot be added to a PUBLISHED product. Unpublish the product first.',
+  })
   @Post()
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_UPLOAD_BYTES, files: 1 } }))
   async upload(
@@ -129,6 +135,11 @@ export class MediaController {
     return views.map((v) => this.respond(req, productId, v));
   }
 
+  @ApiResponse({
+    status: 409,
+    description:
+      'MEDIA_ON_PUBLISHED_PRODUCT: an image of a PUBLISHED product cannot be replaced. Unpublish the product first.',
+  })
   @Post(':mediaId/replace')
   @HttpCode(200)
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_UPLOAD_BYTES, files: 1 } }))
@@ -144,6 +155,11 @@ export class MediaController {
     return this.respond(req, productId, view);
   }
 
+  @ApiResponse({
+    status: 409,
+    description:
+      'MEDIA_ON_PUBLISHED_PRODUCT: an image of a PUBLISHED product cannot be deleted. Unpublish the product first.',
+  })
   @Delete(':mediaId')
   @HttpCode(204)
   async remove(

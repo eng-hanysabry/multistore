@@ -19,7 +19,10 @@ import { AuthService } from './application/auth-service';
 import { Argon2SecretHasher } from './infrastructure/argon2-secret-hasher';
 import { JwtAccessTokenSigner } from './infrastructure/jwt-access-token-signer';
 import { PrismaAuthStore } from './infrastructure/prisma-auth-store';
+import { MerchantTenantsService } from './application/merchant-tenants-service';
+import { PrismaMerchantTenantsRepository } from './infrastructure/prisma-merchant-tenants-repository';
 import { AuthController } from './presentation/auth.controller';
+import { MerchantTenantsController } from './presentation/merchant-tenants.controller';
 
 /**
  * Identity and access (IP-4). Wires the auth module and registers the global guard
@@ -29,7 +32,7 @@ import { AuthController } from './presentation/auth.controller';
  */
 @Module({
   imports: [MailModule],
-  controllers: [AuthController],
+  controllers: [AuthController, MerchantTenantsController],
   providers: [
     {
       provide: JwtAccessTokenSigner,
@@ -50,6 +53,15 @@ import { AuthController } from './presentation/auth.controller';
           outbox,
         ),
       inject: [PrismaService, JwtAccessTokenSigner, OutboxService],
+    },
+    {
+      provide: MerchantTenantsService,
+      useFactory: (db: PrismaService) =>
+        new MerchantTenantsService(
+          new PrismaTenantTransactionRunner(db),
+          new PrismaMerchantTenantsRepository(),
+        ),
+      inject: [PrismaService],
     },
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },

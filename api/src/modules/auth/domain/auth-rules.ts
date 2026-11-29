@@ -29,3 +29,13 @@ export function refreshExpiry(from: Date): Date {
 export function startOfUtcDay(of: Date): Date {
   return new Date(Date.UTC(of.getUTCFullYear(), of.getUTCMonth(), of.getUTCDate()));
 }
+
+/**
+ * IP-7 B1: the only two session modes. A session is created in exactly one mode, the
+ * mode is stored with the session (never taken from a refresh request), and it decides
+ * the role claim of every access token issued for that session. SUPER_ADMIN is not a
+ * mode: no login input can select it.
+ */
+export const SESSION_MODES = ['CUSTOMER', 'MERCHANT'] as const;
+export type SessionMode = (typeof SESSION_MODES)[number];
+export const DEFAULT_SESSION_MODE: SessionMode = 'CUSTOMER';

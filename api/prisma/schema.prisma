@@ -100,6 +100,7 @@ model Session {
   expiresAt     DateTime  @map("expires_at") @db.Timestamptz(6)
   revokedAt     DateTime? @map("revoked_at") @db.Timestamptz(6)
   revokedReason String?   @map("revoked_reason")
+  mode          String    @default("CUSTOMER")
 
   @@map("sessions")
 }

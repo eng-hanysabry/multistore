@@ -298,11 +298,37 @@ describe('catalog ETag and the selected public image (Blocker B fix, M-8)', () =
   it('replacing the selected image keeps its URL: catalog ETag unchanged, bytes revalidate in <= 60 s', async () => {
     const { productId, mediaId, etag } = await publishedProduct();
     const url = `/t/cache-alpha/products/${productId}`;
+    const origPublishedAt = await su(
+      async (c) =>
+        (
+          await c.query('SELECT published_at::text AS published_at FROM products WHERE id=$1', [
+            productId,
+          ])
+        ).rows[0].published_at as string,
+    );
+    // IP-7 D-9: a published product's images are locked, so the merchant unpublishes,
+    // replaces, and publishes again (the approved path).
+    await http()
+      .post(`/t/cache-alpha/merchant/products/${productId}/unpublish`)
+      .set(asA())
+      .expect(200);
     await http()
       .post(`/t/cache-alpha/merchant/products/${productId}/media/${mediaId}/replace`)
       .set(asA())
       .attach('file', await png(640, 480), 'v2.png')
       .expect(200);
+    await http()
+      .post(`/t/cache-alpha/merchant/products/${productId}/publish`)
+      .set(asA())
+      .expect(200);
+    // republishing stamps a new publishedAt (part of the representation); restore the
+    // original through the maintenance connection so the test isolates the replacement
+    await su((c) =>
+      c.query('UPDATE products SET published_at=$2::timestamptz WHERE id=$1', [
+        productId,
+        origPublishedAt,
+      ]),
+    );
     // the representation is the URL, and the URL is stable across replacement: the
     // catalog ETag does not move (a conditional GET is still 304); the image bytes
     // themselves carry public, max-age=60, so the new generation is picked up within
@@ -362,10 +388,20 @@ describe('published images: public, max-age=60 with identity per variant (M-8.B)
     const { productId, mediaId } = await publishedProduct();
     const img = `/t/cache-alpha/products/${productId}/media/${mediaId}/image?size=thumb`;
     const before = await http().get(img).expect(200);
+    // IP-7 D-9: a published product's images are locked, so the merchant unpublishes,
+    // replaces, and publishes again (the approved path).
+    await http()
+      .post(`/t/cache-alpha/merchant/products/${productId}/unpublish`)
+      .set(asA())
+      .expect(200);
     await http()
       .post(`/t/cache-alpha/merchant/products/${productId}/media/${mediaId}/replace`)
       .set(asA())
       .attach('file', await png(500, 250), 'v2.png')
+      .expect(200);
+    await http()
+      .post(`/t/cache-alpha/merchant/products/${productId}/publish`)
+      .set(asA())
       .expect(200);
     const after = await http().get(img).expect(200);
     expect(Buffer.compare(before.body as Buffer, after.body as Buffer)).not.toBe(0);

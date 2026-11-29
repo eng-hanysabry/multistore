@@ -109,6 +109,14 @@ export function assertMediaDeletable(productStatus: 'DRAFT' | 'PUBLISHED'): void
   if (productStatus !== 'DRAFT') throw new MediaError('MEDIA_ON_PUBLISHED_PRODUCT');
 }
 
+/**
+ * IP-7 D-9 (approved): upload and replace on a PUBLISHED product are refused with the
+ * same error as delete. The merchant unpublishes, edits the images, then publishes again.
+ */
+export function assertMediaChangeable(productStatus: 'DRAFT' | 'PUBLISHED'): void {
+  if (productStatus !== 'DRAFT') throw new MediaError('MEDIA_ON_PUBLISHED_PRODUCT');
+}
+
 /** Only ACTIVE rows serve bytes: UPLOADING/FAILED/ORPHANED have no guaranteed objects. */
 export function assertMediaServable(status: MediaStatus): void {
   if (status !== 'ACTIVE') throw new MediaError('NOT_FOUND');

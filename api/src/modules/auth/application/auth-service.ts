@@ -13,6 +13,8 @@ import {
   refreshExpiry,
   CodePurpose,
   DAILY_CODE_CAP,
+  DEFAULT_SESSION_MODE,
+  SessionMode,
   MAX_CODE_ATTEMPTS,
   RESEND_COOLDOWN_SECONDS,
   sessionExpiry,
@@ -33,6 +35,8 @@ export interface AuthTokens {
   readonly accessToken: string;
   readonly accessTokenExpiresIn: number;
   readonly refreshToken: string;
+  /** IP-7 B1: the mode this session was issued in; the access token carries the same role. */
+  readonly role: SessionMode;
 }
 
 /** 8.6.8: the one response shape for register, resend and reset request. */
@@ -99,19 +103,33 @@ export class AuthService {
       if (!user) throw new AuthError('CODE_INVALID');
       await this.checkCode(tx, user, 'VERIFY_EMAIL', input.code, this.clock());
       await this.store.activateUser(tx, email, this.clock());
-      return this.issueSession(tx, user);
+      // Email verification always opens a Customer session and never grants Merchant access.
+      return this.issueSession(tx, user, 'CUSTOMER');
     });
   }
 
-  /** Login: verified accounts only (section 9). Failures are generic. */
-  async login(input: { email: string; password: string }): Promise<AuthTokens> {
+  /**
+   * Login: verified accounts only (section 9). Failures are generic. IP-7 B1: an optional
+   * explicit mode; absent means CUSTOMER (IP-6 clients are unchanged). MERCHANT needs at
+   * least one ACTIVE merchant membership in an ACTIVE tenant, checked here on the
+   * backend; without one the failure is the same generic INVALID_CREDENTIALS, so login
+   * reveals nothing about memberships. The mode never selects an identity or a tenant.
+   */
+  async login(input: { email: string; password: string; mode?: SessionMode }): Promise<AuthTokens> {
+    const mode: SessionMode = input.mode ?? DEFAULT_SESSION_MODE;
     const email = input.email.toLowerCase();
     return this.runner.run({ role: 'GUEST', loginEmail: email }, async (tx) => {
       const user = await this.store.findUserByLoginEmail(tx, email);
       const ok = await this.hasher.verify(user?.passwordHash ?? DUMMY_HASH, input.password);
       if (!user || !ok || user.status === 'DISABLED') throw new AuthError('INVALID_CREDENTIALS');
       if (user.status === 'PENDING_VERIFICATION') throw new AuthError('EMAIL_NOT_VERIFIED');
-      return this.issueSession(tx, user);
+      if (mode === 'MERCHANT') {
+        // Credentials verified: from here the context may read this user's own rows only.
+        await this.store.assumeUser(tx, user.id);
+        if (!(await this.store.hasActiveMerchantMembership(tx, user.id)))
+          throw new AuthError('INVALID_CREDENTIALS');
+      }
+      return this.issueSession(tx, user, mode);
     });
   }
 
@@ -137,6 +155,13 @@ export class AuthService {
       const session = await this.store.findSession(tx, token.sessionId);
       if (!session || session.revokedAt !== null || new Date(session.expiresAt) <= now)
         throw new AuthError('TOKEN_INVALID');
+      // IP-7 B1: the session's stored mode decides the role, never the request. A Merchant
+      // session is re-checked against the live memberships on every refresh. When none is
+      // left the refresh fails (nothing is rotated) and there is no silent downgrade to
+      // CUSTOMER: the client must sign in again in Customer mode explicitly.
+      const mode = session.mode;
+      if (mode === 'MERCHANT' && !(await this.store.hasActiveMerchantMembership(tx, token.userId)))
+        throw new AuthError('TOKEN_INVALID');
       const successor: string = this.ids();
       const newRaw = randomUUID();
       await this.store.insertRefreshToken(tx, {
@@ -150,9 +175,10 @@ export class AuthService {
       await this.store.markTokenRotated(tx, token.id, successor);
       return {
         tokens: {
-          accessToken: await this.signer.sign(token.userId, 'CUSTOMER', token.sessionId),
+          accessToken: await this.signer.sign(token.userId, mode, token.sessionId),
           accessTokenExpiresIn: ACCESS_TOKEN_SECONDS,
           refreshToken: newRaw,
+          role: mode,
         },
       };
     });
@@ -272,13 +298,18 @@ export class AuthService {
     await this.store.consumeAuthCode(tx, record.id, now);
   }
 
-  private async issueSession(tx: TxHandle, user: UserRecord): Promise<AuthTokens> {
+  private async issueSession(
+    tx: TxHandle,
+    user: UserRecord,
+    mode: SessionMode,
+  ): Promise<AuthTokens> {
     const now = this.clock();
     const sessionId = this.ids();
     const expiresAtText = await this.store.insertSession(tx, {
       id: sessionId,
       userId: user.id,
       expiresAt: sessionExpiry(now),
+      mode,
     });
     const rawRefresh = randomUUID();
     await this.store.insertRefreshToken(tx, {
@@ -290,9 +321,10 @@ export class AuthService {
       sessionExpiresAt: expiresAtText,
     });
     return {
-      accessToken: await this.signer.sign(user.id, 'CUSTOMER', sessionId),
+      accessToken: await this.signer.sign(user.id, mode, sessionId),
       accessTokenExpiresIn: ACCESS_TOKEN_SECONDS,
       refreshToken: rawRefresh,
+      role: mode,
     };
   }
 }

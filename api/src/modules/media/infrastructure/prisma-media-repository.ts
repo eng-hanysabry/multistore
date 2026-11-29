@@ -115,9 +115,30 @@ export class PrismaMediaRepository implements MediaRepository {
     return n > 0;
   }
 
+  async logoPointer(tx: TxHandle): Promise<{ branding: boolean; mediaId: string | null }> {
+    const rows = await txOf(tx).$queryRaw<{ logo_media_id: string | null }[]>`
+      SELECT logo_media_id::text FROM store_branding
+      WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`;
+    const r = rows[0];
+    return r ? { branding: true, mediaId: r.logo_media_id } : { branding: false, mediaId: null };
+  }
+
+  async setLogoPointer(tx: TxHandle, mediaId: string | null): Promise<boolean> {
+    const n = await txOf(tx).$executeRaw`
+      UPDATE store_branding SET logo_media_id = ${mediaId}::uuid, updated_at = now()
+      WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`;
+    return n > 0;
+  }
+
   async productStatus(tx: TxHandle, productId: string): Promise<'DRAFT' | 'PUBLISHED' | null> {
     const rows = await txOf(tx).$queryRaw<{ status: 'DRAFT' | 'PUBLISHED' }[]>`
       SELECT status FROM products WHERE id = ${productId}::uuid`;
+    return rows[0]?.status ?? null;
+  }
+
+  async lockProductStatus(tx: TxHandle, productId: string): Promise<'DRAFT' | 'PUBLISHED' | null> {
+    const rows = await txOf(tx).$queryRaw<{ status: 'DRAFT' | 'PUBLISHED' }[]>`
+      SELECT status FROM products WHERE id = ${productId}::uuid FOR SHARE`;
     return rows[0]?.status ?? null;
   }
 }

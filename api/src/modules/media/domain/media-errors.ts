@@ -12,7 +12,8 @@ export type MediaErrorCode =
   | 'DIMENSIONS_TOO_LARGE'
   | 'MEDIA_ON_PUBLISHED_PRODUCT'
   | 'STORAGE_FAILURE'
-  | 'IDEMPOTENCY_CONFLICT';
+  | 'IDEMPOTENCY_CONFLICT'
+  | 'BRANDING_REQUIRED';
 
 export class MediaError extends Error {
   constructor(public readonly code: MediaErrorCode) {

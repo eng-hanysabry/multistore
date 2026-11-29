@@ -11,10 +11,12 @@ import { MediaRecord, MediaRepository, NewMediaRow } from '../domain/media-repos
 import {
   IMAGE_VARIANTS,
   ImageVariant,
+  MediaKind,
   MediaStatus,
   VariantMeta,
   VariantsJson,
   WEBP_CONTENT_TYPE,
+  assertMediaChangeable,
   assertMediaDeletable,
   assertMediaServable,
   assertOriginalFilename,
@@ -192,9 +194,10 @@ export class MediaService {
    */
   private async storeVariants(
     scope: MerchantScope,
-    productId: string,
+    productId: string | null,
     processed: ProcessedImage,
     variants: VariantsJson,
+    kind: MediaKind = 'PRODUCT_IMAGE',
   ): Promise<void> {
     const stored: VariantMeta[] = [];
     try {
@@ -208,7 +211,7 @@ export class MediaService {
         stored.push(m);
       }
     } catch {
-      await this.compensate(scope, productId, stored);
+      await this.compensate(scope, productId, stored, kind);
       throw new MediaError('STORAGE_FAILURE');
     }
   }
@@ -220,14 +223,15 @@ export class MediaService {
    */
   private async compensate(
     scope: MerchantScope,
-    productId: string,
+    productId: string | null,
     stored: readonly VariantMeta[],
+    kind: MediaKind = 'PRODUCT_IMAGE',
   ): Promise<void> {
     for (const m of stored) {
       try {
         await this.storage.delete(m.key);
       } catch {
-        await this.recordOrphan(scope, productId, m).catch(() => undefined);
+        await this.recordOrphan(scope, productId, m, kind).catch(() => undefined);
       }
     }
   }
@@ -235,23 +239,25 @@ export class MediaService {
   /** Persists a bare object key as an orphan when its dimensions are not recoverable. */
   private async recordOrphanKey(
     scope: MerchantScope,
-    productId: string,
+    productId: string | null,
     key: string,
+    kind: MediaKind = 'PRODUCT_IMAGE',
   ): Promise<void> {
-    await this.recordOrphan(scope, productId, { key, widthPx: 0, heightPx: 0, byteSize: 0 });
+    await this.recordOrphan(scope, productId, { key, widthPx: 0, heightPx: 0, byteSize: 0 }, kind);
   }
 
   /** Persists one orphaned object reference for the manual reconciliation runbook (G-7). */
   private async recordOrphan(
     scope: MerchantScope,
-    productId: string,
+    productId: string | null,
     orphan: VariantMeta,
+    kind: MediaKind = 'PRODUCT_IMAGE',
   ): Promise<void> {
     await this.runner.run(this.ctx(scope), async (tx) => {
       const row: NewMediaRow = {
         id: this.ids(),
         productId,
-        kind: 'PRODUCT_IMAGE',
+        kind,
         status: 'ORPHANED',
         driveFileKey: orphan.key,
         originalFilename: null,
@@ -266,6 +272,18 @@ export class MediaService {
     });
   }
 
+  /**
+   * D-9 fast path: refuse before any processing or storage when the product is already
+   * PUBLISHED. The authoritative check repeats under a row lock inside the write
+   * transaction (see lockProductStatus), which covers a concurrent publish.
+   */
+  private async assertProductEditable(scope: MerchantScope, productId: string): Promise<void> {
+    const status = await this.runner.run(this.ctx(scope), (tx) =>
+      this.media.productStatus(tx, productId),
+    );
+    if (status !== null) assertMediaChangeable(status);
+  }
+
   async upload(
     scope: MerchantScope,
     productId: string,
@@ -273,6 +291,7 @@ export class MediaService {
     key?: string,
   ): Promise<MutationResult<MediaView>> {
     assertUuidParam(productId);
+    await this.assertProductEditable(scope, productId);
     const processed = await this.processBounded(file.bytes);
     const assetId = this.ids();
     const variants = this.keyedVariants(scope.tenantId, assetId, processed, this.ids());
@@ -286,8 +305,9 @@ export class MediaService {
         key,
         { productId, bytes: sha256(file.bytes) },
         async (tx) => {
-          const status = await this.media.productStatus(tx, productId);
+          const status = await this.media.lockProductStatus(tx, productId);
           if (status === null) throw new MediaError('NOT_FOUND');
+          assertMediaChangeable(status);
           await this.media.insert(tx, {
             id: assetId,
             productId,
@@ -314,6 +334,112 @@ export class MediaService {
     }
   }
 
+  /**
+   * IP-7 B4: upload (or replace) the store logo. Same pipeline as product images
+   * (sharp validation, three WebP variants, StorageProvider). Order: validate and process,
+   * store the objects, then ONE database transaction that inserts the STORE_LOGO media row,
+   * points store_branding.logo_media_id at it and removes the previous logo row. If the
+   * transaction fails the new objects are compensated; the old logo stays current until
+   * the transaction commits. The previous logo's external objects are deleted only after
+   * the commit; a failed delete is kept as an ORPHANED row (DI-1: no cleanup job).
+   * A tenant without a store_branding row cannot get a logo yet (BRANDING_REQUIRED).
+   */
+  async uploadLogo(
+    scope: MerchantScope,
+    file: UploadedFile,
+    key?: string,
+  ): Promise<MutationResult<MediaView>> {
+    const processed = await this.processBounded(file.bytes);
+    const assetId = this.ids();
+    const variants = this.keyedVariants(scope.tenantId, assetId, processed, this.ids());
+    await this.storeVariants(scope, null, processed, variants, 'STORE_LOGO');
+    let previousKeys: string[] = [];
+    let result: MutationResult<MediaView>;
+    try {
+      result = await this.idempotent(
+        scope,
+        'media.logo.upload',
+        key,
+        { bytes: sha256(file.bytes) },
+        async (tx) => {
+          const pointer = await this.media.logoPointer(tx);
+          if (!pointer.branding) throw new MediaError('BRANDING_REQUIRED');
+          await this.media.insert(tx, {
+            id: assetId,
+            productId: null,
+            kind: 'STORE_LOGO',
+            status: 'ACTIVE',
+            driveFileKey: variants.original.key,
+            // The client filename is never stored for logos and never used as a key.
+            originalFilename: null,
+            contentType: WEBP_CONTENT_TYPE,
+            byteSize: variants.original.byteSize,
+            widthPx: processed.widthPx,
+            heightPx: processed.heightPx,
+            variants,
+            uploadedBy: scope.userId,
+          });
+          if (!(await this.media.setLogoPointer(tx, assetId)))
+            throw new MediaError('BRANDING_REQUIRED');
+          if (pointer.mediaId !== null) {
+            const previous = await this.media.findById(tx, pointer.mediaId);
+            if (previous && previous.kind === 'STORE_LOGO') {
+              previousKeys = keysOf(previous);
+              await this.media.deleteById(tx, previous.id);
+            }
+          }
+          const record = await this.media.findById(tx, assetId);
+          return { status: 201, body: toView(record as MediaRecord), replayed: false };
+        },
+      );
+    } catch (e) {
+      await this.compensate(scope, null, Object.values(variants), 'STORE_LOGO');
+      throw e;
+    }
+    if (result.replayed) {
+      // An earlier request with this Idempotency-Key already did the work: the objects
+      // stored for this duplicate are referenced by nothing, so remove them.
+      await this.compensate(scope, null, Object.values(variants), 'STORE_LOGO');
+      return result;
+    }
+    await this.deleteObjects(scope, previousKeys);
+    return result;
+  }
+
+  /**
+   * IP-7 B4: remove the store logo. The pointer is cleared and the STORE_LOGO row removed
+   * in one transaction; external objects are deleted after the commit and a failed delete
+   * is kept as an ORPHANED row (the pointer is never restored). Product media is never
+   * touched (only the kind STORE_LOGO row the pointer names). No logo: 204, no change.
+   */
+  async removeLogo(scope: MerchantScope, key?: string): Promise<MutationResult<null>> {
+    let removed: string[] = [];
+    const result = await this.idempotent(scope, 'media.logo.delete', key, {}, async (tx) => {
+      const pointer = await this.media.logoPointer(tx);
+      if (pointer.mediaId === null) return { status: 204, body: null, replayed: false };
+      const record = await this.media.findById(tx, pointer.mediaId);
+      await this.media.setLogoPointer(tx, null);
+      if (record && record.kind === 'STORE_LOGO') {
+        removed = keysOf(record);
+        await this.media.deleteById(tx, record.id);
+      }
+      return { status: 204, body: null, replayed: false };
+    });
+    if (!result.replayed) await this.deleteObjects(scope, removed);
+    return result;
+  }
+
+  /** Post-commit external cleanup for logos: a failed delete is preserved as ORPHANED. */
+  private async deleteObjects(scope: MerchantScope, keys: readonly string[]): Promise<void> {
+    for (const k of keys) {
+      try {
+        await this.storage.delete(k);
+      } catch {
+        await this.recordOrphanKey(scope, null, k, 'STORE_LOGO').catch(() => undefined);
+      }
+    }
+  }
+
   async list(scope: MerchantScope, productId: string): Promise<MediaView[]> {
     assertUuidParam(productId);
     return this.runner.run(this.ctx(scope), async (tx) => {
@@ -331,6 +457,7 @@ export class MediaService {
   ): Promise<MediaView> {
     assertUuidParam(productId);
     assertUuidParam(mediaId);
+    await this.assertProductEditable(scope, productId);
     const processed = await this.processBounded(file.bytes);
     const variants = this.keyedVariants(scope.tenantId, mediaId, processed, this.ids());
     let oldKeys: string[] = [];
@@ -339,6 +466,9 @@ export class MediaService {
     let view: MediaView;
     try {
       view = await this.runner.run(this.ctx(scope), async (tx) => {
+        const status = await this.media.lockProductStatus(tx, productId);
+        if (status === null) throw new MediaError('NOT_FOUND');
+        assertMediaChangeable(status);
         const record = await this.media.findById(tx, mediaId);
         if (!record || record.productId !== productId || record.kind !== 'PRODUCT_IMAGE')
           throw new MediaError('NOT_FOUND');

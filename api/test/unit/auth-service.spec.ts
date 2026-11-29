@@ -7,7 +7,7 @@ import {
   SessionRecord,
   UserRecord,
 } from '../../src/modules/auth/domain/auth-store';
-import { CodePurpose } from '../../src/modules/auth/domain/auth-rules';
+import { CodePurpose, SessionMode } from '../../src/modules/auth/domain/auth-rules';
 import { TxHandle } from '../../src/common/tenancy/tenant-transaction-runner';
 
 type Mut<T> = { -readonly [K in keyof T]: T[K] };
@@ -101,10 +101,16 @@ class FakeStore implements AuthStore {
   }
   insertSession(
     _tx: TxHandle,
-    row: { id: string; userId: string; expiresAt: Date },
+    row: { id: string; userId: string; expiresAt: Date; mode: SessionMode },
   ): Promise<string> {
     const text = row.expiresAt.toISOString();
-    this.sessions.set(row.id, { id: row.id, userId: row.userId, expiresAt: text, revokedAt: null });
+    this.sessions.set(row.id, {
+      id: row.id,
+      userId: row.userId,
+      expiresAt: text,
+      revokedAt: null,
+      mode: row.mode,
+    });
     return Promise.resolve(text);
   }
   findSession(_tx: TxHandle, id: string): Promise<SessionRecord | null> {
@@ -151,6 +157,11 @@ class FakeStore implements AuthStore {
     const t = this.tokens.get(id);
     if (t) this.tokens.set(id, { ...t, status: 'ROTATED', replacedById } as never);
     return Promise.resolve();
+  }
+  /** Users with an ACTIVE merchant membership in an ACTIVE tenant (test control). */
+  merchantUsers = new Set<string>();
+  hasActiveMerchantMembership(_tx: TxHandle, userId: string): Promise<boolean> {
+    return Promise.resolve(this.merchantUsers.has(userId));
   }
   assumeUser(_tx: TxHandle, userId: string): Promise<void> {
     this.assumed.push(userId);
@@ -384,5 +395,140 @@ describe('logout and password flows (section 9)', () => {
     );
     expect(store.users.get(user.id)?.passwordHash).toBe('h:new-pw');
     expect(store.revokedWith).toBe('PASSWORD_CHANGED');
+  });
+});
+
+describe('IP-7 B1: explicit session mode', () => {
+  const verified = async (): Promise<string> => {
+    const code = await registerAndGetCode(svc, outbox);
+    await svc.verifyEmail({ email: 'user@example.com', code });
+    return must([...store.users.values()][0]).id;
+  };
+
+  it('login without a mode issues a CUSTOMER session and token (IP-6 clients unchanged)', async () => {
+    const userId = await verified();
+    store.merchantUsers.add(userId); // a membership alone never changes Customer login
+    const t = await svc.login({ email: 'user@example.com', password: 'pw' });
+    expect(t.role).toBe('CUSTOMER');
+    expect(t.accessToken).toBe(`jwt:${userId}:CUSTOMER`);
+    expect([...store.sessions.values()].at(-1)?.mode).toBe('CUSTOMER');
+  });
+  it('mode=CUSTOMER issues CUSTOMER even for a user with a merchant membership', async () => {
+    const userId = await verified();
+    store.merchantUsers.add(userId);
+    const t = await svc.login({ email: 'user@example.com', password: 'pw', mode: 'CUSTOMER' });
+    expect(t.role).toBe('CUSTOMER');
+    expect(t.accessToken).toMatch(/:CUSTOMER$/);
+  });
+  it('verify-email always opens a CUSTOMER session', async () => {
+    const code = await registerAndGetCode(svc, outbox);
+    const userId = must([...store.users.values()][0]).id;
+    store.merchantUsers.add(userId);
+    const t = await svc.verifyEmail({ email: 'user@example.com', code });
+    expect(t.role).toBe('CUSTOMER');
+    expect(must([...store.sessions.values()][0]).mode).toBe('CUSTOMER');
+  });
+  it('mode=MERCHANT with an active membership issues a MERCHANT token and stores the mode', async () => {
+    const userId = await verified();
+    store.merchantUsers.add(userId);
+    const t = await svc.login({ email: 'user@example.com', password: 'pw', mode: 'MERCHANT' });
+    expect(t.role).toBe('MERCHANT');
+    expect(t.accessToken).toBe(`jwt:${userId}:MERCHANT`);
+    expect([...store.sessions.values()].at(-1)?.mode).toBe('MERCHANT');
+    expect(store.assumed).toContain(userId);
+  });
+  it('mode=MERCHANT without an active membership gets the same generic failure and no session', async () => {
+    await verified();
+    const before = store.sessions.size;
+    await expect(
+      svc.login({ email: 'user@example.com', password: 'pw', mode: 'MERCHANT' }),
+    ).rejects.toThrow(new AuthError('INVALID_CREDENTIALS'));
+    expect(store.sessions.size).toBe(before);
+  });
+  it('a wrong password in MERCHANT mode never reaches the membership check', async () => {
+    const userId = await verified();
+    store.merchantUsers.add(userId);
+    store.assumed.length = 0;
+    await expect(
+      svc.login({ email: 'user@example.com', password: 'bad', mode: 'MERCHANT' }),
+    ).rejects.toThrow(new AuthError('INVALID_CREDENTIALS'));
+    expect(store.assumed).toHaveLength(0);
+  });
+  it('the same account can hold an independent CUSTOMER and MERCHANT session', async () => {
+    const userId = await verified();
+    store.merchantUsers.add(userId);
+    const c = await svc.login({ email: 'user@example.com', password: 'pw', mode: 'CUSTOMER' });
+    const m = await svc.login({ email: 'user@example.com', password: 'pw', mode: 'MERCHANT' });
+    expect(c.role).toBe('CUSTOMER');
+    expect(m.role).toBe('MERCHANT');
+    const again = await svc.login({ email: 'user@example.com', password: 'pw', mode: 'CUSTOMER' });
+    expect(again.role).toBe('CUSTOMER');
+  });
+  it('the access token never carries a tenant (role and session only)', async () => {
+    const userId = await verified();
+    store.merchantUsers.add(userId);
+    const m = await svc.login({ email: 'user@example.com', password: 'pw', mode: 'MERCHANT' });
+    expect(m.accessToken.split(':')).toHaveLength(3); // jwt:user:role in the fake signer
+    expect(JSON.stringify(m)).not.toMatch(/tenant/i);
+  });
+});
+
+describe('IP-7 B1: refresh keeps the stored session mode', () => {
+  const setupUser = async (): Promise<string> => {
+    const code = await registerAndGetCode(svc, outbox);
+    await svc.verifyEmail({ email: 'user@example.com', code });
+    return must([...store.users.values()][0]).id;
+  };
+
+  it('a CUSTOMER session refreshes as CUSTOMER even when a membership appears later', async () => {
+    const userId = await setupUser();
+    const t = await svc.login({ email: 'user@example.com', password: 'pw' });
+    store.merchantUsers.add(userId);
+    const r = await svc.refresh({ refreshToken: t.refreshToken });
+    expect(r.role).toBe('CUSTOMER');
+    expect(r.accessToken).toMatch(/:CUSTOMER$/);
+  });
+  it('a MERCHANT session refreshes as MERCHANT while a membership is active, repeatedly', async () => {
+    const userId = await setupUser();
+    store.merchantUsers.add(userId);
+    const t = await svc.login({ email: 'user@example.com', password: 'pw', mode: 'MERCHANT' });
+    const r1 = await svc.refresh({ refreshToken: t.refreshToken });
+    const r2 = await svc.refresh({ refreshToken: r1.refreshToken });
+    expect(r1.role).toBe('MERCHANT');
+    expect(r2.role).toBe('MERCHANT');
+    expect(r2.accessToken).toMatch(/:MERCHANT$/);
+  });
+  it('a MERCHANT session whose memberships are all gone cannot refresh: no downgrade, no rotation', async () => {
+    const userId = await setupUser();
+    store.merchantUsers.add(userId);
+    const t = await svc.login({ email: 'user@example.com', password: 'pw', mode: 'MERCHANT' });
+    const tokensBefore = store.tokens.size;
+    store.merchantUsers.delete(userId); // membership revoked or store suspended mid-session
+    await expect(svc.refresh({ refreshToken: t.refreshToken })).rejects.toThrow(
+      new AuthError('TOKEN_INVALID'),
+    );
+    expect(store.tokens.size).toBe(tokensBefore); // nothing was issued or rotated
+    // The only way forward is an explicit Customer login.
+    const c = await svc.login({ email: 'user@example.com', password: 'pw', mode: 'CUSTOMER' });
+    expect(c.role).toBe('CUSTOMER');
+  });
+  it('a legacy session (created before the mode column) behaves as CUSTOMER', async () => {
+    const userId = await setupUser();
+    const t = await svc.login({ email: 'user@example.com', password: 'pw' });
+    const sid = [...store.sessions.keys()].at(-1) as string;
+    const s = must(store.sessions.get(sid));
+    store.sessions.set(sid, { ...s, mode: 'CUSTOMER' });
+    store.merchantUsers.add(userId);
+    expect((await svc.refresh({ refreshToken: t.refreshToken })).role).toBe('CUSTOMER');
+  });
+  it('rotation and reuse detection still apply to MERCHANT sessions', async () => {
+    const userId = await setupUser();
+    store.merchantUsers.add(userId);
+    const t = await svc.login({ email: 'user@example.com', password: 'pw', mode: 'MERCHANT' });
+    await svc.refresh({ refreshToken: t.refreshToken });
+    await expect(svc.refresh({ refreshToken: t.refreshToken })).rejects.toThrow(
+      new AuthError('TOKEN_INVALID'),
+    );
+    expect(store.revokedWith).toBe('REUSE_DETECTED');
   });
 });

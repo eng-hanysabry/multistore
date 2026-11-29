@@ -1,3 +1,4 @@
+import { ApiOkResponse } from '@nestjs/swagger';
 import {
   Body,
   Controller,
@@ -14,6 +15,7 @@ import { Roles } from '../../../common/auth/roles.decorator';
 import { AuthService } from '../application/auth-service';
 import { AuthErrorFilter } from './auth-error.filter';
 import {
+  AuthTokensResponseDto,
   ChangePasswordDto,
   LoginDto,
   RefreshDto,
@@ -41,6 +43,7 @@ export class AuthController {
   }
 
   @Public()
+  @ApiOkResponse({ type: AuthTokensResponseDto })
   @Post('verify-email')
   @HttpCode(200)
   verifyEmail(@Body() dto: VerifyEmailDto) {
@@ -55,6 +58,7 @@ export class AuthController {
   }
 
   @Public()
+  @ApiOkResponse({ type: AuthTokensResponseDto })
   @Post('login')
   @HttpCode(200)
   login(@Body() dto: LoginDto) {
@@ -62,6 +66,7 @@ export class AuthController {
   }
 
   @Public()
+  @ApiOkResponse({ type: AuthTokensResponseDto })
   @Post('refresh')
   @HttpCode(200)
   refresh(@Body() dto: RefreshDto) {

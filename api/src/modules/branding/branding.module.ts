@@ -6,7 +6,7 @@ import { PrismaTenantTransactionRunner } from '../../infrastructure/prisma/tenan
 import { BrandingService } from './application/branding-service';
 import { PrismaBrandingRepository } from './infrastructure/prisma-branding-repository';
 import { StorageProvider } from '../media/domain/storage-provider';
-import { LocalStorageDouble } from '../media/infrastructure/local-storage-double';
+import { sharedLocalStorageDouble } from '../media/infrastructure/local-storage-double';
 import {
   createDriveFilesClient,
   DriveStorageProvider,
@@ -27,7 +27,7 @@ const storageProviderOf = (cfg: AppConfig): StorageProvider => {
     const drive = cfg.drive as NonNullable<AppConfig['drive']>;
     return new DriveStorageProvider(createDriveFilesClient(drive), drive.folderId);
   }
-  return new LocalStorageDouble();
+  return sharedLocalStorageDouble();
 };
 
 @Module({

@@ -48,6 +48,7 @@ beforeAll(async () => {
   await setupDatabase();
   await applyMigration('20261125000001_ip3_mail_and_health');
   await applyMigration('20261126160002_ip4_identity_tenancy');
+  await applyMigration('20261129150000_ip7_merchant_session_mode');
   db = new PrismaClient({ datasourceUrl: appDatabaseUrl() });
   const runner = new PrismaTenantTransactionRunner(db);
   svc = new AuthService(

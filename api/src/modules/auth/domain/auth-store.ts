@@ -1,5 +1,5 @@
 import { TxHandle } from '../../../common/tenancy/tenant-transaction-runner';
-import { CodePurpose } from './auth-rules';
+import { CodePurpose, SessionMode } from './auth-rules';
 
 export interface UserRecord {
   readonly id: string;
@@ -25,6 +25,8 @@ export interface SessionRecord {
   /** As read from the row, exact text form: pass it back unchanged (sub-ms precision). */
   readonly expiresAt: string;
   readonly revokedAt: Date | null;
+  /** Mode the session was created in (IP-7 B1). Sessions from before the migration are CUSTOMER. */
+  readonly mode: SessionMode;
 }
 
 export interface RefreshTokenRecord {
@@ -83,7 +85,7 @@ export interface AuthStore {
   /** Returns expires_at in exact text form for the refresh-token row that follows. */
   insertSession(
     tx: TxHandle,
-    row: { id: string; userId: string; expiresAt: Date },
+    row: { id: string; userId: string; expiresAt: Date; mode: SessionMode },
   ): Promise<string>;
   findSession(tx: TxHandle, id: string): Promise<SessionRecord | null>;
   revokeSessionsForUser(tx: TxHandle, userId: string, reason: string, at: Date): Promise<void>;
@@ -102,6 +104,11 @@ export interface AuthStore {
   ): Promise<void>;
   findRefreshTokenByHash(tx: TxHandle, tokenHash: string): Promise<RefreshTokenRecord | null>;
   markTokenRotated(tx: TxHandle, id: string, replacedById: string): Promise<void>;
+  /**
+   * IP-7 B1: true when the user holds at least one ACTIVE MERCHANT membership in an ACTIVE
+   * tenant. Reads only the user's own rows (app.user_id must be set in the context).
+   */
+  hasActiveMerchantMembership(tx: TxHandle, userId: string): Promise<boolean>;
   /** Sets app.user_id mid-transaction after a token resolved the user (session_guest_lookup). */
   assumeUser(tx: TxHandle, userId: string): Promise<void>;
 }

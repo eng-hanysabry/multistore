@@ -31,6 +31,10 @@ const MAP: Record<MediaErrorCode, { status: number; message: string }> = {
     status: 409,
     message: 'This idempotency key was used with a different request.',
   },
+  BRANDING_REQUIRED: {
+    status: 409,
+    message: 'Save the store name and colors before uploading a logo.',
+  },
 };
 
 @Catch(MediaError)

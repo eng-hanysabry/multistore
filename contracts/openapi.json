@@ -69,7 +69,14 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthTokensResponseDto"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -117,7 +124,14 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthTokensResponseDto"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -141,7 +155,14 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthTokensResponseDto"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -242,6 +263,41 @@
         },
         "tags": [
           "Auth"
+        ]
+      }
+    },
+    "/me/merchant/tenants": {
+      "get": {
+        "operationId": "MerchantTenantsController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The caller's ACTIVE stores (own ACTIVE memberships on ACTIVE tenants), ordered by name. Empty array when none.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MerchantTenantDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED."
+          },
+          "403": {
+            "description": "FORBIDDEN: not a MERCHANT token."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "MerchantTenants"
         ]
       }
     },
@@ -774,8 +830,8 @@
           }
         ],
         "responses": {
-          "201": {
-            "description": ""
+          "409": {
+            "description": "MEDIA_ON_PUBLISHED_PRODUCT: images cannot be added to a PUBLISHED product. Unpublish the product first."
           }
         },
         "tags": [
@@ -826,8 +882,8 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": ""
+          "409": {
+            "description": "MEDIA_ON_PUBLISHED_PRODUCT: an image of a PUBLISHED product cannot be replaced. Unpublish the product first."
           }
         },
         "tags": [
@@ -865,8 +921,8 @@
           }
         ],
         "responses": {
-          "204": {
-            "description": ""
+          "409": {
+            "description": "MEDIA_ON_PUBLISHED_PRODUCT: an image of a PUBLISHED product cannot be deleted. Unpublish the product first."
           }
         },
         "tags": [
@@ -917,6 +973,124 @@
         },
         "tags": [
           "MediaImage"
+        ]
+      }
+    },
+    "/t/{tenantCode}/merchant/branding/logo": {
+      "post": {
+        "operationId": "MerchantLogoController_upload",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "required": false,
+            "in": "header",
+            "description": "Optional, 1 to 128 characters. A replay returns the first result.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "One image, at most 5 MB and 4000x4000 px: JPEG, PNG or WebP (SVG is rejected)."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The logo is stored and is now the current store logo (a previous logo is replaced).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreLogoResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_IMAGE, DIMENSIONS_TOO_LARGE or VALIDATION."
+          },
+          "401": {
+            "description": "UNAUTHENTICATED."
+          },
+          "403": {
+            "description": "FORBIDDEN: not a MERCHANT token."
+          },
+          "404": {
+            "description": "NOT_FOUND: unknown store or no active membership."
+          },
+          "409": {
+            "description": "BRANDING_REQUIRED (no store branding yet) or IDEMPOTENCY_CONFLICT."
+          },
+          "413": {
+            "description": "PAYLOAD_TOO_LARGE: over 5 MB."
+          },
+          "415": {
+            "description": "UNSUPPORTED_MEDIA_TYPE: not JPEG, PNG or WebP."
+          },
+          "500": {
+            "description": "STORAGE_FAILURE."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "MerchantLogo"
+        ]
+      },
+      "delete": {
+        "operationId": "MerchantLogoController_remove",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "required": false,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The store logo is removed. Also returned when there was no logo (idempotent)."
+          },
+          "401": {
+            "description": "UNAUTHENTICATED."
+          },
+          "403": {
+            "description": "FORBIDDEN: not a MERCHANT token."
+          },
+          "404": {
+            "description": "NOT_FOUND: unknown store or no active membership."
+          },
+          "409": {
+            "description": "IDEMPOTENCY_CONFLICT."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "MerchantLogo"
         ]
       }
     },
@@ -1094,6 +1268,13 @@
   "tags": [],
   "servers": [],
   "components": {
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http"
+      }
+    },
     "schemas": {
       "RegisterDto": {
         "type": "object",
@@ -1103,13 +1284,63 @@
         "type": "object",
         "properties": {}
       },
+      "AuthTokensResponseDto": {
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string"
+          },
+          "accessTokenExpiresIn": {
+            "type": "number",
+            "description": "Access token lifetime in seconds."
+          },
+          "refreshToken": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "CUSTOMER",
+              "MERCHANT"
+            ],
+            "description": "IP-7: the role of this session. Login mode MERCHANT gives MERCHANT; otherwise CUSTOMER. Refresh keeps it. The access token carries the same role."
+          }
+        },
+        "required": [
+          "accessToken",
+          "accessTokenExpiresIn",
+          "refreshToken",
+          "role"
+        ]
+      },
       "ResendVerificationDto": {
         "type": "object",
         "properties": {}
       },
       "LoginDto": {
         "type": "object",
-        "properties": {}
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "user@example.com"
+          },
+          "password": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "CUSTOMER",
+              "MERCHANT"
+            ],
+            "default": "CUSTOMER",
+            "description": "Session mode. Omitted means CUSTOMER (IP-6 behavior). MERCHANT requires at least one ACTIVE merchant membership in an ACTIVE store, otherwise the generic 401 INVALID_CREDENTIALS is returned. Only CUSTOMER and MERCHANT are accepted; any other value is a 400. The mode is stored with the session and kept by /auth/refresh."
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
       },
       "RefreshDto": {
         "type": "object",
@@ -1127,6 +1358,32 @@
         "type": "object",
         "properties": {}
       },
+      "MerchantTenantDto": {
+        "type": "object",
+        "properties": {
+          "tenantCode": {
+            "type": "string",
+            "example": "my-store",
+            "description": "Store code used in /t/{tenantCode}/... URLs."
+          },
+          "name": {
+            "type": "string",
+            "example": "My Store"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE"
+            ],
+            "description": "Always ACTIVE: other stores are not listed."
+          }
+        },
+        "required": [
+          "tenantCode",
+          "name",
+          "status"
+        ]
+      },
       "CreateCategoryDto": {
         "type": "object",
         "properties": {}
@@ -1142,6 +1399,63 @@
       "UpdateProductDto": {
         "type": "object",
         "properties": {}
+      },
+      "StoreLogoResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "STORE_LOGO"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE"
+            ]
+          },
+          "contentType": {
+            "type": "string",
+            "example": "image/webp"
+          },
+          "byteSize": {
+            "type": "number",
+            "nullable": true
+          },
+          "widthPx": {
+            "type": "number",
+            "nullable": true
+          },
+          "heightPx": {
+            "type": "number",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "logoUrl": {
+            "type": "string",
+            "example": "/t/my-store/branding/logo",
+            "description": "The public logo endpoint of this store (unchanged by IP-7)."
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "status",
+          "contentType",
+          "byteSize",
+          "widthPx",
+          "heightPx",
+          "createdAt",
+          "logoUrl"
+        ]
       },
       "UpdateBrandingDto": {
         "type": "object",

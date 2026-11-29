@@ -26,7 +26,8 @@ export interface MediaRecord {
 
 export interface NewMediaRow {
   readonly id: string;
-  readonly productId: string;
+  /** Null only for STORE_LOGO (the table CHECK ties product_id to PRODUCT_IMAGE). */
+  readonly productId: string | null;
   readonly kind: MediaKind;
   readonly status: MediaStatus;
   readonly driveFileKey: string;
@@ -65,8 +66,25 @@ export interface MediaRepository {
   ): Promise<boolean>;
   setStatus(tx: TxHandle, id: string, status: MediaStatus): Promise<boolean>;
   deleteById(tx: TxHandle, id: string): Promise<boolean>;
+  /**
+   * IP-7 B4: the current tenant's branding pointer. `branding` is false when the tenant
+   * has no store_branding row yet (a logo needs one: name and colors are required fields).
+   */
+  logoPointer(tx: TxHandle): Promise<{ branding: boolean; mediaId: string | null }>;
+  /**
+   * IP-7 B4: sets or clears store_branding.logo_media_id for the current tenant only
+   * (RLS plus the composite foreign key keep it inside the tenant). False when the tenant
+   * has no branding row.
+   */
+  setLogoPointer(tx: TxHandle, mediaId: string | null): Promise<boolean>;
   /** Status of the owning product inside the current tenant, or null when it does not exist. */
   productStatus(tx: TxHandle, productId: string): Promise<'DRAFT' | 'PUBLISHED' | null>;
+  /**
+   * Same as productStatus, but takes a row lock (FOR SHARE) held until the transaction
+   * ends. A concurrent publish waits for it, so a media change cannot commit against a
+   * product that became PUBLISHED meanwhile (IP-7 D-9).
+   */
+  lockProductStatus(tx: TxHandle, productId: string): Promise<'DRAFT' | 'PUBLISHED' | null>;
 }
 
 export const MEDIA_REPOSITORY = Symbol('MEDIA_REPOSITORY');

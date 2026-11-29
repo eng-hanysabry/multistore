@@ -41,6 +41,7 @@ beforeAll(async () => {
   await setupDatabase();
   await applyMigration('20261125000001_ip3_mail_and_health');
   await applyMigration('20261126160002_ip4_identity_tenancy');
+  await applyMigration('20261129150000_ip7_merchant_session_mode');
   process.env['NODE_ENV'] = 'test';
   process.env['DATABASE_URL'] = appDatabaseUrl();
   process.env['JWT_SECRET'] = JWT_SECRET;

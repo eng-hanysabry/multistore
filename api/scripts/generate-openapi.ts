@@ -20,6 +20,9 @@ import { MediaImageController } from '../src/modules/media/presentation/media-im
 import { BrandingService } from '../src/modules/branding/application/branding-service';
 import { PublicBrandingController } from '../src/modules/branding/presentation/public-branding.controller';
 import { MerchantBrandingController } from '../src/modules/branding/presentation/merchant-branding.controller';
+import { MerchantTenantsService } from '../src/modules/auth/application/merchant-tenants-service';
+import { MerchantTenantsController } from '../src/modules/auth/presentation/merchant-tenants.controller';
+import { MerchantLogoController } from '../src/modules/media/presentation/merchant-logo.controller';
 import { FavoritesService } from '../src/modules/favorites/application/favorites-service';
 import { FavoritesController } from '../src/modules/favorites/presentation/favorites.controller';
 
@@ -36,10 +39,12 @@ import { FavoritesController } from '../src/modules/favorites/presentation/favor
   controllers: [
     HealthController,
     AuthController,
+    MerchantTenantsController,
     CatalogController,
     PublicCatalogController,
     MediaController,
     MediaImageController,
+    MerchantLogoController,
     PublicBrandingController,
     MerchantBrandingController,
     FavoritesController,
@@ -47,6 +52,7 @@ import { FavoritesController } from '../src/modules/favorites/presentation/favor
   providers: [
     { provide: HealthService, useValue: {} },
     { provide: AuthService, useValue: {} },
+    { provide: MerchantTenantsService, useValue: {} },
     { provide: CatalogService, useValue: {} },
     { provide: PublicCatalogService, useValue: {} },
     { provide: MediaService, useValue: {} },
@@ -63,7 +69,7 @@ async function main(): Promise<void> {
   const app = await NestFactory.create(ContractModule, { logger: false });
   const doc = SwaggerModule.createDocument(
     app,
-    new DocumentBuilder().setTitle('MultiStore API').setVersion('0.0.1').build(),
+    new DocumentBuilder().setTitle('MultiStore API').setVersion('0.0.1').addBearerAuth().build(),
   );
   await app.close();
   const text = `${JSON.stringify(doc, null, 2)}\n`;

@@ -50,3 +50,15 @@ export class LocalStorageDouble implements StorageProvider {
     return Promise.resolve(this.objects.delete(key));
   }
 }
+
+let sharedLocalDouble: LocalStorageDouble | undefined;
+
+/**
+ * One in-memory double per process for STORAGE_PROVIDER=local, so the media module
+ * (writes) and the branding module (public logo reads) see the same objects, as they
+ * do against Drive. Test and local runs only; never used with the drive provider.
+ */
+export function sharedLocalStorageDouble(): LocalStorageDouble {
+  sharedLocalDouble ??= new LocalStorageDouble();
+  return sharedLocalDouble;
+}

@@ -8,13 +8,14 @@ import { StorageProvider } from './domain/storage-provider';
 import { PrismaMediaRepository } from './infrastructure/prisma-media-repository';
 import { PrismaMediaIdempotencyRepository } from './infrastructure/prisma-media-idempotency-repository';
 import { SharpImageProcessor } from './infrastructure/sharp-image-processor';
-import { LocalStorageDouble } from './infrastructure/local-storage-double';
+import { sharedLocalStorageDouble } from './infrastructure/local-storage-double';
 import {
   createDriveFilesClient,
   DriveStorageProvider,
 } from './infrastructure/drive-storage-provider';
 import { MediaController } from './presentation/media.controller';
 import { MediaImageController } from './presentation/media-image.controller';
+import { MerchantLogoController } from './presentation/merchant-logo.controller';
 
 /**
  * Media module (IP-5 Step 6): merchant upload/replace/delete, authorized serving, sharp
@@ -33,11 +34,11 @@ const storageProviderOf = (cfg: AppConfig): StorageProvider => {
     const drive = cfg.drive as NonNullable<AppConfig['drive']>;
     return new DriveStorageProvider(createDriveFilesClient(drive), drive.folderId);
   }
-  return new LocalStorageDouble();
+  return sharedLocalStorageDouble();
 };
 
 @Module({
-  controllers: [MediaController, MediaImageController],
+  controllers: [MediaController, MediaImageController, MerchantLogoController],
   providers: [
     {
       provide: MediaService,

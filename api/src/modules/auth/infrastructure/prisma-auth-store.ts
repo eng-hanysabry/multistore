@@ -1,6 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import { TxHandle } from '../../../common/tenancy/tenant-transaction-runner';
-import { CodePurpose } from '../domain/auth-rules';
+import { CodePurpose, SessionMode } from '../domain/auth-rules';
 import {
   AuthCodeRecord,
   AuthStore,
@@ -134,14 +134,14 @@ export class PrismaAuthStore implements AuthStore {
 
   async insertSession(
     tx: TxHandle,
-    row: { id: string; userId: string; expiresAt: Date },
+    row: { id: string; userId: string; expiresAt: Date; mode: SessionMode },
   ): Promise<string> {
     // expires_at is returned as text: the refresh-token row must carry the exact same value
     // (correction A equality check); a JS Date round-trip would lose sub-millisecond digits.
     const rows = await txOf(tx).$queryRaw<{ expires_at: string }[]>`
-      INSERT INTO sessions (id, user_id, expires_at)
+      INSERT INTO sessions (id, user_id, expires_at, mode)
       VALUES (${row.id}::uuid, ${row.userId}::uuid,
-              LEAST(${row.expiresAt}::timestamptz, now() + interval '30 days'))
+              LEAST(${row.expiresAt}::timestamptz, now() + interval '30 days'), ${row.mode})
       RETURNING expires_at::text`;
     const text = rows[0]?.expires_at;
     if (!text) throw new Error('session insert returned no expiry');
@@ -150,11 +150,18 @@ export class PrismaAuthStore implements AuthStore {
 
   async findSession(tx: TxHandle, id: string): Promise<SessionRecord | null> {
     const rows = await txOf(tx).$queryRaw<
-      { id: string; user_id: string; expires_at: string; revoked_at: Date | null }[]
-    >`SELECT id::text, user_id::text, expires_at::text, revoked_at FROM sessions WHERE id = ${id}::uuid`;
+      { id: string; user_id: string; expires_at: string; revoked_at: Date | null; mode: string }[]
+    >`SELECT id::text, user_id::text, expires_at::text, revoked_at, mode FROM sessions WHERE id = ${id}::uuid`;
     const r = rows[0];
     return r
-      ? { id: r.id, userId: r.user_id, expiresAt: r.expires_at, revokedAt: r.revoked_at }
+      ? {
+          id: r.id,
+          userId: r.user_id,
+          expiresAt: r.expires_at,
+          revokedAt: r.revoked_at,
+          // The column CHECK allows only the two modes; anything else is treated as CUSTOMER.
+          mode: r.mode === 'MERCHANT' ? 'MERCHANT' : 'CUSTOMER',
+        }
       : null;
   }
 
@@ -223,6 +230,18 @@ export class PrismaAuthStore implements AuthStore {
     await txOf(tx).$executeRaw`
       UPDATE refresh_tokens SET status = 'ROTATED', replaced_by_id = ${replacedById}::uuid
       WHERE id = ${id}::uuid`;
+  }
+
+  async hasActiveMerchantMembership(tx: TxHandle, userId: string): Promise<boolean> {
+    // Two RLS-limited reads in one statement: the membership policy and the narrow
+    // tenant policy both bind to app.user_id, so only this user's own ACTIVE rows in
+    // ACTIVE tenants can match.
+    const rows = await txOf(tx).$queryRaw<{ ok: boolean }[]>`
+      SELECT EXISTS (
+        SELECT 1 FROM memberships m JOIN tenants t ON t.id = m.tenant_id
+        WHERE m.user_id = ${userId}::uuid AND m.role = 'MERCHANT'
+          AND m.status = 'ACTIVE' AND t.status = 'ACTIVE') AS ok`;
+    return rows[0]?.ok === true;
   }
 
   async assumeUser(tx: TxHandle, userId: string): Promise<void> {
