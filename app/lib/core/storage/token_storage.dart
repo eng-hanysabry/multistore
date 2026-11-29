@@ -19,14 +19,20 @@ class StoredSession {
     required this.accessToken,
     required this.accessTokenExpiresIn,
     required this.refreshToken,
+    this.role,
   });
 
   final String accessToken;
   final int accessTokenExpiresIn;
   final String refreshToken;
 
+  /// Wire role (`CUSTOMER` / `MERCHANT`). Null only for legacy IP-6 records
+  /// written before roles existed; those restore as Customer, never Merchant.
+  final String? role;
+
   @override
-  String toString() => 'StoredSession(expiresIn: $accessTokenExpiresIn)';
+  String toString() =>
+      'StoredSession(role: $role, expiresIn: $accessTokenExpiresIn)';
 }
 
 abstract class TokenStorage {

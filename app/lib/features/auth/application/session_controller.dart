@@ -4,12 +4,14 @@ import 'package:multistore_app/core/storage/token_storage.dart';
 import 'package:multistore_app/features/auth/domain/auth_models.dart';
 import 'package:multistore_app/features/auth/domain/auth_repository.dart';
 
-/// An in-memory customer session (M2). Tokens are never logged.
+/// An in-memory session (M2; role added in IP-7 M1). Tokens are never
+/// logged.
 class AuthSession {
   const AuthSession({required this.tokens});
 
   final AuthTokens tokens;
 
+  AuthRole get role => tokens.role;
   String get accessToken => tokens.accessToken;
   String get refreshToken => tokens.refreshToken;
 
@@ -30,6 +32,16 @@ class SessionPersistError implements Exception {
   String toString() => 'SessionPersistError';
 }
 
+/// Thrown when a refresh response reports a different role than the live
+/// session. The rotation is NOT persisted (no silent upgrade or downgrade);
+/// the refresh coordinator then ends the session.
+class SessionRoleMismatch implements Exception {
+  const SessionRoleMismatch();
+
+  @override
+  String toString() => 'SessionRoleMismatch';
+}
+
 /// Session lifecycle states (B12).
 enum SessionStatus {
   /// Startup restoration has not finished; the app behaves as guest for
@@ -39,8 +51,11 @@ enum SessionStatus {
   /// No session: guest browsing.
   guest,
 
-  /// A session is held in memory and secure storage.
+  /// A Customer session is held in memory and secure storage.
   customer,
+
+  /// A Merchant session (role received from the API) is held.
+  merchant,
 }
 
 class SessionState {
@@ -54,7 +69,11 @@ class SessionState {
   final SessionStatus status;
   final AuthSession? session;
 
+  const SessionState.merchant(AuthSession session)
+    : this._(SessionStatus.merchant, session);
+
   bool get isCustomer => status == SessionStatus.customer;
+  bool get isMerchant => status == SessionStatus.merchant;
 }
 
 /// Owns the session lifecycle (B5, B12, auto-login amendment): restore at
@@ -88,20 +107,37 @@ class SessionController extends Notifier<SessionState> {
       state = const SessionState.guest();
       return;
     }
+    // A legacy IP-6 record has no role and is a Customer session. A record
+    // with an unknown role is never trusted: clear it and start as guest.
+    final storedRole = stored.role;
+    final role = storedRole == null
+        ? AuthRole.customer
+        : AuthRole.tryParse(storedRole);
+    if (role == null) {
+      await _clearLocal();
+      return;
+    }
     // No refresh loop at startup: validity is discovered lazily on the first
     // authenticated request; a 401 then drives the single-flight refresh.
-    state = SessionState.customer(
-      AuthSession(
-        tokens: AuthTokens(
-          accessToken: stored.accessToken,
-          accessTokenExpiresIn: stored.accessTokenExpiresIn,
-          refreshToken: stored.refreshToken,
-        ),
+    state = _stateFor(
+      AuthTokens(
+        accessToken: stored.accessToken,
+        accessTokenExpiresIn: stored.accessTokenExpiresIn,
+        refreshToken: stored.refreshToken,
+        role: role,
       ),
     );
   }
 
-  /// Persist a token pair as ONE logical record and become Customer.
+  SessionState _stateFor(AuthTokens tokens) {
+    final session = AuthSession(tokens: tokens);
+    return tokens.role == AuthRole.merchant
+        ? SessionState.merchant(session)
+        : SessionState.customer(session);
+  }
+
+  /// Persist a token pair as ONE logical record and become a session of the
+  /// role the API reported in [tokens] (Customer or Merchant).
   ///
   /// If secure storage fails, the user is NOT authenticated: the orphaned
   /// refresh token gets one best-effort server logout (no automatic retry),
@@ -114,6 +150,7 @@ class SessionController extends Notifier<SessionState> {
           accessToken: tokens.accessToken,
           accessTokenExpiresIn: tokens.accessTokenExpiresIn,
           refreshToken: tokens.refreshToken,
+          role: tokens.role.wire,
         ),
       );
     } on TokenStorageError {
@@ -129,11 +166,17 @@ class SessionController extends Notifier<SessionState> {
       throw SessionPersistError(serverLogoutCompleted: logoutCompleted);
     }
     if (!ref.mounted) return;
-    state = SessionState.customer(AuthSession(tokens: tokens));
+    state = _stateFor(tokens);
   }
 
   /// Persist a rotated pair after a successful single-flight refresh.
+  /// The role must not change: a mismatch is rejected before anything is
+  /// written (no silent role upgrade or downgrade).
   Future<void> sessionRotated(AuthTokens tokens) async {
+    final current = state.session;
+    if (current == null || current.role != tokens.role) {
+      throw const SessionRoleMismatch();
+    }
     await adoptSession(tokens);
   }
 

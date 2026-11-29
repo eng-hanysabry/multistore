@@ -15,11 +15,13 @@ void main() {
     'accessToken': 'access-1',
     'accessTokenExpiresIn': 900,
     'refreshToken': '11111111-1111-1111-1111-111111111111',
+    'role': 'CUSTOMER',
   };
   const tokens2 = {
     'accessToken': 'access-2',
     'accessTokenExpiresIn': 900,
     'refreshToken': '22222222-2222-2222-2222-222222222222',
+    'role': 'CUSTOMER',
   };
   const categoriesPage = {
     'items': [

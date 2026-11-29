@@ -10,8 +10,14 @@ class FakeTokenStorage implements TokenStorage {
   var failReads = false;
   final written = <StoredSession>[];
 
+  /// When set, [readSession] waits for it (lets a test configure the Dio
+  /// adapter before startup restoration finishes).
+  Future<void>? readGate;
+
   @override
   Future<StoredSession?> readSession() async {
+    final gate = readGate;
+    if (gate != null) await gate;
     if (failReads) throw const TokenStorageError();
     return session;
   }

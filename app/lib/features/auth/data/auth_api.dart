@@ -20,12 +20,17 @@ class AuthApi {
   Future<AuthTokens> verifyEmail({
     required String email,
     required String code,
-  }) async => _tokens(
-    await _client.postJson('/auth/verify-email', {
-      'email': email,
-      'code': code,
-    }),
-  );
+  }) async {
+    final tokens = _tokens(
+      await _client.postJson('/auth/verify-email', {
+        'email': email,
+        'code': code,
+      }),
+    );
+    // Verification always yields a Customer session (IP-7 4.7).
+    if (tokens.role != AuthRole.customer) throw const InvalidDataError();
+    return tokens;
+  }
 
   Future<void> resendVerification({required String email}) =>
       _client.postJson('/auth/resend-verification', {'email': email});
@@ -33,12 +38,20 @@ class AuthApi {
   Future<AuthTokens> login({
     required String email,
     required String password,
-  }) async => _tokens(
-    await _client.postJson('/auth/login', {
-      'email': email,
-      'password': password,
-    }),
-  );
+    AuthRole mode = AuthRole.customer,
+  }) async {
+    final tokens = _tokens(
+      await _client.postJson('/auth/login', {
+        'email': email,
+        'password': password,
+        'mode': mode.wire,
+      }),
+    );
+    // The API-reported role is authoritative: a response whose role differs
+    // from the requested mode fails closed (no silent role switch).
+    if (tokens.role != mode) throw const InvalidDataError();
+    return tokens;
+  }
 
   Future<AuthTokens> refresh({required String refreshToken}) async => _tokens(
     await _client.postJson('/auth/refresh', {'refreshToken': refreshToken}),

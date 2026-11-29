@@ -559,6 +559,210 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t open this contact channel on your device'**
   String get contactOpenUnsupported;
+
+  /// No description provided for @merchantLoginTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Merchant sign in'**
+  String get merchantLoginTitle;
+
+  /// No description provided for @merchantLoginHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with your merchant account to manage your stores.'**
+  String get merchantLoginHint;
+
+  /// No description provided for @merchantStoresTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your stores'**
+  String get merchantStoresTitle;
+
+  /// No description provided for @merchantStoresHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a store to manage.'**
+  String get merchantStoresHint;
+
+  /// No description provided for @merchantStoreCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Store code: {tenantCode}'**
+  String merchantStoreCode(String tenantCode);
+
+  /// No description provided for @merchantStoresEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No stores available'**
+  String get merchantStoresEmptyTitle;
+
+  /// No description provided for @merchantStoresEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This account has no active store access.'**
+  String get merchantStoresEmptyMessage;
+
+  /// No description provided for @merchantAccessDeniedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Access denied'**
+  String get merchantAccessDeniedTitle;
+
+  /// No description provided for @merchantAccessDeniedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This area is only available to merchant accounts.'**
+  String get merchantAccessDeniedMessage;
+
+  /// No description provided for @merchantAccessDeniedBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Go back'**
+  String get merchantAccessDeniedBack;
+
+  /// No description provided for @merchantAccessRevokedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'You no longer have access to that store.'**
+  String get merchantAccessRevokedMessage;
+
+  /// No description provided for @merchantStoreNotFoundTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Store not available'**
+  String get merchantStoreNotFoundTitle;
+
+  /// No description provided for @merchantStoreNotFoundMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This store is not available for your account.'**
+  String get merchantStoreNotFoundMessage;
+
+  /// No description provided for @merchantBackToStores.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to stores'**
+  String get merchantBackToStores;
+
+  /// No description provided for @merchantSessionExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Your session has expired. Sign in again.'**
+  String get merchantSessionExpired;
+
+  /// No description provided for @merchantLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading your stores'**
+  String get merchantLoading;
+
+  /// No description provided for @merchantErrorNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection. Check your network and try again.'**
+  String get merchantErrorNetwork;
+
+  /// No description provided for @merchantErrorAuth.
+  ///
+  /// In en, this message translates to:
+  /// **'We could not verify your merchant access.'**
+  String get merchantErrorAuth;
+
+  /// No description provided for @merchantErrorInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The server sent a response we could not read.'**
+  String get merchantErrorInvalid;
+
+  /// No description provided for @merchantErrorUnexpected.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Try again.'**
+  String get merchantErrorUnexpected;
+
+  /// No description provided for @merchantLogout.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get merchantLogout;
+
+  /// No description provided for @merchantLogoutConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out?'**
+  String get merchantLogoutConfirmTitle;
+
+  /// No description provided for @merchantLogoutConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'You will need to sign in again to manage your stores.'**
+  String get merchantLogoutConfirmMessage;
+
+  /// No description provided for @merchantLogoutCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get merchantLogoutCancel;
+
+  /// No description provided for @merchantSwitchStore.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch store'**
+  String get merchantSwitchStore;
+
+  /// No description provided for @merchantDashboardGreeting.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome, {storeName}'**
+  String merchantDashboardGreeting(String storeName);
+
+  /// No description provided for @merchantNavTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Store tools'**
+  String get merchantNavTitle;
+
+  /// No description provided for @merchantTileCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'Categories'**
+  String get merchantTileCategories;
+
+  /// No description provided for @merchantTileProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Products'**
+  String get merchantTileProducts;
+
+  /// No description provided for @merchantTileMedia.
+  ///
+  /// In en, this message translates to:
+  /// **'Product media'**
+  String get merchantTileMedia;
+
+  /// No description provided for @merchantTileBranding.
+  ///
+  /// In en, this message translates to:
+  /// **'Branding'**
+  String get merchantTileBranding;
+
+  /// No description provided for @merchantTileContact.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact'**
+  String get merchantTileContact;
+
+  /// No description provided for @merchantTileLogo.
+  ///
+  /// In en, this message translates to:
+  /// **'Store logo'**
+  String get merchantTileLogo;
+
+  /// No description provided for @merchantFeatureSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Coming soon'**
+  String get merchantFeatureSoon;
 }
 
 class _AppLocalizationsDelegate

@@ -42,6 +42,26 @@ bool _isPlatformStorage(String i) =>
 
 const _pkg = 'package:multistore_app/';
 
+/// Feature groups (IP-7 M1). Merchant features are every `merchant_*`
+/// folder; `auth` is the shared session layer both sides may use (through its
+/// barrel); every other feature folder is Customer-facing. Groups are read
+/// from the tree, so a new Customer or Merchant feature is covered without
+/// editing this file.
+bool isMerchantFeature(String name) => name.startsWith('merchant_');
+bool isSharedFeature(String name) => name == 'auth';
+bool isCustomerFeature(String name) =>
+    !isMerchantFeature(name) && !isSharedFeature(name);
+
+/// Parallel network/auth/storage infrastructure that Merchant code must not
+/// create: it reuses ApiClient, the AuthInterceptor and SessionController.
+bool _isParallelInfra(String i) =>
+    _isDio(i) ||
+    i.startsWith('package:flutter_secure_storage/') ||
+    i.startsWith('${_pkg}core/storage/') ||
+    i.startsWith('${_pkg}core/network/dio_factory.dart') ||
+    i.startsWith('${_pkg}core/network/auth_interceptor.dart') ||
+    i.startsWith('${_pkg}core/network/refresh_coordinator.dart');
+
 /// [files] maps a path relative to the app root (for example `lib/features/catalog/domain/x.dart`)
 /// to its text.
 List<Violation> checkBoundaries(Map<String, String> files) {
@@ -96,9 +116,32 @@ List<Violation> checkBoundaries(Map<String, String> files) {
           );
         }
       }
+      if (feature != null &&
+          isMerchantFeature(feature) &&
+          _isParallelInfra(i)) {
+        out.add(
+          Violation(
+            'merchant-no-parallel-infra',
+            path,
+            'Merchant features reuse ApiClient/session; no dio, secure storage, interceptor or refresh code: $i',
+          ),
+        );
+      }
       if (feature != null && i.startsWith('${_pkg}features/')) {
         final target = i.substring('${_pkg}features/'.length).split('/');
         final other = target.first;
+        final crossesSides =
+            (isMerchantFeature(feature) && isCustomerFeature(other)) ||
+            (isCustomerFeature(feature) && isMerchantFeature(other));
+        if (crossesSides) {
+          out.add(
+            Violation(
+              'merchant-customer-isolation',
+              path,
+              'Merchant and Customer features must not import each other (even via a barrel): $i',
+            ),
+          );
+        }
         if (other != feature) {
           final isBarrel = target.length == 2 && target[1] == '$other.dart';
           if (!isBarrel) {

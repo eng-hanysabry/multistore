@@ -5,6 +5,7 @@ import 'package:multistore_app/core/error/app_error.dart';
 import 'package:multistore_app/core/network/providers.dart';
 import 'package:multistore_app/core/routing/app_router.dart';
 import 'package:multistore_app/features/auth/application/session_controller.dart';
+import 'package:multistore_app/features/auth/domain/auth_models.dart';
 import 'package:multistore_app/features/auth/presentation/auth_error_text.dart';
 import 'package:multistore_app/features/auth/presentation/widgets/auth_fields.dart';
 import 'package:multistore_app/l10n/generated/app_localizations.dart';
@@ -13,9 +14,24 @@ import 'package:multistore_app/l10n/generated/app_localizations.dart';
 /// Verify Email (which auto-logs-in on success). On success the user
 /// returns to [from] or their store; tenant context is preserved.
 class LoginScreen extends ConsumerStatefulWidget {
-  const LoginScreen({super.key, required this.tenantCode, this.from});
+  const LoginScreen({
+    super.key,
+    this.tenantCode,
+    this.from,
+    this.mode = AuthRole.customer,
+  }) : assert(
+         mode == AuthRole.merchant || tenantCode != null,
+         'Customer login needs a store',
+       );
 
-  final String tenantCode;
+  /// Store context for Customer login (null only for Merchant login).
+  final String? tenantCode;
+
+  /// Login mode, always chosen by the entry route: Customer entry sends
+  /// CUSTOMER, Merchant entry sends MERCHANT. Never guessed from the email.
+  final AuthRole mode;
+
+  bool get isMerchant => mode == AuthRole.merchant;
 
   /// Internal route to return to after login (validated to be in-app).
   final String? from;
@@ -50,14 +66,22 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     try {
       final tokens = await ref
           .read(authRepositoryProvider)
-          .login(email: _email.text.trim(), password: _password.text);
+          .login(
+            email: _email.text.trim(),
+            password: _password.text,
+            mode: widget.mode,
+          );
       await ref.read(sessionControllerProvider.notifier).adoptSession(tokens);
       if (!mounted) return;
       final from = widget.from;
+      if (widget.isMerchant) {
+        context.go(safeMerchantReturnPath(from) ?? AppRoutes.merchantEntry);
+        return;
+      }
       context.go(
         from != null && from.startsWith('/t/')
             ? from
-            : AppRoutes.storePath(widget.tenantCode),
+            : AppRoutes.storePath(widget.tenantCode!),
       );
     } on SessionPersistError {
       if (!mounted) return;
@@ -80,13 +104,24 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.authLoginTitle)),
+      appBar: AppBar(
+        title: Text(
+          widget.isMerchant ? l10n.merchantLoginTitle : l10n.authLoginTitle,
+        ),
+      ),
       body: SafeArea(
         child: Form(
           key: _formKey,
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
+              if (widget.isMerchant) ...[
+                Text(
+                  l10n.merchantLoginHint,
+                  key: const Key('merchantLoginHint'),
+                ),
+                const SizedBox(height: 12),
+              ],
               authEmailField(controller: _email, l10n: l10n, autofocus: true),
               const SizedBox(height: 12),
               AuthPasswordField(controller: _password, l10n: l10n),
@@ -98,12 +133,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   style: TextStyle(color: Theme.of(context).colorScheme.error),
                 ),
               ],
-              if (_showVerifyLink)
+              if (_showVerifyLink && widget.tenantCode != null)
                 TextButton(
                   key: const Key('authGoToVerifyButton'),
                   onPressed: () => context.go(
                     AppRoutes.verifyEmailPath(
-                      widget.tenantCode,
+                      widget.tenantCode!,
                       _email.text.trim(),
                     ),
                   ),
@@ -121,18 +156,21 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       )
                     : Text(l10n.authLoginButton),
               ),
-              TextButton(
-                key: const Key('authToResetButton'),
-                onPressed: () =>
-                    context.go(AppRoutes.resetRequestPath(widget.tenantCode)),
-                child: Text(l10n.authForgotPassword),
-              ),
-              TextButton(
-                key: const Key('authToRegisterButton'),
-                onPressed: () =>
-                    context.go(AppRoutes.registerPath(widget.tenantCode)),
-                child: Text(l10n.authNoAccount),
-              ),
+              if (!widget.isMerchant) ...[
+                TextButton(
+                  key: const Key('authToResetButton'),
+                  onPressed: () => context.go(
+                    AppRoutes.resetRequestPath(widget.tenantCode!),
+                  ),
+                  child: Text(l10n.authForgotPassword),
+                ),
+                TextButton(
+                  key: const Key('authToRegisterButton'),
+                  onPressed: () =>
+                      context.go(AppRoutes.registerPath(widget.tenantCode!)),
+                  child: Text(l10n.authNoAccount),
+                ),
+              ],
             ],
           ),
         ),

@@ -28,13 +28,18 @@ class SecureTokenStorage implements TokenStorage {
       final access = decoded['accessToken'];
       final refresh = decoded['refreshToken'];
       final expires = decoded['accessTokenExpiresIn'];
+      final role = decoded['role'];
       if (access is! String || refresh is! String || expires is! int) {
         return null;
       }
+      // Absent role = legacy IP-6 record (kept, restored as Customer). A
+      // present but non-string role is a corrupt record: no session.
+      if (decoded.containsKey('role') && role is! String) return null;
       return StoredSession(
         accessToken: access,
         accessTokenExpiresIn: expires,
         refreshToken: refresh,
+        role: role as String?,
       );
     } on FormatException {
       return null;
@@ -49,6 +54,7 @@ class SecureTokenStorage implements TokenStorage {
       'accessToken': session.accessToken,
       'accessTokenExpiresIn': session.accessTokenExpiresIn,
       'refreshToken': session.refreshToken,
+      if (session.role != null) 'role': session.role,
     });
     try {
       await _storage.write(key: _sessionKey, value: record);

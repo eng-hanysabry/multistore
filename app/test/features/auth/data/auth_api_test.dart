@@ -16,6 +16,7 @@ void main() {
     'accessToken': 'access-1',
     'accessTokenExpiresIn': 900,
     'refreshToken': '12345678-1234-1234-1234-123456789012',
+    'role': 'CUSTOMER',
   };
 
   setUp(() {

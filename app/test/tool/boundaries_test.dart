@@ -102,4 +102,58 @@ void main() {
     ]);
     expect(const Violation('r', 'f', 'd').toString(), '[r] f: d');
   });
+
+  group('merchant/customer isolation (IP-7 M1)', () {
+    test('merchant features may not import customer features', () {
+      expect(
+        rules({
+          'lib/features/merchant_access/presentation/a.dart': "import 'package:multistore_app/features/catalog/catalog.dart';\n",
+          'lib/features/merchant_shell/presentation/b.dart': "import 'package:multistore_app/features/favorites/favorites.dart';\n",
+          'lib/features/merchant_access/data/c.dart': "import 'package:multistore_app/features/branding/branding.dart';\n",
+        }),
+        everyElement('merchant-customer-isolation'),
+      );
+    });
+
+    test('customer features may not import merchant features', () {
+      expect(
+        rules({
+          'lib/features/catalog/presentation/a.dart': "import 'package:multistore_app/features/merchant_shell/merchant_shell.dart';\n",
+          'lib/features/favorites/data/b.dart': "import 'package:multistore_app/features/merchant_access/merchant_access.dart';\n",
+          'lib/features/branding/domain/c.dart': "import 'package:multistore_app/features/merchant_access/merchant_access.dart';\n",
+        }).where((r) => r == 'merchant-customer-isolation'),
+        hasLength(3),
+      );
+    });
+
+    test('shared layers stay allowed (auth barrel, core, design_system)', () {
+      expect(
+        rules({
+          'lib/features/merchant_access/application/a.dart': "import 'package:multistore_app/features/auth/auth.dart';\nimport 'package:multistore_app/core/network/providers.dart';\nimport 'package:multistore_app/design_system/components/state_views.dart';\n",
+          'lib/features/merchant_shell/presentation/b.dart': "import 'package:multistore_app/features/merchant_access/merchant_access.dart';\n",
+          'lib/features/catalog/presentation/c.dart': "import 'package:multistore_app/features/auth/auth.dart';\nimport 'package:multistore_app/features/branding/branding.dart';\n",
+        }),
+        isEmpty,
+      );
+    });
+
+    test('merchant code may not build parallel network/auth/storage', () {
+      expect(
+        rules({
+          'lib/features/merchant_access/data/a.dart':
+              "import 'package:dio/dio.dart';\n",
+          'lib/features/merchant_access/data/b.dart': "import 'package:multistore_app/core/network/auth_interceptor.dart';\n",
+          'lib/features/merchant_shell/data/c.dart': "import 'package:multistore_app/core/storage/token_storage.dart';\n",
+        }).where((r) => r == 'merchant-no-parallel-infra'),
+        hasLength(3),
+      );
+    });
+
+    test('group classification', () {
+      expect(isMerchantFeature('merchant_access'), isTrue);
+      expect(isCustomerFeature('catalog'), isTrue);
+      expect(isCustomerFeature('auth'), isFalse);
+      expect(isCustomerFeature('merchant_shell'), isFalse);
+    });
+  });
 }

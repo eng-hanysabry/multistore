@@ -107,5 +107,53 @@
   "contactPhone": "Phone",
   "contactWhatsapp": "WhatsApp",
   "contactEmail": "Email",
-  "contactOpenUnsupported": "Couldn't open this contact channel on your device"
+  "contactOpenUnsupported": "Couldn't open this contact channel on your device",
+  "merchantLoginTitle": "Merchant sign in",
+  "merchantLoginHint": "Sign in with your merchant account to manage your stores.",
+  "merchantStoresTitle": "Your stores",
+  "merchantStoresHint": "Choose a store to manage.",
+  "merchantStoreCode": "Store code: {tenantCode}",
+  "@merchantStoreCode": {
+    "placeholders": {
+      "tenantCode": {
+        "type": "String"
+      }
+    }
+  },
+  "merchantStoresEmptyTitle": "No stores available",
+  "merchantStoresEmptyMessage": "This account has no active store access.",
+  "merchantAccessDeniedTitle": "Access denied",
+  "merchantAccessDeniedMessage": "This area is only available to merchant accounts.",
+  "merchantAccessDeniedBack": "Go back",
+  "merchantAccessRevokedMessage": "You no longer have access to that store.",
+  "merchantStoreNotFoundTitle": "Store not available",
+  "merchantStoreNotFoundMessage": "This store is not available for your account.",
+  "merchantBackToStores": "Back to stores",
+  "merchantSessionExpired": "Your session has expired. Sign in again.",
+  "merchantLoading": "Loading your stores",
+  "merchantErrorNetwork": "No connection. Check your network and try again.",
+  "merchantErrorAuth": "We could not verify your merchant access.",
+  "merchantErrorInvalid": "The server sent a response we could not read.",
+  "merchantErrorUnexpected": "Something went wrong. Try again.",
+  "merchantLogout": "Sign out",
+  "merchantLogoutConfirmTitle": "Sign out?",
+  "merchantLogoutConfirmMessage": "You will need to sign in again to manage your stores.",
+  "merchantLogoutCancel": "Cancel",
+  "merchantSwitchStore": "Switch store",
+  "merchantDashboardGreeting": "Welcome, {storeName}",
+  "@merchantDashboardGreeting": {
+    "placeholders": {
+      "storeName": {
+        "type": "String"
+      }
+    }
+  },
+  "merchantNavTitle": "Store tools",
+  "merchantTileCategories": "Categories",
+  "merchantTileProducts": "Products",
+  "merchantTileMedia": "Product media",
+  "merchantTileBranding": "Branding",
+  "merchantTileContact": "Contact",
+  "merchantTileLogo": "Store logo",
+  "merchantFeatureSoon": "Coming soon"
 }

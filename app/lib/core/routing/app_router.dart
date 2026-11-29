@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:multistore_app/design_system/components/state_views.dart';
 import 'package:multistore_app/core/network/providers.dart';
 import 'package:multistore_app/features/auth/application/session_controller.dart';
+import 'package:multistore_app/features/auth/domain/auth_models.dart';
 import 'package:multistore_app/features/auth/presentation/screens/login_screen.dart';
 import 'package:multistore_app/features/auth/presentation/screens/register_screen.dart';
 import 'package:multistore_app/features/auth/presentation/screens/reset_confirm_screen.dart';
@@ -17,6 +18,9 @@ import 'package:multistore_app/features/catalog/presentation/screens/store_entry
 import 'package:multistore_app/features/branding/presentation/screens/contact_store_screen.dart';
 import 'package:multistore_app/features/catalog/presentation/screens/store_home_screen.dart';
 import 'package:multistore_app/features/favorites/presentation/screens/favorites_screen.dart';
+import 'package:multistore_app/features/merchant_access/presentation/merchant_entry_screen.dart';
+import 'package:multistore_app/features/merchant_access/presentation/store_selection_screen.dart';
+import 'package:multistore_app/features/merchant_shell/presentation/merchant_shell_screen.dart';
 import 'package:multistore_app/l10n/generated/app_localizations.dart';
 
 /// Store routes (D3). The tenant code only ever comes from the path
@@ -35,6 +39,23 @@ class AppRoutes {
   static const verifyEmail = '/t/:tenantCode/auth/verify';
   static const resetRequest = '/t/:tenantCode/auth/reset';
   static const resetConfirm = '/t/:tenantCode/auth/reset/confirm';
+
+  // Merchant subtree (IP-7 M1). Static segments (`stores`, `login`) are
+  // registered before `:tenantCode`, so those two words are never tenants.
+  static const merchantEntry = '/m';
+  static const merchantStores = '/m/stores';
+  static const merchantLogin = '/m/login';
+  static const merchantStore = '/m/:tenantCode';
+  static const merchantStoresRevokedPath = '/m/stores?access=revoked';
+
+  static String merchantStorePath(String tenantCode) =>
+      '/m/${Uri.encodeComponent(tenantCode)}';
+  static String merchantLoginPath({String? from}) {
+    final safe = safeMerchantReturnPath(from);
+    return safe == null
+        ? merchantLogin
+        : '$merchantLogin?from=${Uri.encodeComponent(safe)}';
+  }
 
   static String storePath(String tenantCode) => '/t/$tenantCode';
   static String categoriesPath(String tenantCode) =>
@@ -66,12 +87,49 @@ class AppRoutes {
 /// header or query value.
 String? tenantCodeOf(GoRouterState state) => state.pathParameters['tenantCode'];
 
+/// Validates a post-login return destination for Merchant login. Only
+/// in-app Merchant paths (`/m`, `/m/...`) are accepted: no scheme, no host,
+/// no protocol-relative or backslash tricks, and never the login route
+/// itself. Anything else yields null (caller falls back to `/m`).
+String? safeMerchantReturnPath(String? from) {
+  if (from == null || from.isEmpty || from.contains(r'\')) return null;
+  if (from.startsWith('//') || from.contains('..')) return null;
+  final uri = Uri.tryParse(from);
+  if (uri == null || uri.hasScheme || uri.hasAuthority) return null;
+  final path = uri.path;
+  final inMerchant = path == '/m' || path.startsWith('/m/');
+  if (!inMerchant || path == AppRoutes.merchantLogin) return null;
+  return from;
+}
+
 /// Route table, extracted so tests can build routers at any initial location.
 List<RouteBase> buildAppRoutes() {
   return [
     GoRoute(
       path: AppRoutes.entry,
       builder: (context, state) => const StoreEntryScreen(),
+    ),
+    GoRoute(
+      path: AppRoutes.merchantEntry,
+      builder: (context, state) => const MerchantEntryScreen(),
+    ),
+    GoRoute(
+      path: AppRoutes.merchantStores,
+      builder: (context, state) => StoreSelectionScreen(
+        accessRevoked: state.uri.queryParameters['access'] == 'revoked',
+      ),
+    ),
+    GoRoute(
+      path: AppRoutes.merchantLogin,
+      builder: (context, state) => LoginScreen(
+        mode: AuthRole.merchant,
+        from: state.uri.queryParameters['from'],
+      ),
+    ),
+    GoRoute(
+      path: AppRoutes.merchantStore,
+      builder: (context, state) =>
+          MerchantShellScreen(tenantCode: tenantCodeOf(state)!),
     ),
     GoRoute(
       path: AppRoutes.store,
@@ -153,6 +211,21 @@ List<RouteBase> buildAppRoutes() {
 /// to Login with the original location as `from`.
 String? appRouteRedirect(SessionState session, GoRouterState state) {
   final location = state.matchedLocation;
+  // Merchant subtree (IP-7 M1): UX guard only; the backend authorizes.
+  if (location == AppRoutes.merchantEntry ||
+      location.startsWith('${AppRoutes.merchantEntry}/')) {
+    if (location == AppRoutes.merchantLogin) {
+      return session.isMerchant ? AppRoutes.merchantEntry : null;
+    }
+    // A known guest goes to Merchant login keeping the original destination
+    // (validated, so no open redirect). Restoring is not redirected; a
+    // Customer is not redirected either: the screens show Access Denied and
+    // the Customer session is left untouched.
+    if (session.status == SessionStatus.guest) {
+      return AppRoutes.merchantLoginPath(from: state.uri.toString());
+    }
+    return null;
+  }
   final tenant = tenantCodeOf(state);
   if (tenant == null) return null;
   final isLogin = location == AppRoutes.loginPath(tenant);

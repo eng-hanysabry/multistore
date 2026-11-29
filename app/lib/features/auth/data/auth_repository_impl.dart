@@ -24,8 +24,11 @@ class AuthRepositoryImpl implements AuthRepository {
       _api.resendVerification(email: email);
 
   @override
-  Future<AuthTokens> login({required String email, required String password}) =>
-      _api.login(email: email, password: password);
+  Future<AuthTokens> login({
+    required String email,
+    required String password,
+    AuthRole mode = AuthRole.customer,
+  }) => _api.login(email: email, password: password, mode: mode);
 
   @override
   Future<AuthTokens> refresh({required String refreshToken}) =>

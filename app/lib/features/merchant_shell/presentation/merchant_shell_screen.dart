@@ -1,0 +1,170 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:multistore_app/core/error/app_error.dart';
+import 'package:multistore_app/core/routing/app_router.dart';
+import 'package:multistore_app/design_system/components/state_views.dart';
+import 'package:multistore_app/design_system/layout/directional.dart';
+import 'package:multistore_app/core/network/providers.dart';
+import 'package:multistore_app/features/merchant_access/merchant_access.dart';
+import 'package:multistore_app/l10n/generated/app_localizations.dart';
+
+/// `/m/:tenantCode` (IP-7 M1 §10): the initial Merchant shell. It shows the
+/// store name, code, greeting, disabled future tiles, switch store and logout.
+/// There is no dashboard API, so NO metric is invented: every tile is a
+/// localized "Coming soon" placeholder.
+///
+/// The route parameter never grants access on its own: the store must be in
+/// the list the backend returned. While the list loads (or reloads after a
+/// switch) the shell shows loading and never the previous store.
+class MerchantShellScreen extends ConsumerWidget {
+  const MerchantShellScreen({super.key, required this.tenantCode});
+
+  final String tenantCode;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final store = ref.watch(merchantStoreProvider(tenantCode));
+    switch (store.status) {
+      case MerchantStoreStatus.denied:
+        return MerchantAccessDeniedView(
+          onBack: () => context.go(AppRoutes.entry),
+        );
+      case MerchantStoreStatus.loading:
+        return Scaffold(
+          appBar: AppBar(title: Text(l10n.merchantStoresTitle)),
+          body: LoadingView(label: l10n.merchantLoading),
+        );
+      case MerchantStoreStatus.notFound:
+        return MerchantStoreUnavailableView(
+          onBackToStores: () => context.go(AppRoutes.merchantStores),
+        );
+      case MerchantStoreStatus.error:
+        final error = store.error ?? const UnexpectedError();
+        if (isTenantAccessLoss(error)) {
+          // Membership lost: drop the tenant state, reload the list and send
+          // the user back to store selection with the revoked banner.
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!context.mounted) return;
+            context.go(AppRoutes.merchantStoresRevokedPath);
+          });
+          return Scaffold(
+            appBar: AppBar(title: Text(l10n.merchantStoresTitle)),
+            body: LoadingView(label: l10n.merchantLoading),
+          );
+        }
+        return Scaffold(
+          appBar: AppBar(title: Text(l10n.merchantStoresTitle)),
+          body: ErrorView(
+            message: merchantErrorText(l10n, error),
+            retryLabel: l10n.retry,
+            onRetry: ref.read(merchantTenantsProvider.notifier).refresh,
+          ),
+        );
+      case MerchantStoreStatus.ready:
+        final tenant = store.tenant!;
+        return Scaffold(
+          appBar: AppBar(title: Text(tenant.name)),
+          body: SafeArea(
+            child: ListView(
+              padding: screenPadding(),
+              children: [
+                Text(
+                  l10n.merchantDashboardGreeting(tenant.name),
+                  key: const Key('merchantShellGreeting'),
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  l10n.merchantStoreCode(tenant.tenantCode),
+                  key: const Key('merchantShellCode'),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  l10n.merchantNavTitle,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                for (final tile in _tiles)
+                  ListTile(
+                    key: Key('merchantTile_${tile.id}'),
+                    enabled: false,
+                    leading: Icon(tile.icon),
+                    title: Text(tile.label(l10n)),
+                    subtitle: Text(l10n.merchantFeatureSoon),
+                  ),
+                const SizedBox(height: 16),
+                OutlinedButton(
+                  key: const Key('merchantSwitchStore'),
+                  onPressed: () => context.go(AppRoutes.merchantStores),
+                  child: Text(l10n.merchantSwitchStore),
+                ),
+                const SizedBox(height: 8),
+                TextButton(
+                  key: const Key('merchantLogout'),
+                  onPressed: () => _confirmLogout(context, ref),
+                  child: Text(l10n.merchantLogout),
+                ),
+              ],
+            ),
+          ),
+        );
+    }
+  }
+
+  /// The six future tools (IP-7 M1 §10). Disabled placeholders only: no CRUD
+  /// screen, form or API exists for M2–M7 yet.
+  static const _tiles = [
+    _MerchantTile('categories', Icons.category_outlined, _categories),
+    _MerchantTile('products', Icons.inventory_2_outlined, _products),
+    _MerchantTile('media', Icons.photo_library_outlined, _media),
+    _MerchantTile('branding', Icons.palette_outlined, _branding),
+    _MerchantTile('contact', Icons.contact_phone_outlined, _contact),
+    _MerchantTile('logo', Icons.image_outlined, _logo),
+  ];
+
+  static String _categories(AppLocalizations l10n) =>
+      l10n.merchantTileCategories;
+  static String _products(AppLocalizations l10n) => l10n.merchantTileProducts;
+  static String _media(AppLocalizations l10n) => l10n.merchantTileMedia;
+  static String _branding(AppLocalizations l10n) => l10n.merchantTileBranding;
+  static String _contact(AppLocalizations l10n) => l10n.merchantTileContact;
+  static String _logo(AppLocalizations l10n) => l10n.merchantTileLogo;
+
+  Future<void> _confirmLogout(BuildContext context, WidgetRef ref) async {
+    final l10n = AppLocalizations.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.merchantLogoutConfirmTitle),
+        content: Text(l10n.merchantLogoutConfirmMessage),
+        actions: [
+          TextButton(
+            key: const Key('merchantLogoutCancel'),
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.merchantLogoutCancel),
+          ),
+          FilledButton(
+            key: const Key('merchantLogoutConfirm'),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l10n.merchantLogout),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    // The existing sign-out flow: local clear even if the server call fails,
+    // plus the Merchant/tenant state dropped by the session watch.
+    await ref.read(sessionControllerProvider.notifier).signOut();
+    if (!context.mounted) return;
+    context.go(AppRoutes.merchantLogin);
+  }
+}
+
+class _MerchantTile {
+  const _MerchantTile(this.id, this.icon, this.label);
+
+  final String id;
+  final IconData icon;
+  final String Function(AppLocalizations l10n) label;
+}

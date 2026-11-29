@@ -33,6 +33,20 @@ class ApiClient {
     }
   }
 
+  /// GETs [path] and returns the decoded JSON array (for endpoints whose
+  /// contract is a bare array). Same error mapping as [getJson]; a body that
+  /// is not a JSON array is [InvalidDataError].
+  Future<List<Object?>> getJsonList(String path) async {
+    try {
+      final response = await _dio.get<Object?>(path);
+      final data = response.data;
+      if (data is List<Object?>) return data;
+      throw const InvalidDataError();
+    } on DioException catch (e) {
+      throw mapDioException(e);
+    }
+  }
+
   /// POSTs [path] with a JSON [body]. Returns the decoded JSON object, or an
   /// empty map for empty bodies (204 / zero-length 200). Throws an [AppError]
   /// via [mapDioException] for transport/HTTP failures, or [InvalidDataError]

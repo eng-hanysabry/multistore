@@ -254,4 +254,119 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get contactOpenUnsupported =>
       'Couldn\'t open this contact channel on your device';
+
+  @override
+  String get merchantLoginTitle => 'Merchant sign in';
+
+  @override
+  String get merchantLoginHint =>
+      'Sign in with your merchant account to manage your stores.';
+
+  @override
+  String get merchantStoresTitle => 'Your stores';
+
+  @override
+  String get merchantStoresHint => 'Choose a store to manage.';
+
+  @override
+  String merchantStoreCode(String tenantCode) {
+    return 'Store code: $tenantCode';
+  }
+
+  @override
+  String get merchantStoresEmptyTitle => 'No stores available';
+
+  @override
+  String get merchantStoresEmptyMessage =>
+      'This account has no active store access.';
+
+  @override
+  String get merchantAccessDeniedTitle => 'Access denied';
+
+  @override
+  String get merchantAccessDeniedMessage =>
+      'This area is only available to merchant accounts.';
+
+  @override
+  String get merchantAccessDeniedBack => 'Go back';
+
+  @override
+  String get merchantAccessRevokedMessage =>
+      'You no longer have access to that store.';
+
+  @override
+  String get merchantStoreNotFoundTitle => 'Store not available';
+
+  @override
+  String get merchantStoreNotFoundMessage =>
+      'This store is not available for your account.';
+
+  @override
+  String get merchantBackToStores => 'Back to stores';
+
+  @override
+  String get merchantSessionExpired =>
+      'Your session has expired. Sign in again.';
+
+  @override
+  String get merchantLoading => 'Loading your stores';
+
+  @override
+  String get merchantErrorNetwork =>
+      'No connection. Check your network and try again.';
+
+  @override
+  String get merchantErrorAuth => 'We could not verify your merchant access.';
+
+  @override
+  String get merchantErrorInvalid =>
+      'The server sent a response we could not read.';
+
+  @override
+  String get merchantErrorUnexpected => 'Something went wrong. Try again.';
+
+  @override
+  String get merchantLogout => 'Sign out';
+
+  @override
+  String get merchantLogoutConfirmTitle => 'Sign out?';
+
+  @override
+  String get merchantLogoutConfirmMessage =>
+      'You will need to sign in again to manage your stores.';
+
+  @override
+  String get merchantLogoutCancel => 'Cancel';
+
+  @override
+  String get merchantSwitchStore => 'Switch store';
+
+  @override
+  String merchantDashboardGreeting(String storeName) {
+    return 'Welcome, $storeName';
+  }
+
+  @override
+  String get merchantNavTitle => 'Store tools';
+
+  @override
+  String get merchantTileCategories => 'Categories';
+
+  @override
+  String get merchantTileProducts => 'Products';
+
+  @override
+  String get merchantTileMedia => 'Product media';
+
+  @override
+  String get merchantTileBranding => 'Branding';
+
+  @override
+  String get merchantTileContact => 'Contact';
+
+  @override
+  String get merchantTileLogo => 'Store logo';
+
+  @override
+  String get merchantFeatureSoon => 'Coming soon';
 }

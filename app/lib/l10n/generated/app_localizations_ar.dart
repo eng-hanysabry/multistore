@@ -253,4 +253,115 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get contactOpenUnsupported => 'تعذّر فتح قناة التواصل على جهازك';
+
+  @override
+  String get merchantLoginTitle => 'تسجيل دخول التاجر';
+
+  @override
+  String get merchantLoginHint => 'سجّل الدخول بحساب التاجر لإدارة متاجرك.';
+
+  @override
+  String get merchantStoresTitle => 'متاجرك';
+
+  @override
+  String get merchantStoresHint => 'اختر متجرًا لإدارته.';
+
+  @override
+  String merchantStoreCode(String tenantCode) {
+    return 'رمز المتجر: $tenantCode';
+  }
+
+  @override
+  String get merchantStoresEmptyTitle => 'لا توجد متاجر متاحة';
+
+  @override
+  String get merchantStoresEmptyMessage =>
+      'لا يملك هذا الحساب صلاحية نشطة على أي متجر.';
+
+  @override
+  String get merchantAccessDeniedTitle => 'الوصول مرفوض';
+
+  @override
+  String get merchantAccessDeniedMessage =>
+      'هذه المنطقة متاحة لحسابات التجار فقط.';
+
+  @override
+  String get merchantAccessDeniedBack => 'رجوع';
+
+  @override
+  String get merchantAccessRevokedMessage =>
+      'لم تعد لديك صلاحية الوصول إلى هذا المتجر.';
+
+  @override
+  String get merchantStoreNotFoundTitle => 'المتجر غير متاح';
+
+  @override
+  String get merchantStoreNotFoundMessage => 'هذا المتجر غير متاح لحسابك.';
+
+  @override
+  String get merchantBackToStores => 'العودة إلى المتاجر';
+
+  @override
+  String get merchantSessionExpired => 'انتهت جلستك. سجّل الدخول مرة أخرى.';
+
+  @override
+  String get merchantLoading => 'جارٍ تحميل متاجرك';
+
+  @override
+  String get merchantErrorNetwork =>
+      'لا يوجد اتصال. تحقق من الشبكة وحاول مرة أخرى.';
+
+  @override
+  String get merchantErrorAuth => 'تعذّر التحقق من صلاحيات التاجر.';
+
+  @override
+  String get merchantErrorInvalid => 'أرسل الخادم استجابة لا يمكن قراءتها.';
+
+  @override
+  String get merchantErrorUnexpected => 'حدث خطأ ما. حاول مرة أخرى.';
+
+  @override
+  String get merchantLogout => 'تسجيل الخروج';
+
+  @override
+  String get merchantLogoutConfirmTitle => 'تسجيل الخروج؟';
+
+  @override
+  String get merchantLogoutConfirmMessage =>
+      'ستحتاج إلى تسجيل الدخول مرة أخرى لإدارة متاجرك.';
+
+  @override
+  String get merchantLogoutCancel => 'إلغاء';
+
+  @override
+  String get merchantSwitchStore => 'تبديل المتجر';
+
+  @override
+  String merchantDashboardGreeting(String storeName) {
+    return 'مرحبًا، $storeName';
+  }
+
+  @override
+  String get merchantNavTitle => 'أدوات المتجر';
+
+  @override
+  String get merchantTileCategories => 'التصنيفات';
+
+  @override
+  String get merchantTileProducts => 'المنتجات';
+
+  @override
+  String get merchantTileMedia => 'صور المنتجات';
+
+  @override
+  String get merchantTileBranding => 'الهوية البصرية';
+
+  @override
+  String get merchantTileContact => 'التواصل';
+
+  @override
+  String get merchantTileLogo => 'شعار المتجر';
+
+  @override
+  String get merchantFeatureSoon => 'قريبًا';
 }

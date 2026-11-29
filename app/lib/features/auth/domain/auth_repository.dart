@@ -18,8 +18,15 @@ abstract class AuthRepository {
   /// POST /auth/resend-verification → 200 {message} (generic).
   Future<void> resendVerification({required String email});
 
-  /// POST /auth/login → 200 AuthTokens.
-  Future<AuthTokens> login({required String email, required String password});
+  /// POST /auth/login → 200 AuthTokens. [mode] is sent explicitly (Customer
+  /// entry → CUSTOMER, Merchant entry → MERCHANT). The response role must
+  /// equal [mode]; otherwise the call fails with InvalidDataError and no
+  /// session may be created.
+  Future<AuthTokens> login({
+    required String email,
+    required String password,
+    AuthRole mode = AuthRole.customer,
+  });
 
   /// POST /auth/refresh → 200 AuthTokens (rotation; reuse revokes the
   /// session server-side). Only the single-flight coordinator calls this.

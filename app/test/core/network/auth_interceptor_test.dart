@@ -31,6 +31,7 @@ void main() {
     'accessToken': t.accessToken,
     'accessTokenExpiresIn': t.accessTokenExpiresIn,
     'refreshToken': t.refreshToken,
+    'role': t.role.wire,
   };
 
   late FakeHttpAdapter adapter;

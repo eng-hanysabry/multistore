@@ -7,6 +7,7 @@ import 'package:multistore_app/features/auth/domain/auth_repository.dart';
 class FakeAuthRepository implements AuthRepository {
   final calls = <String>[];
   final logoutTokens = <String>[];
+  final loginModes = <AuthRole>[];
   AuthTokens? nextTokens;
   AppError? nextError;
 
@@ -27,8 +28,14 @@ class FakeAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<AuthTokens> login({required String email, required String password}) =>
-      _tokens('login');
+  Future<AuthTokens> login({
+    required String email,
+    required String password,
+    AuthRole mode = AuthRole.customer,
+  }) {
+    loginModes.add(mode);
+    return _tokens('login');
+  }
 
   @override
   Future<AuthTokens> verifyEmail({

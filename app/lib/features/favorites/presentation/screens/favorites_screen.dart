@@ -29,7 +29,10 @@ class FavoritesScreen extends ConsumerWidget {
       appBar: AppBar(title: Text(l10n.favoritesTitle)),
       body: switch (session.status) {
         SessionStatus.restoring => const LoadingView(),
-        SessionStatus.guest => _guestPrompt(context, l10n),
+        // A Merchant session has no Customer favorites: it sees the same
+        // sign-in prompt as a guest and no Customer request is made.
+        SessionStatus.guest ||
+        SessionStatus.merchant => _guestPrompt(context, l10n),
         SessionStatus.customer => _list(context, ref, l10n),
       },
     );
