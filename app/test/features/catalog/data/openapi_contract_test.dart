@@ -88,14 +88,40 @@ void main() {
     expect(dtos, contains('cursor'));
   });
 
-  test('no favorites, contact, branding or profile endpoints exist (gaps)', () {
-    for (final p in paths.keys) {
-      expect(p.contains('favorite'), isFalse, reason: p);
-      expect(p.contains('contact'), isFalse, reason: p);
-      expect(p.contains('branding'), isFalse, reason: p);
-      // merchant paths legitimately contain '/me...'; only an exact
-      // profile '/me' segment would violate the boundary.
-      expect(p.endsWith('/me') || p.contains('/me/'), isFalse, reason: p);
+  test('the IP-6 branding, contact and favorites operations exist with exact paths', () {
+    // Approved IP-6 Backend Mini-Batch surface (D1-D4, J4/J7). The operationIds
+    // below are the actual values in contracts/openapi.json, not invented ones.
+    // Customer Profile remains absent: D7 is Deferred and /t/{tenantCode}/me/favorites
+    // is the favorites route, not a profile endpoint.
+    const expected = <String, Map<String, String>>{
+      '/t/{tenantCode}/store-profile': {
+        'get': 'PublicBrandingController_getStoreProfile',
+      },
+      '/t/{tenantCode}/branding/logo': {
+        'get': 'PublicBrandingController_serveLogo',
+      },
+      '/t/{tenantCode}/merchant/branding': {
+        'get': 'MerchantBrandingController_getBranding',
+        'patch': 'MerchantBrandingController_updateBranding',
+      },
+      '/t/{tenantCode}/merchant/store/contact': {
+        'get': 'MerchantBrandingController_getContact',
+        'patch': 'MerchantBrandingController_updateContact',
+      },
+      '/t/{tenantCode}/me/favorites': {'get': 'FavoritesController_list'},
+      '/t/{tenantCode}/me/favorites/{productId}': {
+        'put': 'FavoritesController_add',
+        'delete': 'FavoritesController_remove',
+      },
+    };
+    for (final entry in expected.entries) {
+      for (final method in entry.value.entries) {
+        expect(
+          op(entry.key, method.key)?['operationId'],
+          method.value,
+          reason: '${method.key.toUpperCase()} ${entry.key}',
+        );
+      }
     }
   });
 }
