@@ -11,8 +11,8 @@ import { Page, PublicCatalogService, PublicScope } from '../application/public-c
 import { PublicCategory, PublicProduct } from '../domain/public-catalog-repository';
 import { CatalogErrorFilter } from './catalog-error.filter';
 import { PublicListQueryDto, PublicProductQueryDto } from './public-catalog.dtos';
-import { PublicCatalogThrottlerGuard } from './public-catalog-throttler.guard';
-import { ThrottlerErrorFilter } from './throttler-error.filter';
+import { PublicCatalogThrottlerGuard } from '../../../common/http/public-throttler.guard';
+import { ThrottlerErrorFilter } from '../../../common/http/throttler-error.filter';
 
 interface HttpResponseLike {
   setHeader(name: string, value: string): unknown;

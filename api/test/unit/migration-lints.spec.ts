@@ -33,6 +33,32 @@ describe('migration lints (5.6, 6.4)', () => {
     );
     expect(rules('CREATE TABLE a (name text);')).toContain('uuid-pk');
   });
+  it('accepts a uuid primary key not named id (STM-20 as clarified for IP-6)', () => {
+    // store_branding shape: the tenant id IS the primary key (approved D1).
+    expect(
+      rules(
+        'CREATE TABLE store_branding (tenant_id uuid PRIMARY KEY REFERENCES tenants(id), display_name text);',
+      ),
+    ).not.toContain('uuid-pk');
+  });
+  it('accepts a table-level uuid primary key constraint', () => {
+    expect(rules('CREATE TABLE a (ref_id uuid, name text, PRIMARY KEY (ref_id));')).not.toContain(
+      'uuid-pk',
+    );
+  });
+  it('still rejects a non-uuid or missing primary key under the clarified rule', () => {
+    expect(rules('CREATE TABLE a (code text PRIMARY KEY);')).toContain('uuid-pk');
+    expect(rules('CREATE TABLE a (name text);')).toContain('uuid-pk');
+    expect(rules('CREATE TABLE a (ref_id uuid, name text, PRIMARY KEY (name));')).toContain(
+      'uuid-pk',
+    );
+  });
+  it('still requires a present id column to be uuid with no default', () => {
+    expect(rules('CREATE TABLE a (id integer, tenant_id uuid PRIMARY KEY);')).toContain('uuid-pk');
+    expect(
+      rules('CREATE TABLE a (id uuid DEFAULT gen_random_uuid(), tenant_id uuid PRIMARY KEY);'),
+    ).toContain('no-id-default');
+  });
   it('rejects non-uuid foreign keys and tenant_id', () => {
     expect(rules('CREATE TABLE a (id uuid PRIMARY KEY, tenant_id bigint, owner_id int);')).toEqual(
       expect.arrayContaining(['uuid-fk']),

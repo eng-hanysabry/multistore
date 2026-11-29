@@ -125,3 +125,16 @@ See §5 STM-24 row and `docs/ip5/IP5_step9_notes.md`. Guard `PublicCatalogThrott
 - **Recommendation: Evidence complete with documented gaps** — specifically: STM-22 NOT VERIFIED (no test), IPv4-mapped forms not HTTP-tested, and no external operational evidence (Drive, OAuth, Vercel) by design.
 - CI, coverage gate, and all suites pass on `e8aec56`. Security Gates: **all OPEN**, none closed by this file. DI-1: **DEFERRED**.
 - Step 10 was local only: the only file created is this one. It is **unstaged, uncommitted, unpushed**; HEAD remains `e8aec56`.
+
+---
+
+## Addendum (2026-11-29) — status reference, IP-5 record preserved
+
+The IP-5 record above is unchanged. One status is superseded by later evidence:
+
+- **STM-22**: was **NOT VERIFIED** here (no IP-5 test existed). As of the IP-6 Backend
+  Mini-Batch it is **VERIFIED — local test evidence accepted** (19 tests: 13 unit +
+  6 API/RLS, all executed locally and passing; scope and boundaries documented in
+  `docs/evidence/ip6/IP6_minibatch_evidence.md` §1). Acceptance approved by Hany
+  (Telegram 34156253 §4). This does not close G-16; G-12, G-16, G-21 remain OPEN and
+  DI-1 remains DEFERRED.

@@ -9,8 +9,8 @@ import {
   normalizeIp,
 } from '@nestjs/throttler';
 import { isIP } from 'node:net';
-import { AppConfig } from '../../../common/config/app-config';
-import { APP_CONFIG } from '../../../common/config/config.token';
+import { AppConfig } from '../config/app-config';
+import { APP_CONFIG } from '../config/config.token';
 
 interface HttpRequestLike {
   headers: Record<string, string | string[] | undefined>;
@@ -19,7 +19,9 @@ interface HttpRequestLike {
 }
 
 /**
- * G-12 / STM-24 (IP-5 Step 9): rate limiting on the public catalog browsing and search
+ * G-12 / STM-24 (IP-5 Step 9): rate limiting on public browsing endpoints (catalog, and
+ * the public branding routes added in IP-6 Step 2). Originally catalog-only; moved to common
+ * when the public branding routes adopted it (approved D4). Rate limiting the public catalog browsing and search
  * endpoints only. Applied with @UseGuards on PublicCatalogController alone — there is no
  * global APP_GUARD, so merchant, customer-authenticated, auth, media and health routes
  * are unaffected (authorization 30039255/B2).

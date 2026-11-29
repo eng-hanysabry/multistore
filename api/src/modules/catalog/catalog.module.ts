@@ -13,7 +13,7 @@ import { PrismaPublicCatalogRepository } from './infrastructure/prisma-public-ca
 import { encodeCursor } from './domain/public-catalog-rules';
 import { CatalogController } from './presentation/catalog.controller';
 import { PublicCatalogController } from './presentation/public-catalog.controller';
-import { PublicCatalogThrottlerGuard } from './presentation/public-catalog-throttler.guard';
+import { PublicCatalogThrottlerGuard } from '../../common/http/public-throttler.guard';
 
 /**
  * Merchant Catalog Core (IP-5 Step 3) and Public Catalog reads (IP-5 Step 4). Reuses

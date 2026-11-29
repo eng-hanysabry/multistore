@@ -1,6 +1,6 @@
 import { ArgumentsHost, Catch, ExceptionFilter } from '@nestjs/common';
 import { ThrottlerException } from '@nestjs/throttler';
-import { toSafeError } from '../../../common/errors/safe-error';
+import { toSafeError } from '../errors/safe-error';
 
 interface HttpResponseLike {
   status(code: number): { json(body: unknown): unknown };

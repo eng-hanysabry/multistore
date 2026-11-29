@@ -43,14 +43,30 @@ export function lintMigrationSql(sqlFiles: Record<string, string>): Violation[] 
         } else cur += ch;
       }
       if (cur.trim()) cols.push(cur.trim());
-      let hasId = false;
+      // STM-20 (as clarified for IP-6, approved decision): every table needs a UUID
+      // primary key column — not necessarily one literally named `id`. A table whose
+      // identity is its tenant (store_branding, tenant_id uuid PRIMARY KEY) is
+      // compliant. A column named `id`, when present, must still be uuid with no
+      // database-side default.
+      const colTypes = new Map<string, string>();
+      let hasUuidPk = false;
+      let pkConstraintCols: string[] = [];
       for (const col of cols) {
+        const pkConstraint = /^primary\s+key\s*\(([^)]*)\)/i.exec(col);
+        if (pkConstraint) {
+          pkConstraintCols = (pkConstraint[1] as string)
+            .split(',')
+            .map((c) => c.trim().replace(/"/g, '').toLowerCase())
+            .filter(Boolean);
+          continue;
+        }
         const m = /^"?(\w+)"?\s+([a-z_]+(?:\([^)]*\))?(?:\[\])?)/i.exec(col);
         if (!m || /^(primary|foreign|unique|check|constraint)\b/i.test(col)) continue;
         const name = (m[1] as string).toLowerCase();
         const type = (m[2] as string).toLowerCase();
+        colTypes.set(name, type);
+        if (type === 'uuid' && /primary\s+key/i.test(col)) hasUuidPk = true;
         if (name === 'id') {
-          hasId = true;
           if (type !== 'uuid')
             out.push({ rule: 'uuid-pk', detail: `${table}.id must be uuid, is ${type}` });
           if (/\bdefault\b/i.test(col)) {
@@ -59,15 +75,18 @@ export function lintMigrationSql(sqlFiles: Record<string, string>): Violation[] 
               detail: `${table}.id must have no database-side default`,
             });
           }
-          if (!/primary\s+key/i.test(col))
-            out.push({ rule: 'uuid-pk', detail: `${table}.id must be the primary key` });
         } else if (name === 'tenant_id' || name.endsWith('_id')) {
           if (type !== 'uuid')
             out.push({ rule: 'uuid-fk', detail: `${table}.${name} must be uuid, is ${type}` });
         }
         if (name === 'tenant_id') tenantTables.add(table);
       }
-      if (!hasId) out.push({ rule: 'uuid-pk', detail: `${table} has no id column` });
+      // A table-level PRIMARY KEY (col) constraint also satisfies the rule when every
+      // referenced column is uuid (single-column uuid PKs are the norm here).
+      if (!hasUuidPk && pkConstraintCols.length === 1) {
+        hasUuidPk = colTypes.get(pkConstraintCols[0] as string) === 'uuid';
+      }
+      if (!hasUuidPk) out.push({ rule: 'uuid-pk', detail: `${table} has no uuid primary key` });
     }
     const en =
       /^alter\s+table\s+(?:only\s+)?(?:\w+\.)?"?(\w+)"?\s+enable\s+row\s+level\s+security$/i.exec(

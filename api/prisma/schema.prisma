@@ -30,14 +30,29 @@ model EmailOutbox {
 // allowed values (spec 6.2), and migrations do not create Prisma-managed enum types.
 
 model Tenant {
-  id        String   @id @default(uuid()) @db.Uuid
-  code      String
-  name      String
-  status    String
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  id             String   @id @default(uuid()) @db.Uuid
+  code           String
+  name           String
+  status         String
+  contactDetails Json?    @map("contact_details")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
 
   @@map("tenants")
+}
+
+// IP-6 Backend Mini-Batch Step 2 (D1): one row per tenant; composite FK
+// (tenant_id, logo_media_id) keeps the logo inside the same tenant. No DB UUID
+// defaults (project policy); RLS + FORCE RLS in the migration.
+model StoreBranding {
+  tenantId       String   @id @map("tenant_id") @db.Uuid
+  displayName    String   @map("display_name")
+  primaryColor   String   @map("primary_color") @db.Char(7)
+  secondaryColor String?  @map("secondary_color") @db.Char(7)
+  logoMediaId    String?  @map("logo_media_id") @db.Uuid
+  updatedAt      DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  @@map("store_branding")
 }
 
 model User {
@@ -188,4 +203,17 @@ model IdempotencyKey {
   expiresAt      DateTime @map("expires_at") @db.Timestamptz(6)
 
   @@map("idempotency_keys")
+}
+
+// IP-6 Backend Mini-Batch Step 3 (J4): composite FK (tenant_id, product_id) keeps a
+// favorite inside one tenant at the database level; unique (tenant_id, user_id,
+// product_id); RLS + FORCE RLS in the migration. No DB UUID defaults.
+model Favorite {
+  id        String   @id @db.Uuid
+  tenantId  String   @map("tenant_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  productId String   @map("product_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@map("favorites")
 }

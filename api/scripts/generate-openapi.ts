@@ -17,6 +17,11 @@ import { PublicCatalogController } from '../src/modules/catalog/presentation/pub
 import { MediaService } from '../src/modules/media/application/media-service';
 import { MediaController } from '../src/modules/media/presentation/media.controller';
 import { MediaImageController } from '../src/modules/media/presentation/media-image.controller';
+import { BrandingService } from '../src/modules/branding/application/branding-service';
+import { PublicBrandingController } from '../src/modules/branding/presentation/public-branding.controller';
+import { MerchantBrandingController } from '../src/modules/branding/presentation/merchant-branding.controller';
+import { FavoritesService } from '../src/modules/favorites/application/favorites-service';
+import { FavoritesController } from '../src/modules/favorites/presentation/favorites.controller';
 
 /**
  * The contract is built from controllers only, with stub providers, so it needs no database, no
@@ -35,6 +40,9 @@ import { MediaImageController } from '../src/modules/media/presentation/media-im
     PublicCatalogController,
     MediaController,
     MediaImageController,
+    PublicBrandingController,
+    MerchantBrandingController,
+    FavoritesController,
   ],
   providers: [
     { provide: HealthService, useValue: {} },
@@ -42,6 +50,8 @@ import { MediaImageController } from '../src/modules/media/presentation/media-im
     { provide: CatalogService, useValue: {} },
     { provide: PublicCatalogService, useValue: {} },
     { provide: MediaService, useValue: {} },
+    { provide: BrandingService, useValue: {} },
+    { provide: FavoritesService, useValue: {} },
     { provide: APP_CONFIG, useValue: { publicRateLimit: { trustedProxy: 'none' } } },
   ],
 })

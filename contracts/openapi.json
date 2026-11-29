@@ -919,6 +919,170 @@
           "MediaImage"
         ]
       }
+    },
+    "/t/{tenantCode}/store-profile": {
+      "get": {
+        "operationId": "PublicBrandingController_getStoreProfile",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "429": {
+            "description": "Rate limit exceeded (G-12): the standard Retry-After header carries the seconds to wait before retrying."
+          }
+        },
+        "tags": [
+          "PublicBranding"
+        ]
+      }
+    },
+    "/t/{tenantCode}/branding/logo": {
+      "get": {
+        "operationId": "PublicBrandingController_serveLogo",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "429": {
+            "description": "Rate limit exceeded (G-12): the standard Retry-After header carries the seconds to wait before retrying."
+          }
+        },
+        "tags": [
+          "PublicBranding"
+        ]
+      }
+    },
+    "/t/{tenantCode}/merchant/branding": {
+      "get": {
+        "operationId": "MerchantBrandingController_getBranding",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "MerchantBranding"
+        ]
+      },
+      "patch": {
+        "operationId": "MerchantBrandingController_updateBranding",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateBrandingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "MerchantBranding"
+        ]
+      }
+    },
+    "/t/{tenantCode}/merchant/store/contact": {
+      "get": {
+        "operationId": "MerchantBrandingController_getContact",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "MerchantBranding"
+        ]
+      },
+      "patch": {
+        "operationId": "MerchantBrandingController_updateContact",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateContactDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "MerchantBranding"
+        ]
+      }
+    },
+    "/t/{tenantCode}/me/favorites": {
+      "get": {
+        "operationId": "FavoritesController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Favorites"
+        ]
+      }
+    },
+    "/t/{tenantCode}/me/favorites/{productId}": {
+      "put": {
+        "operationId": "FavoritesController_add",
+        "parameters": [
+          {
+            "name": "productId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Favorites"
+        ]
+      },
+      "delete": {
+        "operationId": "FavoritesController_remove",
+        "parameters": [
+          {
+            "name": "productId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Favorites"
+        ]
+      }
     }
   },
   "info": {
@@ -976,6 +1140,14 @@
         "properties": {}
       },
       "UpdateProductDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "UpdateBrandingDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "UpdateContactDto": {
         "type": "object",
         "properties": {}
       }

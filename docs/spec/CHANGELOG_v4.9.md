@@ -25,3 +25,10 @@ Not edited: 10.3 SMTP text, 10.7 sleep wording, section 21 deliverable names. Th
 
 ## Post-IP-3 correction (26 Nov 2026, user decision Telegram 21319565, relayed)
 - Verification and password-reset codes expire after 10 minutes (STM-14, section 9). The 5-minute window is Super Admin step-up (D3) only. Section 10.6a 'Login codes' row corrected; IP-3 evidence caveat 2 corrected.
+
+## v4.9.2 (IP-6, 29 Nov 2026, docs only)
+Source: owner's Telegram messages 34213182 / 34213183 / 34213187 (29 Nov 2026), read from the authenticated channel transcript; follows the option-A approval in message 34156253.
+1. 5.6 item 1 amended: the UUID primary key column is no longer required to be named `id`; a one-to-one extension table of `tenants` may use `tenant_id` as its UUID primary key. Recorded as a clarification of the general architectural rule for 1:1 tenant-extension tables, not a per-table exception. First approved case: `store_branding` (IP-6 decision D1).
+2. 5.6 item 4 amended accordingly: still no justified exceptions; the clarification is part of the rule.
+3. 5.6 representation paragraph (`id` is the column name) and the Prisma schema lint row (primary key "named `id`") amended to reference the clarification.
+4. Still mandatory and unchanged: every table must actually have a UUID primary key; tables without a primary key are rejected; non-UUID primary keys are rejected; a UUID column not participating in the primary key does not satisfy the rule; database-side UUID defaults remain forbidden; no other STM-20 rule weakened; RLS, FORCE RLS and tenant isolation policies unchanged. The matching migration-lint change (accept any uuid-typed column actually declared PRIMARY KEY) lives in `api/scripts/migration-lints.ts` with tests in `api/test/unit/migration-lints.spec.ts`.

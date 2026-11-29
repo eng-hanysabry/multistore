@@ -370,13 +370,13 @@ MailSender        send(to, template, data)
 
 **The standard (mandatory).**
 
-1. Every table has a primary key column named `id` of type UUID. This includes every tenant table, every join table (for example `memberships`), and every internal table (`email_outbox`, `audit_log`, the verification and reset code table).
+1. Every table has a primary key of type UUID. The primary key column is named `id`, with one clarified case (amended in v4.9.2, approved 29 Nov 2026): a one-to-one extension table of `tenants` may use `tenant_id` as its UUID primary key, since the row's identity IS the tenant's identity. This is a clarification of the general rule for 1:1 tenant-extension tables, not a per-table exception; the column must be UUID and must actually participate in the primary key definition, and the rule still requires rejecting tables without a primary key, non-UUID primary keys, and UUID columns not participating in the primary key. The first approved case is `store_branding` (IP-6, decision D1). This standard otherwise includes every tenant table, every join table (for example `memberships`), and every internal table (`email_outbox`, `audit_log`, the verification and reset code table).
 
 2. Every foreign key column is of type UUID and references a UUID primary key. `tenant_id` is UUID on every tenant-owned table, matching `tenants.id`. This is what the RLS policies in 6.2 already assume: they compare `tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`.
 
 3. No INT or BIGINT primary keys or foreign keys exist anywhere in the schema. A numeric sequence is never exposed to clients and never used inside the database as a key.
 
-4. Justified exceptions: **none are recorded in this version.** Any future exception (for example a third-party system that mandates integer ids) requires a written justification added to this section and your approval before it is built.
+4. Justified exceptions: **none are recorded in this version.** The v4.9.2 clarification in item 1 (1:1 tenant-extension tables, first approved case `store_branding`) is part of the general rule, not an exception. Any future exception (for example a third-party system that mandates integer ids, or a non-`id` primary key outside the 1:1 tenant-extension case) requires a written justification added to this section and your approval before it is built.
 
 **Prisma representation (one consistent pattern on every model):**
 
@@ -389,7 +389,7 @@ model Product {
 }
 ```
 
-`id` is the column name; UUID is the type. Every foreign key uses the same `String ... @db.Uuid` representation as the primary key it references.
+`id` is the column name; UUID is the type (with the v4.9.2 clarification in item 1: `tenant_id` for a one-to-one tenant-extension table such as `store_branding`). Every foreign key uses the same `String ... @db.Uuid` representation as the primary key it references.
 
 **Generation strategy (one strategy, stated explicitly).** UUIDs are generated **by Prisma on the client side** through `@default(uuid())`, not by PostgreSQL. The PostgreSQL columns carry **no database-side default**. Reasons: the id value is known before the insert, so relations and idempotency records can be built in one round trip; it works identically through the Supabase transaction pooler (6.3); and inserts inside interactive transactions do not need a `RETURNING` round trip to learn the id. Consistency between the layers is enforced by a migration lint that asserts no `DEFAULT gen_random_uuid()`, `DEFAULT uuid_generate_v4()` or any other database-side default exists on an `id` column, so Prisma and the migrations can never disagree about who generates ids. Inserts made outside Prisma (migrations, seeds, reviewed manual steps) must supply UUID values explicitly; seed data uses fixed UUIDs so tests are repeatable.
 
@@ -401,7 +401,7 @@ model Product {
 
 | **Check** | **Requirement** |
 |---|---|
-| Prisma schema lint | Every model’s primary key is a field named `id`, typed `String @id @default(uuid())` `@db.Uuid`. |
+| Prisma schema lint | Every model’s primary key is a UUID field typed `String @id @default(uuid())` `@db.Uuid`, named `id` — or `tenant_id` for a one-to-one tenant-extension model (5.6 item 1, v4.9.2). |
 | Prisma schema lint | Every relation scalar field is `String @db.Uuid` and its `@relation` targets a UUID primary key. |
 | Prisma schema lint | No `Int` or `BigInt` is used as `@id` or as a relation scalar field anywhere in the schema. |
 | Migration lint | Every created table has a `uuid` primary key; every foreign key column is `uuid` and references a `uuid` primary key; an `information_schema` snapshot test compares the live database against the expected file. |
