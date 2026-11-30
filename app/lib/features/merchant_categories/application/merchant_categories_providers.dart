@@ -127,6 +127,11 @@ class MerchantCategoriesNotifier extends Notifier<MerchantCategoriesState> {
   final Map<String, String> _keys = <String, String>{};
   bool _createRunning = false;
 
+  /// Set once access to this store is confirmed lost. It survives the rebuild
+  /// the tenant-list reload causes, so a store the backend refuses is never
+  /// reloaded in a loop; leaving the screen disposes the notifier.
+  bool _revoked = false;
+
   @override
   MerchantCategoriesState build() {
     _disposed = false;
@@ -138,6 +143,11 @@ class MerchantCategoriesNotifier extends Notifier<MerchantCategoriesState> {
     final storeStatus = ref.watch(
       merchantStoreProvider(tenantCode).select((s) => s.status),
     );
+    if (_revoked) {
+      return const MerchantCategoriesState(
+        status: MerchantCategoriesStatus.accessRevoked,
+      );
+    }
     if (storeStatus != MerchantStoreStatus.ready) {
       return const MerchantCategoriesState.idle();
     }
@@ -199,6 +209,7 @@ class MerchantCategoriesNotifier extends Notifier<MerchantCategoriesState> {
       final stillListed =
           ref.read(merchantTenantsProvider).tenantFor(tenantCode) != null;
       if (!(itemLevel && isNotFound && stillListed)) {
+        _revoked = true;
         return const CategoryFailure(CategoryFailureKind.accessRevoked);
       }
     }
@@ -206,6 +217,7 @@ class MerchantCategoriesNotifier extends Notifier<MerchantCategoriesState> {
   }
 
   void _markRevoked() {
+    _revoked = true;
     if (!_live) return;
     _epoch++;
     state = const MerchantCategoriesState(

@@ -42,6 +42,11 @@ class FakeHttpAdapter implements HttpClientAdapter {
   /// Bodies seen per request (decoded JSON when possible).
   final bodiesSeen = <Object?>[];
 
+  /// Optional method-aware responder consulted before [routes]. Returning
+  /// null falls through to the path-keyed queues (used by tests that need
+  /// GET/POST/PATCH/DELETE on the same path).
+  FakeResponse? Function(RequestOptions options, Object? body)? handler;
+
   /// Requests still open, for gated/concurrency tests.
   final pending = <RequestOptions, void Function(FakeResponse)>{};
 
@@ -67,12 +72,21 @@ class FakeHttpAdapter implements HttpClientAdapter {
       }
     }
     bodiesSeen.add(body);
+    final custom = handler?.call(options, body);
     final queue = routes[options.uri.path];
-    final response = queue != null && queue.isNotEmpty
-        ? (queue.length == 1 ? queue.first : queue.removeAt(0))
-        : fallback;
+    final response =
+        custom ??
+        (queue != null && queue.isNotEmpty
+            ? (queue.length == 1 ? queue.first : queue.removeAt(0))
+            : fallback);
     if (response == null) {
       throw StateError('No fake response for ${options.uri}');
+    }
+    if (response.offline) {
+      throw DioException.connectionError(
+        requestOptions: options,
+        reason: 'offline',
+      );
     }
     if (response.gate != null) await response.gate;
     return ResponseBody.fromString(
@@ -95,11 +109,20 @@ class FakeResponse {
     this.body, {
     this.headers = const {},
     this.gate,
-  });
+  }) : offline = false;
+
+  /// Simulates no connection: the adapter throws a connection error.
+  const FakeResponse.offline()
+    : status = 0,
+      body = const <String, Object?>{},
+      headers = const {},
+      gate = null,
+      offline = true;
 
   final int status;
   final Object body;
   final Map<String, String> headers;
+  final bool offline;
 
   /// When set, the adapter awaits this completer before responding, which
   /// lets tests interleave concurrent requests deterministically.
