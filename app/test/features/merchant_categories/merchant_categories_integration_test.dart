@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:multistore_app/core/network/providers.dart';
-import 'package:multistore_app/features/auth/application/session_controller.dart';
 
 import '../../helpers/fake_category_backend.dart';
 import '../../helpers/fake_http_adapter.dart';

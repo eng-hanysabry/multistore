@@ -421,7 +421,7 @@ void main() {
       final row = r.backend.add('Hats');
       await r.open();
       r.h.adapter.routes.remove(_tenants);
-      r.h.adapter.onGet(_tenants, FakeResponse(200, const []));
+      r.h.adapter.onGet(_tenants, const FakeResponse(200, []));
       r.backend.failNextMethod(
         'PATCH',
         FakeCategoryBackend.error(404, 'NOT_FOUND'),

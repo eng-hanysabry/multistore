@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:multistore_app/core/error/app_error.dart';
-import 'package:multistore_app/core/network/providers.dart';
 import 'package:multistore_app/features/merchant_categories/application/merchant_categories_providers.dart';
 import 'package:multistore_app/features/merchant_categories/data/merchant_category_dtos.dart';
 import 'package:multistore_app/features/merchant_categories/domain/merchant_categories_repository.dart';
