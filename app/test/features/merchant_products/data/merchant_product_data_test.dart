@@ -6,7 +6,6 @@ import 'package:multistore_app/features/merchant_products/domain/merchant_produc
 import 'package:multistore_app/features/merchant_products/domain/merchant_products_repository.dart';
 import 'package:multistore_app/features/merchant_products/domain/product_input.dart';
 
-import '../../../helpers/fake_http_adapter.dart';
 import '../../../helpers/fake_product_backend.dart';
 import '../../../helpers/merchant_harness.dart';
 
@@ -249,7 +248,10 @@ void main() {
       for (final r in backend.seen) {
         expect(r.path, startsWith('/t/acme/merchant/products'));
         expect(
-          (r.body is Map ? r.body! as Map : const {}).containsKey('tenantCode'),
+          (r.body is Map
+                  ? r.body! as Map<Object?, Object?>
+                  : const <String, Object?>{})
+              .containsKey('tenantCode'),
           isFalse,
         );
       }

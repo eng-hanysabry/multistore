@@ -108,16 +108,18 @@ class FakeProductBackend {
     }
     final rest = path.substring(base.length);
     if (rest.isEmpty) {
-      if (o.method == 'GET')
+      if (o.method == 'GET') {
         return FakeResponse(200, rows.map(Map.of).toList());
+      }
       if (o.method == 'POST') return _create(body, key);
     }
     final parts = rest.split('/').where((p) => p.isNotEmpty).toList();
     if (parts.isEmpty) return null;
     final row = rows.where((r) => r['id'] == parts.first).firstOrNull;
     if (row == null) return error(404, 'NOT_FOUND');
-    if (parts.length == 1 && o.method == 'GET')
+    if (parts.length == 1 && o.method == 'GET') {
       return FakeResponse(200, Map.of(row));
+    }
     if (parts.length == 1 && o.method == 'PATCH') return _update(row, body);
     if (parts.length == 1 && o.method == 'DELETE') {
       if (row['status'] != 'DRAFT') return error(409, 'INVALID_STATE');
@@ -136,7 +138,7 @@ class FakeProductBackend {
   }
 
   /// null when valid, else the 400 response.
-  FakeResponse? _validate(Map body, {required bool partial}) {
+  FakeResponse? _validate(Map<Object?, Object?> body, {required bool partial}) {
     final name = body['name'];
     if (!partial || body.containsKey('name')) {
       if (name is! String || name.isEmpty || name.length > 200) {
@@ -170,7 +172,7 @@ class FakeProductBackend {
       n == null ? null : (n as num).toStringAsFixed(3);
 
   FakeResponse _create(Object? body, String? key) {
-    if (body is! Map) return error(400, 'VALIDATION');
+    if (body is! Map<Object?, Object?>) return error(400, 'VALIDATION');
     final bad = _validate(body, partial: false);
     if (bad != null) return bad;
     final amount = body['priceAmount'];
@@ -196,7 +198,7 @@ class FakeProductBackend {
   }
 
   FakeResponse _update(Map<String, Object?> row, Object? body) {
-    if (body is! Map) return error(400, 'VALIDATION');
+    if (body is! Map<Object?, Object?>) return error(400, 'VALIDATION');
     final bad = _validate(body, partial: true);
     if (bad != null) return bad;
     if (row['status'] != 'DRAFT') return error(409, 'INVALID_STATE');
