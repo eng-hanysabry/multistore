@@ -1027,6 +1027,468 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Something went wrong. Try again.'**
   String get merchantCategoryErrorUnexpected;
+
+  /// No description provided for @merchantProductsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Products'**
+  String get merchantProductsTitle;
+
+  /// No description provided for @merchantProductsLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading products'**
+  String get merchantProductsLoading;
+
+  /// No description provided for @merchantProductsEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No products yet'**
+  String get merchantProductsEmptyTitle;
+
+  /// No description provided for @merchantProductsEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Create your first product. It starts as a draft.'**
+  String get merchantProductsEmptyMessage;
+
+  /// No description provided for @merchantProductsNoMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'No products match your search or filter.'**
+  String get merchantProductsNoMatches;
+
+  /// No description provided for @merchantProductsSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search products'**
+  String get merchantProductsSearchHint;
+
+  /// No description provided for @merchantProductsFilterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get merchantProductsFilterAll;
+
+  /// No description provided for @merchantProductsFilterDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Drafts'**
+  String get merchantProductsFilterDraft;
+
+  /// No description provided for @merchantProductsFilterPublished.
+  ///
+  /// In en, this message translates to:
+  /// **'Published'**
+  String get merchantProductsFilterPublished;
+
+  /// No description provided for @merchantProductStatusDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft'**
+  String get merchantProductStatusDraft;
+
+  /// No description provided for @merchantProductStatusPublished.
+  ///
+  /// In en, this message translates to:
+  /// **'Published'**
+  String get merchantProductStatusPublished;
+
+  /// No description provided for @merchantProductCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'New product'**
+  String get merchantProductCreate;
+
+  /// No description provided for @merchantProductCreateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New product'**
+  String get merchantProductCreateTitle;
+
+  /// No description provided for @merchantProductEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit product'**
+  String get merchantProductEditTitle;
+
+  /// No description provided for @merchantProductDetailsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Product'**
+  String get merchantProductDetailsTitle;
+
+  /// No description provided for @merchantProductDetailsLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading product'**
+  String get merchantProductDetailsLoading;
+
+  /// No description provided for @merchantProductCreateSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Create'**
+  String get merchantProductCreateSubmit;
+
+  /// No description provided for @merchantProductSaveSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get merchantProductSaveSubmit;
+
+  /// No description provided for @merchantProductEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get merchantProductEdit;
+
+  /// No description provided for @merchantProductDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get merchantProductDelete;
+
+  /// No description provided for @merchantProductPublish.
+  ///
+  /// In en, this message translates to:
+  /// **'Publish'**
+  String get merchantProductPublish;
+
+  /// No description provided for @merchantProductUnpublish.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpublish'**
+  String get merchantProductUnpublish;
+
+  /// No description provided for @merchantProductCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get merchantProductCancel;
+
+  /// No description provided for @merchantProductNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Product name'**
+  String get merchantProductNameLabel;
+
+  /// No description provided for @merchantProductDescriptionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Description (optional)'**
+  String get merchantProductDescriptionLabel;
+
+  /// No description provided for @merchantProductCategoryLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Category (optional)'**
+  String get merchantProductCategoryLabel;
+
+  /// No description provided for @merchantProductCategoryNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No category'**
+  String get merchantProductCategoryNone;
+
+  /// No description provided for @merchantProductCategoryDraftOption.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} (draft)'**
+  String merchantProductCategoryDraftOption(String name);
+
+  /// No description provided for @merchantProductCategoriesUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Categories could not be loaded. The current category stays as it is.'**
+  String get merchantProductCategoriesUnavailable;
+
+  /// No description provided for @merchantProductPriceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Price (optional)'**
+  String get merchantProductPriceLabel;
+
+  /// No description provided for @merchantProductCurrencyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Currency (3 letters)'**
+  String get merchantProductCurrencyLabel;
+
+  /// No description provided for @merchantProductNameEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a product name.'**
+  String get merchantProductNameEmpty;
+
+  /// No description provided for @merchantProductNameTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'The name can be at most {max} characters.'**
+  String merchantProductNameTooLong(int max);
+
+  /// No description provided for @merchantProductDescriptionTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'The description can be at most {max} characters.'**
+  String merchantProductDescriptionTooLong(int max);
+
+  /// No description provided for @merchantProductCategoryInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a category from the list.'**
+  String get merchantProductCategoryInvalid;
+
+  /// No description provided for @merchantProductPriceInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the price as a number, for example 10 or 10.50.'**
+  String get merchantProductPriceInvalid;
+
+  /// No description provided for @merchantProductPriceNegative.
+  ///
+  /// In en, this message translates to:
+  /// **'The price cannot be negative.'**
+  String get merchantProductPriceNegative;
+
+  /// No description provided for @merchantProductPriceTooManyDecimals.
+  ///
+  /// In en, this message translates to:
+  /// **'The price can have at most 3 decimal places.'**
+  String get merchantProductPriceTooManyDecimals;
+
+  /// No description provided for @merchantProductPriceTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'The price is too large.'**
+  String get merchantProductPriceTooLarge;
+
+  /// No description provided for @merchantProductPriceNeedsCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a currency for this price.'**
+  String get merchantProductPriceNeedsCurrency;
+
+  /// No description provided for @merchantProductCurrencyNeedsPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a price for this currency, or clear the currency.'**
+  String get merchantProductCurrencyNeedsPrice;
+
+  /// No description provided for @merchantProductCurrencyInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Use exactly 3 letters, for example EGP. The code is checked for its shape only, not against the ISO 4217 list.'**
+  String get merchantProductCurrencyInvalid;
+
+  /// No description provided for @merchantProductCannotClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clearing this field is not available yet. Enter a new value or keep the current one.'**
+  String get merchantProductCannotClear;
+
+  /// No description provided for @merchantProductNoChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was changed.'**
+  String get merchantProductNoChanges;
+
+  /// No description provided for @merchantProductDetailsDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get merchantProductDetailsDescription;
+
+  /// No description provided for @merchantProductDetailsCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get merchantProductDetailsCategory;
+
+  /// No description provided for @merchantProductDetailsPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Price'**
+  String get merchantProductDetailsPrice;
+
+  /// No description provided for @merchantProductDetailsStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get merchantProductDetailsStatus;
+
+  /// No description provided for @merchantProductDetailsCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Created'**
+  String get merchantProductDetailsCreated;
+
+  /// No description provided for @merchantProductDetailsUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Last updated'**
+  String get merchantProductDetailsUpdated;
+
+  /// No description provided for @merchantProductDetailsPublished.
+  ///
+  /// In en, this message translates to:
+  /// **'Published on'**
+  String get merchantProductDetailsPublished;
+
+  /// No description provided for @merchantProductNoDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'No description'**
+  String get merchantProductNoDescription;
+
+  /// No description provided for @merchantProductNoPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'No price'**
+  String get merchantProductNoPrice;
+
+  /// No description provided for @merchantProductNoCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'No category'**
+  String get merchantProductNoCategory;
+
+  /// No description provided for @merchantProductCategoryUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Category (name unavailable)'**
+  String get merchantProductCategoryUnknown;
+
+  /// No description provided for @merchantProductPriceValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} {currency}'**
+  String merchantProductPriceValue(String amount, String currency);
+
+  /// No description provided for @merchantProductDeleteConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete product?'**
+  String get merchantProductDeleteConfirmTitle;
+
+  /// No description provided for @merchantProductDeleteConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{name}\" will be deleted permanently. This cannot be undone.'**
+  String merchantProductDeleteConfirmMessage(String name);
+
+  /// No description provided for @merchantProductUnpublishConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpublish product?'**
+  String get merchantProductUnpublishConfirmTitle;
+
+  /// No description provided for @merchantProductUnpublishConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{name}\" will no longer be visible to customers.'**
+  String merchantProductUnpublishConfirmMessage(String name);
+
+  /// No description provided for @merchantProductCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Product created as a draft.'**
+  String get merchantProductCreated;
+
+  /// No description provided for @merchantProductUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Product updated.'**
+  String get merchantProductUpdated;
+
+  /// No description provided for @merchantProductDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Product deleted.'**
+  String get merchantProductDeleted;
+
+  /// No description provided for @merchantProductPublished.
+  ///
+  /// In en, this message translates to:
+  /// **'Product published.'**
+  String get merchantProductPublished;
+
+  /// No description provided for @merchantProductUnpublished.
+  ///
+  /// In en, this message translates to:
+  /// **'Product unpublished.'**
+  String get merchantProductUnpublished;
+
+  /// No description provided for @merchantProductErrorValidation.
+  ///
+  /// In en, this message translates to:
+  /// **'The server rejected the product details. Check them and try again.'**
+  String get merchantProductErrorValidation;
+
+  /// No description provided for @merchantProductErrorInvalidState.
+  ///
+  /// In en, this message translates to:
+  /// **'This product is not in a state that allows that action. It was refreshed.'**
+  String get merchantProductErrorInvalidState;
+
+  /// No description provided for @merchantProductErrorNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'This product or the chosen category no longer exists.'**
+  String get merchantProductErrorNotFound;
+
+  /// No description provided for @merchantProductErrorCategoryNotPublished.
+  ///
+  /// In en, this message translates to:
+  /// **'The product\'s category is not published. Publish the category first, then publish the product.'**
+  String get merchantProductErrorCategoryNotPublished;
+
+  /// No description provided for @merchantProductErrorImageRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Add at least one active image to this product before publishing. Image upload will be available in a future update.'**
+  String get merchantProductErrorImageRequired;
+
+  /// No description provided for @merchantProductErrorHasMedia.
+  ///
+  /// In en, this message translates to:
+  /// **'This product has media and cannot be deleted.'**
+  String get merchantProductErrorHasMedia;
+
+  /// No description provided for @merchantProductErrorIdempotencyConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'That request conflicts with an earlier one. Try again.'**
+  String get merchantProductErrorIdempotencyConflict;
+
+  /// No description provided for @merchantProductErrorNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection. We could not confirm the change, so check the product before trying again.'**
+  String get merchantProductErrorNetwork;
+
+  /// No description provided for @merchantProductErrorRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many requests. Wait a moment and try again.'**
+  String get merchantProductErrorRateLimited;
+
+  /// No description provided for @merchantProductErrorUnauthorized.
+  ///
+  /// In en, this message translates to:
+  /// **'Your session could not be verified. Sign in again.'**
+  String get merchantProductErrorUnauthorized;
+
+  /// No description provided for @merchantProductErrorInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The server sent a response we could not read. Refresh before trying again.'**
+  String get merchantProductErrorInvalid;
+
+  /// No description provided for @merchantProductErrorUnexpected.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Try again.'**
+  String get merchantProductErrorUnexpected;
 }
 
 class _AppLocalizationsDelegate

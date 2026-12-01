@@ -6,3 +6,4 @@ export 'package:multistore_app/features/merchant_categories/application/merchant
 export 'package:multistore_app/features/merchant_categories/domain/category_failure.dart';
 export 'package:multistore_app/features/merchant_categories/domain/merchant_category.dart';
 export 'package:multistore_app/features/merchant_categories/presentation/merchant_categories_screen.dart';
+export 'package:multistore_app/features/merchant_categories/domain/idempotency_key.dart';

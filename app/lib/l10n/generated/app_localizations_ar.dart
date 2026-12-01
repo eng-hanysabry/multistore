@@ -513,4 +513,264 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get merchantCategoryErrorUnexpected => 'حدث خطأ ما. حاول مرة أخرى.';
+
+  @override
+  String get merchantProductsTitle => 'المنتجات';
+
+  @override
+  String get merchantProductsLoading => 'جارٍ تحميل المنتجات';
+
+  @override
+  String get merchantProductsEmptyTitle => 'لا توجد منتجات بعد';
+
+  @override
+  String get merchantProductsEmptyMessage => 'أنشئ أول منتج لك. يبدأ كمسودة.';
+
+  @override
+  String get merchantProductsNoMatches =>
+      'لا توجد منتجات تطابق البحث أو التصفية.';
+
+  @override
+  String get merchantProductsSearchHint => 'ابحث في المنتجات';
+
+  @override
+  String get merchantProductsFilterAll => 'الكل';
+
+  @override
+  String get merchantProductsFilterDraft => 'المسودات';
+
+  @override
+  String get merchantProductsFilterPublished => 'المنشورة';
+
+  @override
+  String get merchantProductStatusDraft => 'مسودة';
+
+  @override
+  String get merchantProductStatusPublished => 'منشور';
+
+  @override
+  String get merchantProductCreate => 'منتج جديد';
+
+  @override
+  String get merchantProductCreateTitle => 'منتج جديد';
+
+  @override
+  String get merchantProductEditTitle => 'تعديل المنتج';
+
+  @override
+  String get merchantProductDetailsTitle => 'المنتج';
+
+  @override
+  String get merchantProductDetailsLoading => 'جارٍ تحميل المنتج';
+
+  @override
+  String get merchantProductCreateSubmit => 'إنشاء';
+
+  @override
+  String get merchantProductSaveSubmit => 'حفظ';
+
+  @override
+  String get merchantProductEdit => 'تعديل';
+
+  @override
+  String get merchantProductDelete => 'حذف';
+
+  @override
+  String get merchantProductPublish => 'نشر';
+
+  @override
+  String get merchantProductUnpublish => 'إلغاء النشر';
+
+  @override
+  String get merchantProductCancel => 'إلغاء';
+
+  @override
+  String get merchantProductNameLabel => 'اسم المنتج';
+
+  @override
+  String get merchantProductDescriptionLabel => 'الوصف (اختياري)';
+
+  @override
+  String get merchantProductCategoryLabel => 'التصنيف (اختياري)';
+
+  @override
+  String get merchantProductCategoryNone => 'بدون تصنيف';
+
+  @override
+  String merchantProductCategoryDraftOption(String name) {
+    return '$name (مسودة)';
+  }
+
+  @override
+  String get merchantProductCategoriesUnavailable =>
+      'تعذر تحميل التصنيفات. يبقى التصنيف الحالي كما هو.';
+
+  @override
+  String get merchantProductPriceLabel => 'السعر (اختياري)';
+
+  @override
+  String get merchantProductCurrencyLabel => 'العملة (3 أحرف)';
+
+  @override
+  String get merchantProductNameEmpty => 'أدخل اسم المنتج.';
+
+  @override
+  String merchantProductNameTooLong(int max) {
+    return 'يجب ألا يزيد الاسم عن $max حرفًا.';
+  }
+
+  @override
+  String merchantProductDescriptionTooLong(int max) {
+    return 'يجب ألا يزيد الوصف عن $max حرفًا.';
+  }
+
+  @override
+  String get merchantProductCategoryInvalid => 'اختر تصنيفًا من القائمة.';
+
+  @override
+  String get merchantProductPriceInvalid => 'أدخل السعر كرقم، مثل 10 أو 10.50.';
+
+  @override
+  String get merchantProductPriceNegative => 'لا يمكن أن يكون السعر سالبًا.';
+
+  @override
+  String get merchantProductPriceTooManyDecimals =>
+      'يمكن أن يحتوي السعر على 3 خانات عشرية كحد أقصى.';
+
+  @override
+  String get merchantProductPriceTooLarge => 'السعر كبير جدًا.';
+
+  @override
+  String get merchantProductPriceNeedsCurrency => 'أدخل عملة لهذا السعر.';
+
+  @override
+  String get merchantProductCurrencyNeedsPrice =>
+      'أدخل سعرًا لهذه العملة، أو امسح العملة.';
+
+  @override
+  String get merchantProductCurrencyInvalid =>
+      'استخدم 3 أحرف بالضبط، مثل EGP. يتم التحقق من شكل الرمز فقط وليس من قائمة ISO 4217.';
+
+  @override
+  String get merchantProductCannotClear =>
+      'مسح هذا الحقل غير متاح حاليًا. أدخل قيمة جديدة أو أبقِ القيمة الحالية.';
+
+  @override
+  String get merchantProductNoChanges => 'لم يتم تغيير أي شيء.';
+
+  @override
+  String get merchantProductDetailsDescription => 'الوصف';
+
+  @override
+  String get merchantProductDetailsCategory => 'التصنيف';
+
+  @override
+  String get merchantProductDetailsPrice => 'السعر';
+
+  @override
+  String get merchantProductDetailsStatus => 'الحالة';
+
+  @override
+  String get merchantProductDetailsCreated => 'تاريخ الإنشاء';
+
+  @override
+  String get merchantProductDetailsUpdated => 'آخر تحديث';
+
+  @override
+  String get merchantProductDetailsPublished => 'تاريخ النشر';
+
+  @override
+  String get merchantProductNoDescription => 'بدون وصف';
+
+  @override
+  String get merchantProductNoPrice => 'بدون سعر';
+
+  @override
+  String get merchantProductNoCategory => 'بدون تصنيف';
+
+  @override
+  String get merchantProductCategoryUnknown => 'تصنيف (الاسم غير متاح)';
+
+  @override
+  String merchantProductPriceValue(String amount, String currency) {
+    return '$amount $currency';
+  }
+
+  @override
+  String get merchantProductDeleteConfirmTitle => 'حذف المنتج؟';
+
+  @override
+  String merchantProductDeleteConfirmMessage(String name) {
+    return 'سيتم حذف \"$name\" نهائيًا. لا يمكن التراجع عن ذلك.';
+  }
+
+  @override
+  String get merchantProductUnpublishConfirmTitle => 'إلغاء نشر المنتج؟';
+
+  @override
+  String merchantProductUnpublishConfirmMessage(String name) {
+    return 'لن يكون \"$name\" ظاهرًا للعملاء بعد الآن.';
+  }
+
+  @override
+  String get merchantProductCreated => 'تم إنشاء المنتج كمسودة.';
+
+  @override
+  String get merchantProductUpdated => 'تم تحديث المنتج.';
+
+  @override
+  String get merchantProductDeleted => 'تم حذف المنتج.';
+
+  @override
+  String get merchantProductPublished => 'تم نشر المنتج.';
+
+  @override
+  String get merchantProductUnpublished => 'تم إلغاء نشر المنتج.';
+
+  @override
+  String get merchantProductErrorValidation =>
+      'رفض الخادم بيانات المنتج. راجعها وحاول مرة أخرى.';
+
+  @override
+  String get merchantProductErrorInvalidState =>
+      'المنتج ليس في حالة تسمح بهذا الإجراء. تم تحديثه.';
+
+  @override
+  String get merchantProductErrorNotFound =>
+      'هذا المنتج أو التصنيف المختار لم يعد موجودًا.';
+
+  @override
+  String get merchantProductErrorCategoryNotPublished =>
+      'تصنيف المنتج غير منشور. انشر التصنيف أولًا ثم انشر المنتج.';
+
+  @override
+  String get merchantProductErrorImageRequired =>
+      'أضف صورة واحدة نشطة على الأقل للمنتج قبل النشر. إضافة الصور ستتوفر في تحديث لاحق.';
+
+  @override
+  String get merchantProductErrorHasMedia =>
+      'لدى هذا المنتج وسائط ولا يمكن حذفه.';
+
+  @override
+  String get merchantProductErrorIdempotencyConflict =>
+      'يتعارض هذا الطلب مع طلب سابق. حاول مرة أخرى.';
+
+  @override
+  String get merchantProductErrorNetwork =>
+      'لا يوجد اتصال. تعذر تأكيد التغيير، لذا تحقق من المنتج قبل المحاولة مرة أخرى.';
+
+  @override
+  String get merchantProductErrorRateLimited =>
+      'طلبات كثيرة جدًا. انتظر قليلًا ثم حاول مرة أخرى.';
+
+  @override
+  String get merchantProductErrorUnauthorized =>
+      'تعذر التحقق من جلستك. سجّل الدخول مرة أخرى.';
+
+  @override
+  String get merchantProductErrorInvalid =>
+      'أرسل الخادم ردًا لم نتمكن من قراءته. حدّث قبل المحاولة مرة أخرى.';
+
+  @override
+  String get merchantProductErrorUnexpected => 'حدث خطأ ما. حاول مرة أخرى.';
 }

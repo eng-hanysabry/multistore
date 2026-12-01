@@ -220,5 +220,127 @@
   "merchantCategoryErrorRateLimited": "Too many requests. Wait a moment and try again.",
   "merchantCategoryErrorUnauthorized": "Your session could not be verified. Sign in again.",
   "merchantCategoryErrorInvalid": "The server sent a response we could not read. Refresh the list before trying again.",
-  "merchantCategoryErrorUnexpected": "Something went wrong. Try again."
+  "merchantCategoryErrorUnexpected": "Something went wrong. Try again.",
+  "merchantProductsTitle": "Products",
+  "merchantProductsLoading": "Loading products",
+  "merchantProductsEmptyTitle": "No products yet",
+  "merchantProductsEmptyMessage": "Create your first product. It starts as a draft.",
+  "merchantProductsNoMatches": "No products match your search or filter.",
+  "merchantProductsSearchHint": "Search products",
+  "merchantProductsFilterAll": "All",
+  "merchantProductsFilterDraft": "Drafts",
+  "merchantProductsFilterPublished": "Published",
+  "merchantProductStatusDraft": "Draft",
+  "merchantProductStatusPublished": "Published",
+  "merchantProductCreate": "New product",
+  "merchantProductCreateTitle": "New product",
+  "merchantProductEditTitle": "Edit product",
+  "merchantProductDetailsTitle": "Product",
+  "merchantProductDetailsLoading": "Loading product",
+  "merchantProductCreateSubmit": "Create",
+  "merchantProductSaveSubmit": "Save",
+  "merchantProductEdit": "Edit",
+  "merchantProductDelete": "Delete",
+  "merchantProductPublish": "Publish",
+  "merchantProductUnpublish": "Unpublish",
+  "merchantProductCancel": "Cancel",
+  "merchantProductNameLabel": "Product name",
+  "merchantProductDescriptionLabel": "Description (optional)",
+  "merchantProductCategoryLabel": "Category (optional)",
+  "merchantProductCategoryNone": "No category",
+  "merchantProductCategoryDraftOption": "{name} (draft)",
+  "@merchantProductCategoryDraftOption": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "merchantProductCategoriesUnavailable": "Categories could not be loaded. The current category stays as it is.",
+  "merchantProductPriceLabel": "Price (optional)",
+  "merchantProductCurrencyLabel": "Currency (3 letters)",
+  "merchantProductNameEmpty": "Enter a product name.",
+  "merchantProductNameTooLong": "The name can be at most {max} characters.",
+  "@merchantProductNameTooLong": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "merchantProductDescriptionTooLong": "The description can be at most {max} characters.",
+  "@merchantProductDescriptionTooLong": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "merchantProductCategoryInvalid": "Choose a category from the list.",
+  "merchantProductPriceInvalid": "Enter the price as a number, for example 10 or 10.50.",
+  "merchantProductPriceNegative": "The price cannot be negative.",
+  "merchantProductPriceTooManyDecimals": "The price can have at most 3 decimal places.",
+  "merchantProductPriceTooLarge": "The price is too large.",
+  "merchantProductPriceNeedsCurrency": "Enter a currency for this price.",
+  "merchantProductCurrencyNeedsPrice": "Enter a price for this currency, or clear the currency.",
+  "merchantProductCurrencyInvalid": "Use exactly 3 letters, for example EGP. The code is checked for its shape only, not against the ISO 4217 list.",
+  "merchantProductCannotClear": "Clearing this field is not available yet. Enter a new value or keep the current one.",
+  "merchantProductNoChanges": "Nothing was changed.",
+  "merchantProductDetailsDescription": "Description",
+  "merchantProductDetailsCategory": "Category",
+  "merchantProductDetailsPrice": "Price",
+  "merchantProductDetailsStatus": "Status",
+  "merchantProductDetailsCreated": "Created",
+  "merchantProductDetailsUpdated": "Last updated",
+  "merchantProductDetailsPublished": "Published on",
+  "merchantProductNoDescription": "No description",
+  "merchantProductNoPrice": "No price",
+  "merchantProductNoCategory": "No category",
+  "merchantProductCategoryUnknown": "Category (name unavailable)",
+  "merchantProductPriceValue": "{amount} {currency}",
+  "@merchantProductPriceValue": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
+  "merchantProductDeleteConfirmTitle": "Delete product?",
+  "merchantProductDeleteConfirmMessage": "\"{name}\" will be deleted permanently. This cannot be undone.",
+  "@merchantProductDeleteConfirmMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "merchantProductUnpublishConfirmTitle": "Unpublish product?",
+  "merchantProductUnpublishConfirmMessage": "\"{name}\" will no longer be visible to customers.",
+  "@merchantProductUnpublishConfirmMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "merchantProductCreated": "Product created as a draft.",
+  "merchantProductUpdated": "Product updated.",
+  "merchantProductDeleted": "Product deleted.",
+  "merchantProductPublished": "Product published.",
+  "merchantProductUnpublished": "Product unpublished.",
+  "merchantProductErrorValidation": "The server rejected the product details. Check them and try again.",
+  "merchantProductErrorInvalidState": "This product is not in a state that allows that action. It was refreshed.",
+  "merchantProductErrorNotFound": "This product or the chosen category no longer exists.",
+  "merchantProductErrorCategoryNotPublished": "The product's category is not published. Publish the category first, then publish the product.",
+  "merchantProductErrorImageRequired": "Add at least one active image to this product before publishing. Image upload will be available in a future update.",
+  "merchantProductErrorHasMedia": "This product has media and cannot be deleted.",
+  "merchantProductErrorIdempotencyConflict": "That request conflicts with an earlier one. Try again.",
+  "merchantProductErrorNetwork": "No connection. We could not confirm the change, so check the product before trying again.",
+  "merchantProductErrorRateLimited": "Too many requests. Wait a moment and try again.",
+  "merchantProductErrorUnauthorized": "Your session could not be verified. Sign in again.",
+  "merchantProductErrorInvalid": "The server sent a response we could not read. Refresh before trying again.",
+  "merchantProductErrorUnexpected": "Something went wrong. Try again."
 }
