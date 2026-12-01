@@ -440,4 +440,153 @@ void main() {
       expect(res.failure!.kind, isNot(CategoryFailureKind.accessRevoked));
     });
   });
+  // F-1 (IP-7 M2 review): a failed tenant-list revalidation after a 403/404
+  // must never be read as "store absent" or as an access loss on its own.
+  group('revalidation failure is not a revocation (F-1)', () {
+    void tenantsAnswer(_Rig r, FakeResponse response) {
+      r.h.adapter.routes.remove(_tenants);
+      r.h.adapter.onGet(_tenants, response);
+    }
+
+    Future<void> recoverTenants(_Rig r) async {
+      tenantsAnswer(r, FakeResponse(200, [tenantJson('acme', 'Acme')]));
+      await r.h.container.read(merchantTenantsProvider.notifier).refresh();
+      await r.h.settle();
+      await r.h.settle();
+    }
+
+    for (final reload in <String, FakeResponse>{
+      'network error': const FakeResponse.offline(),
+      '500': const FakeResponse(500, {'x': 1}),
+      '503': const FakeResponse(503, {'x': 1}),
+    }.entries) {
+      test('category 404 + tenant reload ${reload.key}: no revocation, '
+          'retryable failure, retry works', () async {
+        final row = r.backend.add('Hats');
+        await r.open();
+        tenantsAnswer(r, reload.value);
+        r.backend.failNextMethod(
+          'PATCH',
+          FakeCategoryBackend.error(404, 'NOT_FOUND'),
+        );
+        final res = await r.notifier.rename(row['id']! as String, 'X');
+        expect(res.ok, isFalse);
+        expect(
+          res.failure!.kind,
+          isNot(CategoryFailureKind.accessRevoked),
+          reason: 'a failed reload says nothing about the store',
+        );
+        expect(
+          res.failure!.kind,
+          isNot(CategoryFailureKind.notFound),
+          reason: 'not presented as a settled missing category either',
+        );
+        expect(res.failure!.outcomeUnknown, isTrue, reason: 'retryable');
+        await r.h.settle();
+        expect(r.state.status, isNot(MerchantCategoriesStatus.accessRevoked));
+        final t = r.h.container.read(merchantTenantsProvider);
+        expect(t.status, MerchantTenantsStatus.error);
+        expect(t.accessRevoked, isFalse);
+        // Connectivity returns: no new session, no app restart.
+        await recoverTenants(r);
+        expect(r.state.status, MerchantCategoriesStatus.ready);
+        expect(r.state.categories.map((c) => c.name), ['Hats']);
+        final again = await r.notifier.rename(row['id']! as String, 'Caps');
+        expect(again.ok, isTrue, reason: 'no stale permanent _revoked');
+        expect(r.state.categories.single.name, 'Caps');
+      });
+    }
+
+    test('category 404 + tenant list loaded + store present: not found, '
+        'no revocation', () async {
+      final row = r.backend.add('Hats');
+      await r.open();
+      r.backend.rows.clear();
+      r.backend.failNextMethod(
+        'PATCH',
+        FakeCategoryBackend.error(404, 'NOT_FOUND'),
+      );
+      final res = await r.notifier.rename(row['id']! as String, 'X');
+      expect(res.failure!.kind, CategoryFailureKind.notFound);
+      await r.h.settle();
+      expect(r.state.status, MerchantCategoriesStatus.ready);
+    });
+
+    test('category 404 + tenant list loaded + store absent: revoked', () async {
+      final row = r.backend.add('Hats');
+      await r.open();
+      tenantsAnswer(r, FakeResponse(200, [tenantJson('other', 'Other')]));
+      r.backend.failNextMethod(
+        'PATCH',
+        FakeCategoryBackend.error(404, 'NOT_FOUND'),
+      );
+      final res = await r.notifier.rename(row['id']! as String, 'X');
+      expect(res.failure!.kind, CategoryFailureKind.accessRevoked);
+      await r.h.settle();
+      expect(r.state.status, MerchantCategoriesStatus.accessRevoked);
+      expect(r.state.categories, isEmpty);
+    });
+
+    test(
+      'category 404 + the tenant reload itself answers 403: revoked',
+      () async {
+        final row = r.backend.add('Hats');
+        await r.open();
+        tenantsAnswer(r, FakeCategoryBackend.error(403, 'FORBIDDEN'));
+        r.backend.failNextMethod(
+          'PATCH',
+          FakeCategoryBackend.error(404, 'NOT_FOUND'),
+        );
+        final res = await r.notifier.rename(row['id']! as String, 'X');
+        expect(res.failure!.kind, CategoryFailureKind.accessRevoked);
+        await r.h.settle();
+        expect(r.state.status, MerchantCategoriesStatus.accessRevoked);
+        expect(r.state.categories, isEmpty);
+      },
+    );
+
+    for (final reload in <String, FakeResponse>{
+      'network error': const FakeResponse.offline(),
+      '500': const FakeResponse(500, {'x': 1}),
+    }.entries) {
+      test(
+        'direct 403 + tenant reload ${reload.key}: still access revoked',
+        () async {
+          final row = r.backend.add('Secret');
+          await r.open();
+          tenantsAnswer(r, reload.value);
+          r.backend.failNextMethod(
+            'DELETE',
+            FakeCategoryBackend.error(403, 'FORBIDDEN'),
+          );
+          final res = await r.notifier.delete(row['id']! as String);
+          expect(res.failure!.kind, CategoryFailureKind.accessRevoked);
+          await r.h.settle();
+          expect(r.state.status, MerchantCategoriesStatus.accessRevoked);
+          expect(r.state.categories, isEmpty);
+        },
+      );
+    }
+
+    for (final failure in <String, FakeResponse>{
+      'network error': const FakeResponse.offline(),
+      '500': const FakeResponse(500, {'x': 1}),
+      '503': const FakeResponse(503, {'x': 1}),
+    }.entries) {
+      test('normal tenant-list load ${failure.key}: error and retry, no '
+          'revocation, no category request, retry works', () async {
+        r.backend.add('Shoes');
+        tenantsAnswer(r, failure.value);
+        await r.open();
+        expect(r.state.status, MerchantCategoriesStatus.idle);
+        expect(r.backend.seen, isEmpty);
+        final t = r.h.container.read(merchantTenantsProvider);
+        expect(t.status, MerchantTenantsStatus.error);
+        expect(t.accessRevoked, isFalse);
+        await recoverTenants(r);
+        expect(r.state.status, MerchantCategoriesStatus.ready);
+        expect(r.state.categories.map((c) => c.name), ['Shoes']);
+      });
+    }
+  });
 }

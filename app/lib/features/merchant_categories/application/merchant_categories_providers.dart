@@ -197,23 +197,47 @@ class MerchantCategoriesNotifier extends Notifier<MerchantCategoriesState> {
   /// not navigate, so a confirmed loss is returned as accessRevoked and the
   /// screen performs the navigation.
   ///
-  /// A 404 on ONE category while the store is still listed by the freshly
-  /// reloaded tenant list is a missing category, not a lost store.
+  /// After a 403/404 the helper reloads the tenant list; what that reload
+  /// answered decides the outcome:
+  /// - a direct 403, or a reload that itself answered 403/404: access lost;
+  /// - a loaded list that does not contain the store: access lost;
+  /// - a loaded list that contains the store: a 404 on ONE category is a
+  ///   missing category, any other tenant-level failure is an access loss;
+  /// - a reload that did not answer (network, timeout, 5xx, still loading):
+  ///   nothing is known about the store, so it is NOT treated as a loss and
+  ///   the failure of the reload is returned, retryable. An empty list from
+  ///   a failed reload is never read as "store absent".
   Future<CategoryFailure> _failureOf(
     Object error, {
     required bool itemLevel,
   }) async {
     final appError = error is AppError ? error : const UnexpectedError();
     if (await handleTenantRequestFailure(ref, appError)) {
-      final isNotFound = appError is ApiError && appError.status == 404;
-      final stillListed =
-          ref.read(merchantTenantsProvider).tenantFor(tenantCode) != null;
-      if (!(itemLevel && isNotFound && stillListed)) {
-        _revoked = true;
-        return const CategoryFailure(CategoryFailureKind.accessRevoked);
+      final tenants = ref.read(merchantTenantsProvider);
+      final direct403 = appError is ApiError && appError.status == 403;
+      if (direct403 || tenants.accessRevoked) return _confirmRevoked();
+      switch (tenants.status) {
+        case MerchantTenantsStatus.ready:
+          final isNotFound = appError is ApiError && appError.status == 404;
+          final stillListed = tenants.tenantFor(tenantCode) != null;
+          if (!(itemLevel && isNotFound && stillListed)) {
+            return _confirmRevoked();
+          }
+        case MerchantTenantsStatus.error:
+          final reloadError = tenants.error;
+          return reloadError == null
+              ? const CategoryFailure(CategoryFailureKind.unexpected)
+              : categoryFailureFrom(reloadError);
+        case MerchantTenantsStatus.loading || MerchantTenantsStatus.denied:
+          return const CategoryFailure(CategoryFailureKind.unexpected);
       }
     }
     return categoryFailureFrom(appError);
+  }
+
+  CategoryFailure _confirmRevoked() {
+    _revoked = true;
+    return const CategoryFailure(CategoryFailureKind.accessRevoked);
   }
 
   void _markRevoked() {

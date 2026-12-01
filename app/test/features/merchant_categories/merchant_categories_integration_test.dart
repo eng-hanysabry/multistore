@@ -215,4 +215,50 @@ void main() {
     expect(app.container.read(sessionControllerProvider).isCustomer, isTrue);
     expect(app.storage.clearCalls, 0);
   });
+  testWidgets('category 404 + tenant reload network error: no revoked page, '
+      'error with retry, recovers (F-1)', (t) async {
+    tall(t);
+    final r = _rig();
+    r.backend.add('Hats', id: 'd1');
+    await r.app.pump(t, location: '/m/acme/categories');
+    expect(find.textContaining('Hats'), findsOneWidget);
+    r.app.adapter.routes.remove(_tenants);
+    r.app.adapter.onGet(_tenants, const FakeResponse.offline());
+    r.backend.failNextMethod(
+      'DELETE',
+      FakeCategoryBackend.error(404, 'NOT_FOUND'),
+    );
+    await _menu(t, 'd1', 'delete');
+    await t.tap(find.byKey(const Key('categoryConfirmDelete')));
+    await t.pumpAndSettle();
+    expect(r.app.location, '/m/acme/categories');
+    expect(r.app.location, isNot(contains('revoked')));
+    expect(find.byType(FilledButton), findsWidgets, reason: 'retry shown');
+    // Connectivity returns: Retry reloads the store list, then the categories.
+    r.app.adapter.routes.remove(_tenants);
+    r.app.adapter.onGet(_tenants, FakeResponse(200, [tenantJson('acme', 'A')]));
+    await t.tap(find.byType(FilledButton).first);
+    await t.pumpAndSettle();
+    expect(r.app.location, '/m/acme/categories');
+    expect(find.textContaining('Hats'), findsOneWidget);
+  });
+
+  testWidgets('normal tenant-list failure on the categories screen: error '
+      'and retry, no revoked page (F-1)', (t) async {
+    tall(t);
+    final r = _rig();
+    r.backend.add('Shoes');
+    r.app.adapter.routes.remove(_tenants);
+    r.app.adapter.onGet(_tenants, const FakeResponse(503, {'x': 1}));
+    await r.app.pump(t, location: '/m/acme/categories');
+    expect(r.app.location, '/m/acme/categories');
+    expect(r.backend.seen, isEmpty);
+    expect(find.textContaining('Shoes'), findsNothing);
+    r.app.adapter.routes.remove(_tenants);
+    r.app.adapter.onGet(_tenants, FakeResponse(200, [tenantJson('acme', 'A')]));
+    await t.tap(find.byType(FilledButton).first);
+    await t.pumpAndSettle();
+    expect(r.app.location, '/m/acme/categories');
+    expect(find.textContaining('Shoes'), findsOneWidget);
+  });
 }
