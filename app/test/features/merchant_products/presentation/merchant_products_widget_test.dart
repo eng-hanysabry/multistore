@@ -5,6 +5,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:multistore_app/core/routing/app_router.dart';
+import 'package:multistore_app/design_system/components/state_views.dart';
+import 'package:multistore_app/features/merchant_products/domain/product_failure.dart';
+import 'package:multistore_app/features/merchant_products/presentation/product_texts.dart';
+import 'package:multistore_app/l10n/generated/app_localizations.dart';
 
 import '../../../helpers/fake_category_backend.dart';
 import '../../../helpers/fake_http_adapter.dart';
@@ -514,6 +518,148 @@ void main() {
       final arKeys = key.allMatches(ar).map((m) => m.group(1)).toSet();
       expect(enKeys.length, greaterThan(60));
       expect(arKeys, enKeys);
+    });
+  });
+
+  group('guards and navigation', () {
+    testWidgets('customer session: access denied, no products call', (t) async {
+      final r = _Rig(role: 'CUSTOMER');
+      await r.open(t, '/m/acme/products');
+      expect(find.byKey(const Key('merchantAccessDenied')), findsOneWidget);
+      expect(r.backend.seen, isEmpty);
+    });
+    testWidgets('store not listed: unavailable, no products call', (t) async {
+      final r = _Rig();
+      r.app.adapter.routes.remove(_tenants);
+      r.app.adapter.onGet(
+        _tenants,
+        FakeResponse(200, [tenantJson('other', 'Other')]),
+      );
+      await r.open(t, '/m/acme/products');
+      expect(find.byKey(const Key('merchantStoreNotFound')), findsOneWidget);
+      expect(r.backend.seen, isEmpty);
+    });
+    testWidgets('store list error shows the error view', (t) async {
+      final r = _Rig();
+      r.app.adapter.routes.remove(_tenants);
+      r.app.adapter.onGet(_tenants, const FakeResponse(500, {'x': 1}));
+      await r.open(t, '/m/acme/products');
+      expect(find.byType(ErrorView), findsOneWidget);
+      expect(r.backend.seen, isEmpty);
+    });
+    testWidgets('products 403 with the store gone revokes and navigates', (
+      t,
+    ) async {
+      final r = _Rig();
+      r.backend.add('Shoe');
+      await r.open(t, '/m/acme/products');
+      expect(find.textContaining('Shoe'), findsOneWidget);
+      // A direct 403 revokes even while the tenant list still shows the
+      // store (F-1): the reload confirms nothing, the 403 decides.
+      r.app.adapter.onGet(
+        _tenants,
+        FakeResponse(200, [tenantJson('acme', 'Acme')]),
+      );
+      r.backend.failNextMethod(
+        'GET',
+        FakeProductBackend.error(403, 'FORBIDDEN'),
+      );
+      await t.drag(find.byKey(const Key('productsList')), const Offset(0, 800));
+      await t.pump();
+      await t.pumpAndSettle();
+      expect(r.app.location, '/m/stores?access=revoked');
+      expect(find.textContaining('Shoe'), findsNothing);
+    });
+    testWidgets('create button opens the form', (t) async {
+      final r = _Rig();
+      r.backend.add('Shoe');
+      await r.open(t, '/m/acme/products');
+      await _tap(t, 'productCreateButton');
+      expect(r.app.location, '/m/acme/products/new');
+    });
+    testWidgets('card opens details and back returns to the list', (t) async {
+      final r = _Rig();
+      final row = r.backend.add('Shoe');
+      await r.open(t, '/m/acme/products');
+      await _tap(t, 'productTile_${row['id']}');
+      expect(r.app.location, '/m/acme/products/${row['id']}');
+      await t.tap(find.byType(BackButton));
+      await t.pumpAndSettle();
+      expect(r.app.location, '/m/acme/products');
+    });
+    testWidgets('create back returns to the list', (t) async {
+      final r = _Rig();
+      await r.open(t, '/m/acme/products/new');
+      await t.tap(find.byType(BackButton));
+      await t.pumpAndSettle();
+      expect(r.app.location, '/m/acme/products');
+    });
+    testWidgets('create 403 with the store gone revokes', (t) async {
+      final r = _Rig();
+      await r.open(t, '/m/acme/products/new');
+      await t.enterText(find.byKey(const Key('productNameField')), 'Shoe');
+      r.app.adapter.onGet(
+        _tenants,
+        FakeResponse(200, [tenantJson('acme', 'Acme')]),
+      );
+      r.backend.failNextMethod(
+        'POST',
+        FakeProductBackend.error(403, 'FORBIDDEN'),
+      );
+      await _tap(t, 'productSubmitButton');
+      expect(r.app.location, '/m/stores?access=revoked');
+    });
+    testWidgets('edit 403 with the store gone pops the form', (t) async {
+      final r = _Rig();
+      final row = r.backend.add('Shoe');
+      await r.open(t, '/m/acme/products/${row['id']}');
+      await _tap(t, 'productActionEdit');
+      expect(find.byKey(const Key('productNameField')), findsOneWidget);
+      await t.enterText(find.byKey(const Key('productNameField')), 'Shoe v2');
+      r.app.adapter.onGet(
+        _tenants,
+        FakeResponse(200, [tenantJson('acme', 'Acme')]),
+      );
+      r.backend.failNextMethod(
+        'PATCH',
+        FakeProductBackend.error(403, 'FORBIDDEN'),
+      );
+      await _tap(t, 'productSubmitButton');
+      expect(find.byKey(const Key('productNameField')), findsNothing);
+    });
+    testWidgets('publish shows progress while the request runs', (t) async {
+      final r = _Rig();
+      final row = r.backend.add('Shoe');
+      r.backend.images[row['id']! as String] = 1;
+      await r.open(t, '/m/acme/products/${row['id']}');
+      final gate = Completer<void>();
+      final published = Map<String, Object?>.of(row)
+        ..['status'] = 'PUBLISHED'
+        ..['publishedAt'] = '2026-12-01T00:00:00.000Z';
+      r.backend.failNextMethod(
+        'POST',
+        FakeResponse(200, published, gate: gate.future),
+      );
+      await t.tap(find.byKey(const Key('productActionPublish')));
+      await t.pump();
+      await t.pump();
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+      gate.complete();
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('productActionUnpublish')), findsOneWidget);
+    });
+    test('idempotency conflict has its own localized text', () {
+      final en = lookupAppLocalizations(const Locale('en'));
+      final ar = lookupAppLocalizations(const Locale('ar'));
+      const f = ProductFailure(ProductFailureKind.idempotencyConflict);
+      expect(
+        productFailureText(en, f),
+        en.merchantProductErrorIdempotencyConflict,
+      );
+      expect(
+        productFailureText(ar, f),
+        ar.merchantProductErrorIdempotencyConflict,
+      );
     });
   });
 }

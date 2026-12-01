@@ -206,4 +206,17 @@ void main() {
       },
     );
   });
+
+  group('PriceAmount value semantics', () {
+    test('equality, hashCode and toString use the exact value', () {
+      final a = parsePriceAmount('12.500').amount!;
+      final b = parsePriceAmount('12.5').amount!;
+      expect(a, b);
+      expect(a.hashCode, b.hashCode);
+      expect(a.toString(), contains('PriceAmount('));
+    });
+    test('Persian digits parse to the same value', () {
+      expect(parsePriceAmount('١۲.۵').amount, parsePriceAmount('12.5').amount);
+    });
+  });
 }

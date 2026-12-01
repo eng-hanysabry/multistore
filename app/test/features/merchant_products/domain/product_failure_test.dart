@@ -96,4 +96,11 @@ void main() {
     );
     expect(ProductStatus.fromWire('ARCHIVED'), isNull);
   });
+
+  test('toString names the kind', () {
+    expect(
+      const ProductFailure(ProductFailureKind.network).toString(),
+      contains('network'),
+    );
+  });
 }

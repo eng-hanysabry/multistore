@@ -822,4 +822,11 @@ void main() {
       },
     );
   });
+
+  test('detail state copyWith overrides busy only', () {
+    const s = ProductDetailState(status: ProductDetailStatus.loading);
+    expect(s.copyWith(busy: true).busy, isTrue);
+    expect(s.copyWith().busy, isFalse);
+    expect(s.copyWith(busy: true).status, ProductDetailStatus.loading);
+  });
 }
