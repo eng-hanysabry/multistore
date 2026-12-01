@@ -124,5 +124,70 @@
   "merchantTileBranding": "الهوية البصرية",
   "merchantTileContact": "التواصل",
   "merchantTileLogo": "شعار المتجر",
-  "merchantFeatureSoon": "قريبًا"
+  "merchantFeatureSoon": "قريبًا",
+  "merchantCategoriesTitle": "التصنيفات",
+  "merchantCategoriesLoading": "جارٍ تحميل التصنيفات",
+  "merchantCategoriesEmptyTitle": "لا توجد تصنيفات بعد",
+  "merchantCategoriesEmptyMessage": "أنشئ أول تصنيف لتنظيم منتجاتك.",
+  "merchantCategoriesPublishedSection": "المنشورة",
+  "merchantCategoriesDraftsSection": "المسودات",
+  "merchantCategoryStatusPublished": "منشور",
+  "merchantCategoryStatusDraft": "مسودة",
+  "merchantCategoryCreate": "تصنيف جديد",
+  "merchantCategoryCreateTitle": "تصنيف جديد",
+  "merchantCategoryCreateSubmit": "إنشاء",
+  "merchantCategoryRenameTitle": "إعادة تسمية التصنيف",
+  "merchantCategoryRename": "إعادة التسمية",
+  "merchantCategoryRenameSubmit": "حفظ",
+  "merchantCategoryNameLabel": "اسم التصنيف",
+  "merchantCategoryNameEmpty": "أدخل اسم التصنيف.",
+  "merchantCategoryNameTooLong": "يجب ألا يزيد الاسم عن {max} حرفًا.",
+  "@merchantCategoryNameTooLong": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "merchantCategoryCancel": "إلغاء",
+  "merchantCategoryPublish": "نشر",
+  "merchantCategoryUnpublish": "إلغاء النشر",
+  "merchantCategoryDelete": "حذف",
+  "merchantCategoryActions": "إجراءات التصنيف",
+  "merchantCategoryUnpublishConfirmTitle": "إلغاء نشر التصنيف؟",
+  "merchantCategoryUnpublishConfirmMessage": "لن يظهر التصنيف \"{name}\" للعملاء بعد الآن.",
+  "@merchantCategoryUnpublishConfirmMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "merchantCategoryDeleteConfirmTitle": "حذف التصنيف؟",
+  "merchantCategoryDeleteConfirmMessage": "سيتم حذف التصنيف \"{name}\" نهائيًا. لا يمكن التراجع عن ذلك.",
+  "@merchantCategoryDeleteConfirmMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "merchantCategoryCreated": "تم إنشاء التصنيف كمسودة.",
+  "merchantCategoryRenamed": "تمت إعادة تسمية التصنيف.",
+  "merchantCategoryPublished": "تم نشر التصنيف.",
+  "merchantCategoryUnpublished": "تم إلغاء نشر التصنيف.",
+  "merchantCategoryDeleted": "تم حذف التصنيف.",
+  "merchantCategoriesStale": "تم حفظ آخر تغيير، لكن تعذر تحديث القائمة وقد تكون قديمة.",
+  "merchantCategoriesRefresh": "تحديث",
+  "merchantCategoryErrorValidation": "تم رفض اسم التصنيف. راجعه وحاول مرة أخرى.",
+  "merchantCategoryErrorInvalidState": "التصنيف ليس في حالة تسمح بهذا الإجراء. تم تحديث القائمة.",
+  "merchantCategoryErrorInUse": "ما زالت هناك منتجات في هذا التصنيف. انقلها منه قبل الحذف.",
+  "merchantCategoryErrorHasPublishedProducts": "يحتوي هذا التصنيف على منتجات منشورة. ألغِ نشر هذه المنتجات أولًا.",
+  "merchantCategoryErrorNotFound": "لم يعد هذا التصنيف موجودًا. تم تحديث القائمة.",
+  "merchantCategoryErrorIdempotencyConflict": "يتعارض هذا الطلب مع طلب سابق. حاول مرة أخرى.",
+  "merchantCategoryErrorNetwork": "لا يوجد اتصال. لم نتمكن من تأكيد التغيير، لذا راجع القائمة قبل المحاولة مرة أخرى.",
+  "merchantCategoryErrorRateLimited": "طلبات كثيرة جدًا. انتظر قليلًا ثم حاول مرة أخرى.",
+  "merchantCategoryErrorUnauthorized": "تعذر التحقق من جلستك. سجّل الدخول مرة أخرى.",
+  "merchantCategoryErrorInvalid": "أرسل الخادم استجابة لم نتمكن من قراءتها. حدّث القائمة قبل المحاولة مرة أخرى.",
+  "merchantCategoryErrorUnexpected": "حدث خطأ ما. حاول مرة أخرى."
 }

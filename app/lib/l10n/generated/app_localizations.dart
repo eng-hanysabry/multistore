@@ -763,6 +763,270 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Coming soon'**
   String get merchantFeatureSoon;
+
+  /// No description provided for @merchantCategoriesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Categories'**
+  String get merchantCategoriesTitle;
+
+  /// No description provided for @merchantCategoriesLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading categories'**
+  String get merchantCategoriesLoading;
+
+  /// No description provided for @merchantCategoriesEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No categories yet'**
+  String get merchantCategoriesEmptyTitle;
+
+  /// No description provided for @merchantCategoriesEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Create your first category to organize your products.'**
+  String get merchantCategoriesEmptyMessage;
+
+  /// No description provided for @merchantCategoriesPublishedSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Published'**
+  String get merchantCategoriesPublishedSection;
+
+  /// No description provided for @merchantCategoriesDraftsSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Drafts'**
+  String get merchantCategoriesDraftsSection;
+
+  /// No description provided for @merchantCategoryStatusPublished.
+  ///
+  /// In en, this message translates to:
+  /// **'Published'**
+  String get merchantCategoryStatusPublished;
+
+  /// No description provided for @merchantCategoryStatusDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft'**
+  String get merchantCategoryStatusDraft;
+
+  /// No description provided for @merchantCategoryCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'New category'**
+  String get merchantCategoryCreate;
+
+  /// No description provided for @merchantCategoryCreateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New category'**
+  String get merchantCategoryCreateTitle;
+
+  /// No description provided for @merchantCategoryCreateSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Create'**
+  String get merchantCategoryCreateSubmit;
+
+  /// No description provided for @merchantCategoryRenameTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename category'**
+  String get merchantCategoryRenameTitle;
+
+  /// No description provided for @merchantCategoryRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get merchantCategoryRename;
+
+  /// No description provided for @merchantCategoryRenameSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get merchantCategoryRenameSubmit;
+
+  /// No description provided for @merchantCategoryNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Category name'**
+  String get merchantCategoryNameLabel;
+
+  /// No description provided for @merchantCategoryNameEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a category name.'**
+  String get merchantCategoryNameEmpty;
+
+  /// No description provided for @merchantCategoryNameTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'The name can be at most {max} characters.'**
+  String merchantCategoryNameTooLong(int max);
+
+  /// No description provided for @merchantCategoryCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get merchantCategoryCancel;
+
+  /// No description provided for @merchantCategoryPublish.
+  ///
+  /// In en, this message translates to:
+  /// **'Publish'**
+  String get merchantCategoryPublish;
+
+  /// No description provided for @merchantCategoryUnpublish.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpublish'**
+  String get merchantCategoryUnpublish;
+
+  /// No description provided for @merchantCategoryDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get merchantCategoryDelete;
+
+  /// No description provided for @merchantCategoryActions.
+  ///
+  /// In en, this message translates to:
+  /// **'Category actions'**
+  String get merchantCategoryActions;
+
+  /// No description provided for @merchantCategoryUnpublishConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpublish category?'**
+  String get merchantCategoryUnpublishConfirmTitle;
+
+  /// No description provided for @merchantCategoryUnpublishConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{name}\" will no longer be visible to customers.'**
+  String merchantCategoryUnpublishConfirmMessage(String name);
+
+  /// No description provided for @merchantCategoryDeleteConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete category?'**
+  String get merchantCategoryDeleteConfirmTitle;
+
+  /// No description provided for @merchantCategoryDeleteConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{name}\" will be deleted permanently. This cannot be undone.'**
+  String merchantCategoryDeleteConfirmMessage(String name);
+
+  /// No description provided for @merchantCategoryCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Category created as a draft.'**
+  String get merchantCategoryCreated;
+
+  /// No description provided for @merchantCategoryRenamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Category renamed.'**
+  String get merchantCategoryRenamed;
+
+  /// No description provided for @merchantCategoryPublished.
+  ///
+  /// In en, this message translates to:
+  /// **'Category published.'**
+  String get merchantCategoryPublished;
+
+  /// No description provided for @merchantCategoryUnpublished.
+  ///
+  /// In en, this message translates to:
+  /// **'Category unpublished.'**
+  String get merchantCategoryUnpublished;
+
+  /// No description provided for @merchantCategoryDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Category deleted.'**
+  String get merchantCategoryDeleted;
+
+  /// No description provided for @merchantCategoriesStale.
+  ///
+  /// In en, this message translates to:
+  /// **'Your last change was saved, but the list could not be refreshed. It may be out of date.'**
+  String get merchantCategoriesStale;
+
+  /// No description provided for @merchantCategoriesRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get merchantCategoriesRefresh;
+
+  /// No description provided for @merchantCategoryErrorValidation.
+  ///
+  /// In en, this message translates to:
+  /// **'The category name was rejected. Check it and try again.'**
+  String get merchantCategoryErrorValidation;
+
+  /// No description provided for @merchantCategoryErrorInvalidState.
+  ///
+  /// In en, this message translates to:
+  /// **'This category is not in a state that allows that action. The list was refreshed.'**
+  String get merchantCategoryErrorInvalidState;
+
+  /// No description provided for @merchantCategoryErrorInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'This category still has products. Remove them from it before deleting.'**
+  String get merchantCategoryErrorInUse;
+
+  /// No description provided for @merchantCategoryErrorHasPublishedProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'This category has published products. Unpublish those products first.'**
+  String get merchantCategoryErrorHasPublishedProducts;
+
+  /// No description provided for @merchantCategoryErrorNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'This category no longer exists. The list was refreshed.'**
+  String get merchantCategoryErrorNotFound;
+
+  /// No description provided for @merchantCategoryErrorIdempotencyConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'That request conflicts with an earlier one. Try again.'**
+  String get merchantCategoryErrorIdempotencyConflict;
+
+  /// No description provided for @merchantCategoryErrorNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection. We could not confirm the change, so check the list before trying again.'**
+  String get merchantCategoryErrorNetwork;
+
+  /// No description provided for @merchantCategoryErrorRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many requests. Wait a moment and try again.'**
+  String get merchantCategoryErrorRateLimited;
+
+  /// No description provided for @merchantCategoryErrorUnauthorized.
+  ///
+  /// In en, this message translates to:
+  /// **'Your session could not be verified. Sign in again.'**
+  String get merchantCategoryErrorUnauthorized;
+
+  /// No description provided for @merchantCategoryErrorInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The server sent a response we could not read. Refresh the list before trying again.'**
+  String get merchantCategoryErrorInvalid;
+
+  /// No description provided for @merchantCategoryErrorUnexpected.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Try again.'**
+  String get merchantCategoryErrorUnexpected;
 }
 
 class _AppLocalizationsDelegate

@@ -88,10 +88,15 @@ class MerchantShellScreen extends ConsumerWidget {
                 for (final tile in _tiles)
                   ListTile(
                     key: Key('merchantTile_${tile.id}'),
-                    enabled: false,
+                    enabled: tile.route != null,
                     leading: Icon(tile.icon),
                     title: Text(tile.label(l10n)),
-                    subtitle: Text(l10n.merchantFeatureSoon),
+                    subtitle: tile.route == null
+                        ? Text(l10n.merchantFeatureSoon)
+                        : null,
+                    onTap: tile.route == null
+                        ? null
+                        : () => context.go(tile.route!(tenant.tenantCode)),
                   ),
                 const SizedBox(height: 16),
                 OutlinedButton(
@@ -112,10 +117,15 @@ class MerchantShellScreen extends ConsumerWidget {
     }
   }
 
-  /// The six future tools (IP-7 M1 §10). Disabled placeholders only: no CRUD
-  /// screen, form or API exists for M2–M7 yet.
+  /// The six tools (IP-7 M1 §10). A tile without a route is a disabled
+  /// "Coming soon" placeholder; Categories opens its screen (IP-7 M2).
   static const _tiles = [
-    _MerchantTile('categories', Icons.category_outlined, _categories),
+    _MerchantTile(
+      'categories',
+      Icons.category_outlined,
+      _categories,
+      route: AppRoutes.merchantCategoriesPath,
+    ),
     _MerchantTile('products', Icons.inventory_2_outlined, _products),
     _MerchantTile('media', Icons.photo_library_outlined, _media),
     _MerchantTile('branding', Icons.palette_outlined, _branding),
@@ -162,9 +172,10 @@ class MerchantShellScreen extends ConsumerWidget {
 }
 
 class _MerchantTile {
-  const _MerchantTile(this.id, this.icon, this.label);
+  const _MerchantTile(this.id, this.icon, this.label, {this.route});
 
   final String id;
+  final String Function(String tenantCode)? route;
   final IconData icon;
   final String Function(AppLocalizations l10n) label;
 }

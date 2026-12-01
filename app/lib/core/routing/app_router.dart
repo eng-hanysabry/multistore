@@ -20,6 +20,7 @@ import 'package:multistore_app/features/catalog/presentation/screens/store_home_
 import 'package:multistore_app/features/favorites/presentation/screens/favorites_screen.dart';
 import 'package:multistore_app/features/merchant_access/presentation/merchant_entry_screen.dart';
 import 'package:multistore_app/features/merchant_access/presentation/store_selection_screen.dart';
+import 'package:multistore_app/features/merchant_categories/merchant_categories.dart';
 import 'package:multistore_app/features/merchant_shell/presentation/merchant_shell_screen.dart';
 import 'package:multistore_app/l10n/generated/app_localizations.dart';
 
@@ -46,10 +47,13 @@ class AppRoutes {
   static const merchantStores = '/m/stores';
   static const merchantLogin = '/m/login';
   static const merchantStore = '/m/:tenantCode';
+  static const merchantCategories = '/m/:tenantCode/categories';
   static const merchantStoresRevokedPath = '/m/stores?access=revoked';
 
   static String merchantStorePath(String tenantCode) =>
       '/m/${Uri.encodeComponent(tenantCode)}';
+  static String merchantCategoriesPath(String tenantCode) =>
+      '/m/${Uri.encodeComponent(tenantCode)}/categories';
   static String merchantLoginPath({String? from}) {
     final safe = safeMerchantReturnPath(from);
     return safe == null
@@ -130,6 +134,11 @@ List<RouteBase> buildAppRoutes() {
       path: AppRoutes.merchantStore,
       builder: (context, state) =>
           MerchantShellScreen(tenantCode: tenantCodeOf(state)!),
+    ),
+    GoRoute(
+      path: AppRoutes.merchantCategories,
+      builder: (context, state) =>
+          MerchantCategoriesScreen(tenantCode: tenantCodeOf(state)!),
     ),
     GoRoute(
       path: AppRoutes.store,

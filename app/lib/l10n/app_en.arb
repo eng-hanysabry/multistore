@@ -155,5 +155,70 @@
   "merchantTileBranding": "Branding",
   "merchantTileContact": "Contact",
   "merchantTileLogo": "Store logo",
-  "merchantFeatureSoon": "Coming soon"
+  "merchantFeatureSoon": "Coming soon",
+  "merchantCategoriesTitle": "Categories",
+  "merchantCategoriesLoading": "Loading categories",
+  "merchantCategoriesEmptyTitle": "No categories yet",
+  "merchantCategoriesEmptyMessage": "Create your first category to organize your products.",
+  "merchantCategoriesPublishedSection": "Published",
+  "merchantCategoriesDraftsSection": "Drafts",
+  "merchantCategoryStatusPublished": "Published",
+  "merchantCategoryStatusDraft": "Draft",
+  "merchantCategoryCreate": "New category",
+  "merchantCategoryCreateTitle": "New category",
+  "merchantCategoryCreateSubmit": "Create",
+  "merchantCategoryRenameTitle": "Rename category",
+  "merchantCategoryRename": "Rename",
+  "merchantCategoryRenameSubmit": "Save",
+  "merchantCategoryNameLabel": "Category name",
+  "merchantCategoryNameEmpty": "Enter a category name.",
+  "merchantCategoryNameTooLong": "The name can be at most {max} characters.",
+  "@merchantCategoryNameTooLong": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "merchantCategoryCancel": "Cancel",
+  "merchantCategoryPublish": "Publish",
+  "merchantCategoryUnpublish": "Unpublish",
+  "merchantCategoryDelete": "Delete",
+  "merchantCategoryActions": "Category actions",
+  "merchantCategoryUnpublishConfirmTitle": "Unpublish category?",
+  "merchantCategoryUnpublishConfirmMessage": "\"{name}\" will no longer be visible to customers.",
+  "@merchantCategoryUnpublishConfirmMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "merchantCategoryDeleteConfirmTitle": "Delete category?",
+  "merchantCategoryDeleteConfirmMessage": "\"{name}\" will be deleted permanently. This cannot be undone.",
+  "@merchantCategoryDeleteConfirmMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "merchantCategoryCreated": "Category created as a draft.",
+  "merchantCategoryRenamed": "Category renamed.",
+  "merchantCategoryPublished": "Category published.",
+  "merchantCategoryUnpublished": "Category unpublished.",
+  "merchantCategoryDeleted": "Category deleted.",
+  "merchantCategoriesStale": "Your last change was saved, but the list could not be refreshed. It may be out of date.",
+  "merchantCategoriesRefresh": "Refresh",
+  "merchantCategoryErrorValidation": "The category name was rejected. Check it and try again.",
+  "merchantCategoryErrorInvalidState": "This category is not in a state that allows that action. The list was refreshed.",
+  "merchantCategoryErrorInUse": "This category still has products. Remove them from it before deleting.",
+  "merchantCategoryErrorHasPublishedProducts": "This category has published products. Unpublish those products first.",
+  "merchantCategoryErrorNotFound": "This category no longer exists. The list was refreshed.",
+  "merchantCategoryErrorIdempotencyConflict": "That request conflicts with an earlier one. Try again.",
+  "merchantCategoryErrorNetwork": "No connection. We could not confirm the change, so check the list before trying again.",
+  "merchantCategoryErrorRateLimited": "Too many requests. Wait a moment and try again.",
+  "merchantCategoryErrorUnauthorized": "Your session could not be verified. Sign in again.",
+  "merchantCategoryErrorInvalid": "The server sent a response we could not read. Refresh the list before trying again.",
+  "merchantCategoryErrorUnexpected": "Something went wrong. Try again."
 }

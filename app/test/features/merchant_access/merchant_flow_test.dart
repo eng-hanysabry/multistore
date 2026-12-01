@@ -170,7 +170,8 @@ void main() {
         'logo',
       ]) {
         final tile = t.widget<ListTile>(find.byKey(Key('merchantTile_$id')));
-        expect(tile.enabled, isFalse, reason: id);
+        // IP-7 M2 opens the categories tile; the others stay placeholders.
+        expect(tile.enabled, id == 'categories', reason: id);
       }
     });
     testWidgets('unlisted store is generic: no name, no code echoed', (

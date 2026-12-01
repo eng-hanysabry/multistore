@@ -364,4 +364,153 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get merchantFeatureSoon => 'قريبًا';
+
+  @override
+  String get merchantCategoriesTitle => 'التصنيفات';
+
+  @override
+  String get merchantCategoriesLoading => 'جارٍ تحميل التصنيفات';
+
+  @override
+  String get merchantCategoriesEmptyTitle => 'لا توجد تصنيفات بعد';
+
+  @override
+  String get merchantCategoriesEmptyMessage => 'أنشئ أول تصنيف لتنظيم منتجاتك.';
+
+  @override
+  String get merchantCategoriesPublishedSection => 'المنشورة';
+
+  @override
+  String get merchantCategoriesDraftsSection => 'المسودات';
+
+  @override
+  String get merchantCategoryStatusPublished => 'منشور';
+
+  @override
+  String get merchantCategoryStatusDraft => 'مسودة';
+
+  @override
+  String get merchantCategoryCreate => 'تصنيف جديد';
+
+  @override
+  String get merchantCategoryCreateTitle => 'تصنيف جديد';
+
+  @override
+  String get merchantCategoryCreateSubmit => 'إنشاء';
+
+  @override
+  String get merchantCategoryRenameTitle => 'إعادة تسمية التصنيف';
+
+  @override
+  String get merchantCategoryRename => 'إعادة التسمية';
+
+  @override
+  String get merchantCategoryRenameSubmit => 'حفظ';
+
+  @override
+  String get merchantCategoryNameLabel => 'اسم التصنيف';
+
+  @override
+  String get merchantCategoryNameEmpty => 'أدخل اسم التصنيف.';
+
+  @override
+  String merchantCategoryNameTooLong(int max) {
+    return 'يجب ألا يزيد الاسم عن $max حرفًا.';
+  }
+
+  @override
+  String get merchantCategoryCancel => 'إلغاء';
+
+  @override
+  String get merchantCategoryPublish => 'نشر';
+
+  @override
+  String get merchantCategoryUnpublish => 'إلغاء النشر';
+
+  @override
+  String get merchantCategoryDelete => 'حذف';
+
+  @override
+  String get merchantCategoryActions => 'إجراءات التصنيف';
+
+  @override
+  String get merchantCategoryUnpublishConfirmTitle => 'إلغاء نشر التصنيف؟';
+
+  @override
+  String merchantCategoryUnpublishConfirmMessage(String name) {
+    return 'لن يظهر التصنيف \"$name\" للعملاء بعد الآن.';
+  }
+
+  @override
+  String get merchantCategoryDeleteConfirmTitle => 'حذف التصنيف؟';
+
+  @override
+  String merchantCategoryDeleteConfirmMessage(String name) {
+    return 'سيتم حذف التصنيف \"$name\" نهائيًا. لا يمكن التراجع عن ذلك.';
+  }
+
+  @override
+  String get merchantCategoryCreated => 'تم إنشاء التصنيف كمسودة.';
+
+  @override
+  String get merchantCategoryRenamed => 'تمت إعادة تسمية التصنيف.';
+
+  @override
+  String get merchantCategoryPublished => 'تم نشر التصنيف.';
+
+  @override
+  String get merchantCategoryUnpublished => 'تم إلغاء نشر التصنيف.';
+
+  @override
+  String get merchantCategoryDeleted => 'تم حذف التصنيف.';
+
+  @override
+  String get merchantCategoriesStale =>
+      'تم حفظ آخر تغيير، لكن تعذر تحديث القائمة وقد تكون قديمة.';
+
+  @override
+  String get merchantCategoriesRefresh => 'تحديث';
+
+  @override
+  String get merchantCategoryErrorValidation =>
+      'تم رفض اسم التصنيف. راجعه وحاول مرة أخرى.';
+
+  @override
+  String get merchantCategoryErrorInvalidState =>
+      'التصنيف ليس في حالة تسمح بهذا الإجراء. تم تحديث القائمة.';
+
+  @override
+  String get merchantCategoryErrorInUse =>
+      'ما زالت هناك منتجات في هذا التصنيف. انقلها منه قبل الحذف.';
+
+  @override
+  String get merchantCategoryErrorHasPublishedProducts =>
+      'يحتوي هذا التصنيف على منتجات منشورة. ألغِ نشر هذه المنتجات أولًا.';
+
+  @override
+  String get merchantCategoryErrorNotFound =>
+      'لم يعد هذا التصنيف موجودًا. تم تحديث القائمة.';
+
+  @override
+  String get merchantCategoryErrorIdempotencyConflict =>
+      'يتعارض هذا الطلب مع طلب سابق. حاول مرة أخرى.';
+
+  @override
+  String get merchantCategoryErrorNetwork =>
+      'لا يوجد اتصال. لم نتمكن من تأكيد التغيير، لذا راجع القائمة قبل المحاولة مرة أخرى.';
+
+  @override
+  String get merchantCategoryErrorRateLimited =>
+      'طلبات كثيرة جدًا. انتظر قليلًا ثم حاول مرة أخرى.';
+
+  @override
+  String get merchantCategoryErrorUnauthorized =>
+      'تعذر التحقق من جلستك. سجّل الدخول مرة أخرى.';
+
+  @override
+  String get merchantCategoryErrorInvalid =>
+      'أرسل الخادم استجابة لم نتمكن من قراءتها. حدّث القائمة قبل المحاولة مرة أخرى.';
+
+  @override
+  String get merchantCategoryErrorUnexpected => 'حدث خطأ ما. حاول مرة أخرى.';
 }
