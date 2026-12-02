@@ -210,6 +210,12 @@ class MerchantMediaNotifier extends Notifier<MerchantMediaState> {
   /// loop.
   bool _revoked = false;
 
+  /// Set once the list answered 404 for this product with the store still
+  /// listed. The tenant-list reload that confirmed it rebuilds this notifier;
+  /// without this flag the rebuild would reload, fail and reload again.
+  /// An explicit retry (`load`) clears it.
+  bool _missing = false;
+
   /// Failures being classified right now (see the M3 F-1 rule): a rebuild
   /// during that time must not start another load.
   int _resolving = 0;
@@ -239,7 +245,14 @@ class MerchantMediaNotifier extends Notifier<MerchantMediaState> {
     if (storeStatus != MerchantStoreStatus.ready) {
       return const MerchantMediaState.idle();
     }
-    if (_resolving == 0) unawaited(Future<void>.microtask(load));
+    if (_missing) {
+      return const MerchantMediaState(
+        status: MerchantMediaStatus.error,
+        failure: MediaFailure(MediaFailureKind.notFound),
+      );
+    }
+    if (_resolving == 0)
+      unawaited(Future<void>.microtask(() => load(auto: true)));
     return const MerchantMediaState(status: MerchantMediaStatus.loading);
   }
 
@@ -308,8 +321,10 @@ class MerchantMediaNotifier extends Notifier<MerchantMediaState> {
 
   /// Loads the list (user retry or refresh). The previous items stay visible
   /// while a reload runs after a write; the first load shows loading.
-  Future<void> load() async {
+  Future<void> load({bool auto = false}) async {
     if (!_live) return;
+    if (auto && _missing) return;
+    _missing = false;
     final mine = ++_loadGen;
     if (state.status != MerchantMediaStatus.ready) {
       state = state.copyWith(
@@ -334,6 +349,7 @@ class MerchantMediaNotifier extends Notifier<MerchantMediaState> {
         // A background reload after a write failed: keep what is shown.
         return;
       }
+      _missing = failure.kind == MediaFailureKind.notFound;
       state = state.copyWith(
         status: MerchantMediaStatus.error,
         failure: failure,

@@ -68,11 +68,22 @@ AppError mapDioException(DioException e) {
           requestId: requestId,
         );
       }
+      // 413/415 are the upload limits (IP-7 M4): the file itself was refused.
+      // A 500 is an API error only when the envelope names STORAGE_FAILURE
+      // (nothing was stored); every other 5xx stays unexpected.
+      final data = response?.data;
+      final storageFailure =
+          status == 500 &&
+          data is Map<String, dynamic> &&
+          data['code'] == 'STORAGE_FAILURE';
       if (status == 401 ||
           status == 403 ||
           status == 404 ||
           status == 400 ||
-          status == 409) {
+          status == 409 ||
+          status == 413 ||
+          status == 415 ||
+          storageFailure) {
         final env = _envelope(
           response?.data,
           fallbackCode: status == 404 ? 'NOT_FOUND' : 'UNKNOWN',

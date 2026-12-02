@@ -6,4 +6,6 @@ export 'package:multistore_app/features/merchant_media/application/merchant_medi
 export 'package:multistore_app/features/merchant_media/domain/image_validation.dart';
 export 'package:multistore_app/features/merchant_media/domain/media_failure.dart';
 export 'package:multistore_app/features/merchant_media/domain/merchant_media.dart';
+export 'package:multistore_app/features/merchant_media/domain/pending_image.dart';
+export 'package:multistore_app/features/merchant_media/domain/product_image_source.dart';
 export 'package:multistore_app/features/merchant_media/presentation/product_media_section.dart';
