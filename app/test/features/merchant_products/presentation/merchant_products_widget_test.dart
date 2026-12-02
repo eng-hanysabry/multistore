@@ -12,6 +12,7 @@ import 'package:multistore_app/l10n/generated/app_localizations.dart';
 
 import '../../../helpers/fake_category_backend.dart';
 import '../../../helpers/fake_http_adapter.dart';
+import '../../../helpers/fake_media_backend.dart';
 import '../../../helpers/fake_product_backend.dart';
 import '../../../helpers/merchant_harness.dart';
 
@@ -28,7 +29,9 @@ class _Rig {
     app = MerchantApp(role: role);
     backend = FakeProductBackend();
     cats = FakeCategoryBackend();
-    app.adapter.handler = (o, b) => backend.handle(o, b) ?? cats.handle(o, b);
+    media = FakeMediaBackend(backend);
+    app.adapter.handler = (o, b) =>
+        media.handle(o, b) ?? backend.handle(o, b) ?? cats.handle(o, b);
     app.adapter.onGet(
       _tenants,
       FakeResponse(200, [tenantJson('acme', 'Acme')]),
@@ -38,6 +41,7 @@ class _Rig {
   late final MerchantApp app;
   late final FakeProductBackend backend;
   late final FakeCategoryBackend cats;
+  late final FakeMediaBackend media;
 
   Future<void> open(
     WidgetTester t,

@@ -251,8 +251,9 @@ class MerchantMediaNotifier extends Notifier<MerchantMediaState> {
         failure: MediaFailure(MediaFailureKind.notFound),
       );
     }
-    if (_resolving == 0)
+    if (_resolving == 0) {
       unawaited(Future<void>.microtask(() => load(auto: true)));
+    }
     return const MerchantMediaState(status: MerchantMediaStatus.loading);
   }
 

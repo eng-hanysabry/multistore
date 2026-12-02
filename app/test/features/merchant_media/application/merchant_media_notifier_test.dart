@@ -570,7 +570,7 @@ void main() {
       expect(r.s.status, MerchantMediaStatus.ready);
       r.tenantsAnswer(FakeResponse(200, [tenantJson('other', 'Other')]));
       r.media.failNext((m, p) => p.endsWith('/image'), _err(403, 'FORBIDDEN'));
-      r.n.retryImage(r.s.items.first.id);
+      unawaited(r.n.retryImage(r.s.items.first.id));
       await r.h.settle();
       await r.h.settle();
       expect(r.s.status, MerchantMediaStatus.accessRevoked);

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -237,5 +238,27 @@ void main() {
     );
     expect(refreshApiCalls, 1);
     expect(hits('/data').length, 2); // initial + exactly one retry
+  });
+
+  test('a multipart upload is retried after a refresh (IP-7 M4)', () async {
+    session = const AuthSession(tokens: t1);
+    adapter.onPost('/up', const FakeResponse(401, {'code': 'TOKEN_INVALID'}));
+    adapter.onPost('/up', const FakeResponse(201, {'id': 'm1'}));
+    adapter.onPost('/auth/refresh', FakeResponse(200, body(t2)));
+
+    final out = await ApiClient(dio).postMultipart(
+      '/up',
+      field: 'file',
+      bytes: Uint8List.fromList(List<int>.filled(64, 7)),
+      filename: 'product-image.png',
+      mimeType: 'image/png',
+    );
+    expect(out['id'], 'm1');
+    expect(refreshApiCalls, 1);
+    expect(hits('/up').length, 2);
+    expect(authOf(2), 'Bearer access-2');
+    // The resent body is a full multipart body, not an empty or reused one.
+    expect(adapter.rawBodiesSeen[0].length, adapter.rawBodiesSeen[2].length);
+    expect(adapter.rawBodiesSeen[2].length, greaterThan(64));
   });
 }
