@@ -252,8 +252,8 @@ void main() {
           );
           await _tap(t, 'productActionPublish');
           final expected = lang == 'en'
-              ? 'Add at least one active image to this product before publishing. Image upload will be available in a future update.'
-              : 'أضف صورة واحدة نشطة على الأقل للمنتج قبل النشر. إضافة الصور ستتوفر في تحديث لاحق.';
+              ? 'Add at least one active image to this product before publishing.'
+              : 'أضف صورة واحدة نشطة على الأقل للمنتج قبل النشر.';
           expect(find.text(expected), findsOneWidget);
           expect(find.byKey(const Key('productActionPublish')), findsOneWidget);
           expect(find.byKey(const Key('productActionUnpublish')), findsNothing);

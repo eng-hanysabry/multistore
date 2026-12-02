@@ -350,6 +350,42 @@ class MerchantProductNotifier extends ProductNotifierBase<ProductDetailState> {
     }
   }
 
+  /// Re-reads the product WITHOUT leaving the ready state, so the screen (and
+  /// the image section's selected file) is not torn down. Used after an image
+  /// change or a 409 from the media endpoints. Only a confirmed access loss or
+  /// a missing product changes the screen; a failed refresh keeps what is shown.
+  Future<void> refreshQuietly() async {
+    if (!live || state.status != ProductDetailStatus.ready) return;
+    final mine = epoch;
+    try {
+      final product = await _repo.get(tenantCode, productId);
+      if (!live || mine != epoch || state.status != ProductDetailStatus.ready) {
+        return;
+      }
+      state = ProductDetailState(
+        status: ProductDetailStatus.ready,
+        product: product,
+        busy: state.busy,
+      );
+    } catch (e) {
+      if (!live || mine != epoch) return;
+      final failure = await failureOf(e, itemLevel: true);
+      if (!live) return;
+      if (failure.kind == ProductFailureKind.accessRevoked) {
+        epoch++;
+        state = const ProductDetailState(
+          status: ProductDetailStatus.accessRevoked,
+        );
+      } else if (failure.kind == ProductFailureKind.notFound) {
+        _settledMissing = failure;
+        state = ProductDetailState(
+          status: ProductDetailStatus.error,
+          failure: failure,
+        );
+      }
+    }
+  }
+
   bool get _canWrite =>
       state.status == ProductDetailStatus.ready &&
       state.product != null &&

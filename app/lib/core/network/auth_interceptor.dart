@@ -122,6 +122,10 @@ class AuthInterceptor extends Interceptor {
   ) async {
     try {
       options.headers['Authorization'] = 'Bearer $accessToken';
+      // A multipart body can be sent only once: the retry needs a fresh
+      // clone, otherwise Dio refuses the finalized FormData.
+      final body = options.data;
+      if (body is FormData && body.isFinalized) options.data = body.clone();
       final response = await dio.fetch<Object?>(options);
       handler.resolve(response);
     } on DioException catch (e) {

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:multistore_app/core/routing/app_router.dart';
 import 'package:multistore_app/design_system/components/state_views.dart';
 import 'package:multistore_app/features/merchant_categories/merchant_categories.dart';
+import 'package:multistore_app/features/merchant_media/merchant_media.dart';
 import 'package:multistore_app/features/merchant_products/application/merchant_products_providers.dart';
 import 'package:multistore_app/features/merchant_products/domain/merchant_product.dart';
 import 'package:multistore_app/features/merchant_products/domain/product_failure.dart';
@@ -117,7 +118,10 @@ class _DetailsBody extends ConsumerWidget {
     final price = p.priceAmount == null || p.priceCurrency == null
         ? l10n.merchantProductNoPrice
         : l10n.merchantProductPriceValue(p.priceAmount!, p.priceCurrency!);
-    final busy = state.busy;
+    final mediaKey = MediaRef(tenantCode, p.id);
+    final media = ref.watch(merchantMediaProvider(mediaKey));
+    // Another write (image or product) is running: product actions wait.
+    final busy = state.busy || media.busy;
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.merchantProductDetailsTitle),
@@ -177,7 +181,26 @@ class _DetailsBody extends ConsumerWidget {
                 const Key('productDetailUpdatedAt'),
               ),
             const SizedBox(height: 16),
-            if (busy) const LinearProgressIndicator(),
+            ProductMediaSection(
+              tenantCode: tenantCode,
+              productId: p.id,
+              editable: p.canEdit,
+              locked: state.busy,
+              onChanged: notifier.refreshQuietly,
+              onProductStale: notifier.refreshQuietly,
+            ),
+            const SizedBox(height: 16),
+            if (state.busy) const LinearProgressIndicator(),
+            if (p.canPublish &&
+                media.status == MerchantMediaStatus.ready &&
+                media.items.isEmpty)
+              Padding(
+                padding: const EdgeInsetsDirectional.only(bottom: 8),
+                child: Text(
+                  l10n.merchantProductPublishNeedsImage,
+                  key: const Key('productPublishNeedsImage'),
+                ),
+              ),
             Wrap(
               spacing: 8,
               runSpacing: 8,

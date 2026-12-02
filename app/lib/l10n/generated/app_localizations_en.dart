@@ -756,7 +756,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get merchantProductErrorImageRequired =>
-      'Add at least one active image to this product before publishing. Image upload will be available in a future update.';
+      'Add at least one active image to this product before publishing.';
 
   @override
   String get merchantProductErrorHasMedia =>
@@ -785,4 +785,152 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get merchantProductErrorUnexpected =>
       'Something went wrong. Try again.';
+
+  @override
+  String get merchantMediaTitle => 'Images';
+
+  @override
+  String get merchantMediaLoading => 'Loading images';
+
+  @override
+  String get merchantMediaEmpty =>
+      'No images yet. Add at least one image before publishing.';
+
+  @override
+  String get merchantMediaReadOnly =>
+      'Unpublish the product to change its images.';
+
+  @override
+  String get merchantMediaAdd => 'Add image';
+
+  @override
+  String get merchantMediaReplace => 'Replace';
+
+  @override
+  String get merchantMediaDelete => 'Delete';
+
+  @override
+  String get merchantMediaUpload => 'Upload';
+
+  @override
+  String get merchantMediaDiscard => 'Discard';
+
+  @override
+  String get merchantMediaCancelUpload => 'Cancel upload';
+
+  @override
+  String get merchantMediaPendingTitle => 'Selected image (not uploaded yet)';
+
+  @override
+  String get merchantMediaPendingReplaceTitle =>
+      'Selected replacement (not uploaded yet)';
+
+  @override
+  String get merchantMediaUploading => 'Uploading image';
+
+  @override
+  String get merchantMediaReplacing => 'Replacing image';
+
+  @override
+  String get merchantMediaDeleting => 'Deleting image';
+
+  @override
+  String get merchantMediaImageLabel => 'Product image';
+
+  @override
+  String get merchantMediaImageUnavailable => 'This image could not be loaded.';
+
+  @override
+  String get merchantMediaUploaded => 'Image uploaded.';
+
+  @override
+  String get merchantMediaReplaced => 'Image replaced.';
+
+  @override
+  String get merchantMediaDeleted => 'Image deleted.';
+
+  @override
+  String get merchantMediaDeleteConfirmTitle => 'Delete this image?';
+
+  @override
+  String get merchantMediaDeleteConfirmMessage =>
+      'The image is removed from the product. This cannot be undone.';
+
+  @override
+  String get merchantMediaIssueEmpty => 'The selected file is empty.';
+
+  @override
+  String get merchantMediaIssueTooLarge =>
+      'The image is larger than 5 MB. Choose a smaller one.';
+
+  @override
+  String get merchantMediaIssueUnsupported =>
+      'Only JPEG, PNG and WebP images are supported.';
+
+  @override
+  String get merchantMediaPickerUnavailable =>
+      'The photo picker could not be opened.';
+
+  @override
+  String get merchantMediaErrorValidation =>
+      'The image request was not valid. Choose the image again.';
+
+  @override
+  String get merchantMediaErrorInvalidImage =>
+      'The server could not read this file as an image. Choose another image.';
+
+  @override
+  String get merchantMediaErrorUnsupportedType =>
+      'The server does not accept this image format. Use JPEG, PNG or WebP.';
+
+  @override
+  String get merchantMediaErrorTooLarge =>
+      'The server rejected the image because it is larger than 5 MB.';
+
+  @override
+  String get merchantMediaErrorDimensions =>
+      'The image is wider or taller than 4000 pixels. Choose a smaller one.';
+
+  @override
+  String get merchantMediaErrorPublished =>
+      'Images cannot be changed while the product is published. Unpublish it first. The product was refreshed.';
+
+  @override
+  String get merchantMediaErrorIdempotency =>
+      'That request conflicts with an earlier one. Choose the image again.';
+
+  @override
+  String get merchantMediaErrorStorage =>
+      'The image could not be stored. Nothing was saved. Try again.';
+
+  @override
+  String get merchantMediaErrorNotFound =>
+      'This image or product no longer exists. The list was refreshed.';
+
+  @override
+  String get merchantMediaErrorNetwork =>
+      'No connection. We could not confirm the change. Your selected image is kept; retry, or check the list first.';
+
+  @override
+  String get merchantMediaErrorRateLimited =>
+      'Too many requests. Wait a moment and try again. Your selected image is kept.';
+
+  @override
+  String get merchantMediaErrorUnauthorized =>
+      'Your session could not be verified. Sign in again.';
+
+  @override
+  String get merchantMediaErrorInvalid =>
+      'The server sent a response we could not read. The list was refreshed.';
+
+  @override
+  String get merchantMediaErrorCancelled =>
+      'Cancelled. The list was refreshed to check what the server saved. Your selected image is kept.';
+
+  @override
+  String get merchantMediaErrorUnexpected => 'Something went wrong. Try again.';
+
+  @override
+  String get merchantProductPublishNeedsImage =>
+      'Add at least one image before publishing.';
 }

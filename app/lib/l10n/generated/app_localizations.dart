@@ -1445,7 +1445,7 @@ abstract class AppLocalizations {
   /// No description provided for @merchantProductErrorImageRequired.
   ///
   /// In en, this message translates to:
-  /// **'Add at least one active image to this product before publishing. Image upload will be available in a future update.'**
+  /// **'Add at least one active image to this product before publishing.'**
   String get merchantProductErrorImageRequired;
 
   /// No description provided for @merchantProductErrorHasMedia.
@@ -1489,6 +1489,258 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Something went wrong. Try again.'**
   String get merchantProductErrorUnexpected;
+
+  /// No description provided for @merchantMediaTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Images'**
+  String get merchantMediaTitle;
+
+  /// No description provided for @merchantMediaLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading images'**
+  String get merchantMediaLoading;
+
+  /// No description provided for @merchantMediaEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No images yet. Add at least one image before publishing.'**
+  String get merchantMediaEmpty;
+
+  /// No description provided for @merchantMediaReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpublish the product to change its images.'**
+  String get merchantMediaReadOnly;
+
+  /// No description provided for @merchantMediaAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add image'**
+  String get merchantMediaAdd;
+
+  /// No description provided for @merchantMediaReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace'**
+  String get merchantMediaReplace;
+
+  /// No description provided for @merchantMediaDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get merchantMediaDelete;
+
+  /// No description provided for @merchantMediaUpload.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload'**
+  String get merchantMediaUpload;
+
+  /// No description provided for @merchantMediaDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get merchantMediaDiscard;
+
+  /// No description provided for @merchantMediaCancelUpload.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel upload'**
+  String get merchantMediaCancelUpload;
+
+  /// No description provided for @merchantMediaPendingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected image (not uploaded yet)'**
+  String get merchantMediaPendingTitle;
+
+  /// No description provided for @merchantMediaPendingReplaceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected replacement (not uploaded yet)'**
+  String get merchantMediaPendingReplaceTitle;
+
+  /// No description provided for @merchantMediaUploading.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploading image'**
+  String get merchantMediaUploading;
+
+  /// No description provided for @merchantMediaReplacing.
+  ///
+  /// In en, this message translates to:
+  /// **'Replacing image'**
+  String get merchantMediaReplacing;
+
+  /// No description provided for @merchantMediaDeleting.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleting image'**
+  String get merchantMediaDeleting;
+
+  /// No description provided for @merchantMediaImageLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Product image'**
+  String get merchantMediaImageLabel;
+
+  /// No description provided for @merchantMediaImageUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This image could not be loaded.'**
+  String get merchantMediaImageUnavailable;
+
+  /// No description provided for @merchantMediaUploaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Image uploaded.'**
+  String get merchantMediaUploaded;
+
+  /// No description provided for @merchantMediaReplaced.
+  ///
+  /// In en, this message translates to:
+  /// **'Image replaced.'**
+  String get merchantMediaReplaced;
+
+  /// No description provided for @merchantMediaDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Image deleted.'**
+  String get merchantMediaDeleted;
+
+  /// No description provided for @merchantMediaDeleteConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this image?'**
+  String get merchantMediaDeleteConfirmTitle;
+
+  /// No description provided for @merchantMediaDeleteConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The image is removed from the product. This cannot be undone.'**
+  String get merchantMediaDeleteConfirmMessage;
+
+  /// No description provided for @merchantMediaIssueEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'The selected file is empty.'**
+  String get merchantMediaIssueEmpty;
+
+  /// No description provided for @merchantMediaIssueTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'The image is larger than 5 MB. Choose a smaller one.'**
+  String get merchantMediaIssueTooLarge;
+
+  /// No description provided for @merchantMediaIssueUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Only JPEG, PNG and WebP images are supported.'**
+  String get merchantMediaIssueUnsupported;
+
+  /// No description provided for @merchantMediaPickerUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The photo picker could not be opened.'**
+  String get merchantMediaPickerUnavailable;
+
+  /// No description provided for @merchantMediaErrorValidation.
+  ///
+  /// In en, this message translates to:
+  /// **'The image request was not valid. Choose the image again.'**
+  String get merchantMediaErrorValidation;
+
+  /// No description provided for @merchantMediaErrorInvalidImage.
+  ///
+  /// In en, this message translates to:
+  /// **'The server could not read this file as an image. Choose another image.'**
+  String get merchantMediaErrorInvalidImage;
+
+  /// No description provided for @merchantMediaErrorUnsupportedType.
+  ///
+  /// In en, this message translates to:
+  /// **'The server does not accept this image format. Use JPEG, PNG or WebP.'**
+  String get merchantMediaErrorUnsupportedType;
+
+  /// No description provided for @merchantMediaErrorTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'The server rejected the image because it is larger than 5 MB.'**
+  String get merchantMediaErrorTooLarge;
+
+  /// No description provided for @merchantMediaErrorDimensions.
+  ///
+  /// In en, this message translates to:
+  /// **'The image is wider or taller than 4000 pixels. Choose a smaller one.'**
+  String get merchantMediaErrorDimensions;
+
+  /// No description provided for @merchantMediaErrorPublished.
+  ///
+  /// In en, this message translates to:
+  /// **'Images cannot be changed while the product is published. Unpublish it first. The product was refreshed.'**
+  String get merchantMediaErrorPublished;
+
+  /// No description provided for @merchantMediaErrorIdempotency.
+  ///
+  /// In en, this message translates to:
+  /// **'That request conflicts with an earlier one. Choose the image again.'**
+  String get merchantMediaErrorIdempotency;
+
+  /// No description provided for @merchantMediaErrorStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'The image could not be stored. Nothing was saved. Try again.'**
+  String get merchantMediaErrorStorage;
+
+  /// No description provided for @merchantMediaErrorNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'This image or product no longer exists. The list was refreshed.'**
+  String get merchantMediaErrorNotFound;
+
+  /// No description provided for @merchantMediaErrorNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection. We could not confirm the change. Your selected image is kept; retry, or check the list first.'**
+  String get merchantMediaErrorNetwork;
+
+  /// No description provided for @merchantMediaErrorRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many requests. Wait a moment and try again. Your selected image is kept.'**
+  String get merchantMediaErrorRateLimited;
+
+  /// No description provided for @merchantMediaErrorUnauthorized.
+  ///
+  /// In en, this message translates to:
+  /// **'Your session could not be verified. Sign in again.'**
+  String get merchantMediaErrorUnauthorized;
+
+  /// No description provided for @merchantMediaErrorInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The server sent a response we could not read. The list was refreshed.'**
+  String get merchantMediaErrorInvalid;
+
+  /// No description provided for @merchantMediaErrorCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled. The list was refreshed to check what the server saved. Your selected image is kept.'**
+  String get merchantMediaErrorCancelled;
+
+  /// No description provided for @merchantMediaErrorUnexpected.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Try again.'**
+  String get merchantMediaErrorUnexpected;
+
+  /// No description provided for @merchantProductPublishNeedsImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Add at least one image before publishing.'**
+  String get merchantProductPublishNeedsImage;
 }
 
 class _AppLocalizationsDelegate
