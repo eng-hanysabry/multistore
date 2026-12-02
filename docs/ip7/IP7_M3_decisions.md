@@ -1,6 +1,6 @@
 # IP-7 M3 decisions (Merchant Products + Draft/Publish)
 
-Approved by the owner (Telegram 45490070) on M3 HEAD 4da472d. Docs only.
+Approved by the project owner on M3 implementation HEAD 4da472d. Docs only.
 
 ## E-1. No null clearing on product edit (known temporary limitation)
 - The edit form sends changed fields only. Nothing changed means no request.

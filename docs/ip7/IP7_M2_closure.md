@@ -39,7 +39,7 @@ These are local results. They are not GitHub results.
 | 4005efc | app #18 (46673483327) | pull_request | PASSED | every step passed, including coverage gate, release APK build and artifact upload |
 | 4afc643 | app #19 (46679099813) | push to main | FAILED | failing step: "Build downloadable APK (release...)". Earlier steps passed (pub get, gen-l10n, format, analyze, boundaries, tests, coverage gate). Upload step skipped. |
 
-Cause of run #19: NOT VERIFIABLE from the public API (job logs need authentication; the public annotation says only "Process completed with exit code 1"). The user supplied a log excerpt (Telegram 45020815, relayed by the main agent, not independently verified): Gradle could not resolve kotlin plugin artifacts (version 2.3.20) from plugins.gradle.org at settings.gradle.kts line 20, BUILD FAILED. Nothing was re-run or changed.
+Cause of run #19: NOT VERIFIABLE from the public API (job logs need authentication; the public annotation says only "Process completed with exit code 1"). The project owner supplied an error excerpt that was relayed to the implementation agent; the original excerpt was not independently verified at the time: Gradle could not resolve kotlin plugin artifacts (version 2.3.20) from plugins.gradle.org at settings.gradle.kts line 20, BUILD FAILED. Nothing was re-run or changed.
 
 ## 4. APK status
 
