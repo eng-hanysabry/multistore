@@ -18,6 +18,9 @@ Status: implemented on the M4 branch; Draft PR, not merged. CI evidence is in th
 - Defects fixed: a multipart request was not retried after a 401 refresh (FormData is single-use; the interceptor now clones it); a missing product (404) could reload in a loop.
 - Error mapper: 413, 415 and 500 with code STORAGE_FAILURE become API errors; other 5xx stay unexpected.
 
+## Gradle change (technical evidence)
+First CI run on the M4 branch (run 46905687307, JDK 17) passed analyze, tests and coverage, then failed in `:image_picker_android:lintVitalAnalyzeRelease`: Android lint crashed with a NoSuchMethodError while parsing a Javadoc comment in the plugin's `ExifDataCopier.java` (identical file in 0.8.13+17, so pinning an older plugin does not help). `app/android/build.gradle.kts` now skips only that plugin's `lintVital` tasks. The app module's lint, workflows and Kotlin are unchanged.
+
 ## Not done
 - No device test; the Android build is verified by the CI release build only.
 - Camera capture is not offered (gallery only).
