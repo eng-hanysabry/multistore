@@ -153,7 +153,7 @@ void main() {
   });
 
   group('store routes', () {
-    testWidgets('listed store shows name and code, six disabled tiles', (
+    testWidgets('listed store shows name and code, routed tiles enabled', (
       t,
     ) async {
       final a = MerchantApp();
@@ -170,8 +170,13 @@ void main() {
         'logo',
       ]) {
         final tile = t.widget<ListTile>(find.byKey(Key('merchantTile_$id')));
-        // IP-7 M2 opens the categories tile; the others stay placeholders.
-        expect(tile.enabled, id == 'categories', reason: id);
+        // IP-7 M2 opened categories and M3 opens products; the others stay
+        // placeholders.
+        expect(
+          tile.enabled,
+          id == 'categories' || id == 'products',
+          reason: id,
+        );
       }
     });
     testWidgets('unlisted store is generic: no name, no code echoed', (

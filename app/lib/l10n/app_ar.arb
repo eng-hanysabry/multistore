@@ -189,5 +189,127 @@
   "merchantCategoryErrorRateLimited": "طلبات كثيرة جدًا. انتظر قليلًا ثم حاول مرة أخرى.",
   "merchantCategoryErrorUnauthorized": "تعذر التحقق من جلستك. سجّل الدخول مرة أخرى.",
   "merchantCategoryErrorInvalid": "أرسل الخادم استجابة لم نتمكن من قراءتها. حدّث القائمة قبل المحاولة مرة أخرى.",
-  "merchantCategoryErrorUnexpected": "حدث خطأ ما. حاول مرة أخرى."
+  "merchantCategoryErrorUnexpected": "حدث خطأ ما. حاول مرة أخرى.",
+  "merchantProductsTitle": "المنتجات",
+  "merchantProductsLoading": "جارٍ تحميل المنتجات",
+  "merchantProductsEmptyTitle": "لا توجد منتجات بعد",
+  "merchantProductsEmptyMessage": "أنشئ أول منتج لك. يبدأ كمسودة.",
+  "merchantProductsNoMatches": "لا توجد منتجات تطابق البحث أو التصفية.",
+  "merchantProductsSearchHint": "ابحث في المنتجات",
+  "merchantProductsFilterAll": "الكل",
+  "merchantProductsFilterDraft": "المسودات",
+  "merchantProductsFilterPublished": "المنشورة",
+  "merchantProductStatusDraft": "مسودة",
+  "merchantProductStatusPublished": "منشور",
+  "merchantProductCreate": "منتج جديد",
+  "merchantProductCreateTitle": "منتج جديد",
+  "merchantProductEditTitle": "تعديل المنتج",
+  "merchantProductDetailsTitle": "المنتج",
+  "merchantProductDetailsLoading": "جارٍ تحميل المنتج",
+  "merchantProductCreateSubmit": "إنشاء",
+  "merchantProductSaveSubmit": "حفظ",
+  "merchantProductEdit": "تعديل",
+  "merchantProductDelete": "حذف",
+  "merchantProductPublish": "نشر",
+  "merchantProductUnpublish": "إلغاء النشر",
+  "merchantProductCancel": "إلغاء",
+  "merchantProductNameLabel": "اسم المنتج",
+  "merchantProductDescriptionLabel": "الوصف (اختياري)",
+  "merchantProductCategoryLabel": "التصنيف (اختياري)",
+  "merchantProductCategoryNone": "بدون تصنيف",
+  "merchantProductCategoryDraftOption": "{name} (مسودة)",
+  "merchantProductCategoriesUnavailable": "تعذر تحميل التصنيفات. يبقى التصنيف الحالي كما هو.",
+  "merchantProductPriceLabel": "السعر (اختياري)",
+  "merchantProductCurrencyLabel": "العملة (3 أحرف)",
+  "merchantProductNameEmpty": "أدخل اسم المنتج.",
+  "merchantProductNameTooLong": "يجب ألا يزيد الاسم عن {max} حرفًا.",
+  "merchantProductDescriptionTooLong": "يجب ألا يزيد الوصف عن {max} حرفًا.",
+  "merchantProductCategoryInvalid": "اختر تصنيفًا من القائمة.",
+  "merchantProductPriceInvalid": "أدخل السعر كرقم، مثل 10 أو 10.50.",
+  "merchantProductPriceNegative": "لا يمكن أن يكون السعر سالبًا.",
+  "merchantProductPriceTooManyDecimals": "يمكن أن يحتوي السعر على 3 خانات عشرية كحد أقصى.",
+  "merchantProductPriceTooLarge": "السعر كبير جدًا.",
+  "merchantProductPriceNeedsCurrency": "أدخل عملة لهذا السعر.",
+  "merchantProductCurrencyNeedsPrice": "أدخل سعرًا لهذه العملة، أو امسح العملة.",
+  "merchantProductCurrencyInvalid": "استخدم 3 أحرف بالضبط، مثل EGP. يتم التحقق من شكل الرمز فقط وليس من قائمة ISO 4217.",
+  "merchantProductCannotClear": "مسح هذا الحقل غير متاح حاليًا. أدخل قيمة جديدة أو أبقِ القيمة الحالية.",
+  "merchantProductNoChanges": "لم يتم تغيير أي شيء.",
+  "merchantProductDetailsDescription": "الوصف",
+  "merchantProductDetailsCategory": "التصنيف",
+  "merchantProductDetailsPrice": "السعر",
+  "merchantProductDetailsStatus": "الحالة",
+  "merchantProductDetailsCreated": "تاريخ الإنشاء",
+  "merchantProductDetailsUpdated": "آخر تحديث",
+  "merchantProductDetailsPublished": "تاريخ النشر",
+  "merchantProductNoDescription": "بدون وصف",
+  "merchantProductNoPrice": "بدون سعر",
+  "merchantProductNoCategory": "بدون تصنيف",
+  "merchantProductCategoryUnknown": "تصنيف (الاسم غير متاح)",
+  "merchantProductPriceValue": "{amount} {currency}",
+  "merchantProductDeleteConfirmTitle": "حذف المنتج؟",
+  "merchantProductDeleteConfirmMessage": "سيتم حذف \"{name}\" نهائيًا. لا يمكن التراجع عن ذلك.",
+  "merchantProductUnpublishConfirmTitle": "إلغاء نشر المنتج؟",
+  "merchantProductUnpublishConfirmMessage": "لن يكون \"{name}\" ظاهرًا للعملاء بعد الآن.",
+  "merchantProductCreated": "تم إنشاء المنتج كمسودة.",
+  "merchantProductUpdated": "تم تحديث المنتج.",
+  "merchantProductDeleted": "تم حذف المنتج.",
+  "merchantProductPublished": "تم نشر المنتج.",
+  "merchantProductUnpublished": "تم إلغاء نشر المنتج.",
+  "merchantProductErrorValidation": "رفض الخادم بيانات المنتج. راجعها وحاول مرة أخرى.",
+  "merchantProductErrorInvalidState": "المنتج ليس في حالة تسمح بهذا الإجراء. تم تحديثه.",
+  "merchantProductErrorNotFound": "هذا المنتج أو التصنيف المختار لم يعد موجودًا.",
+  "merchantProductErrorCategoryNotPublished": "تصنيف المنتج غير منشور. انشر التصنيف أولًا ثم انشر المنتج.",
+  "merchantProductErrorImageRequired": "أضف صورة واحدة نشطة على الأقل للمنتج قبل النشر. إضافة الصور ستتوفر في تحديث لاحق.",
+  "merchantProductErrorHasMedia": "لدى هذا المنتج وسائط ولا يمكن حذفه.",
+  "merchantProductErrorIdempotencyConflict": "يتعارض هذا الطلب مع طلب سابق. حاول مرة أخرى.",
+  "merchantProductErrorNetwork": "لا يوجد اتصال. تعذر تأكيد التغيير، لذا تحقق من المنتج قبل المحاولة مرة أخرى.",
+  "merchantProductErrorRateLimited": "طلبات كثيرة جدًا. انتظر قليلًا ثم حاول مرة أخرى.",
+  "merchantProductErrorUnauthorized": "تعذر التحقق من جلستك. سجّل الدخول مرة أخرى.",
+  "merchantProductErrorInvalid": "أرسل الخادم ردًا لم نتمكن من قراءته. حدّث قبل المحاولة مرة أخرى.",
+  "merchantProductErrorUnexpected": "حدث خطأ ما. حاول مرة أخرى.",
+  "@merchantProductCategoryDraftOption": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@merchantProductNameTooLong": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "@merchantProductDescriptionTooLong": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "@merchantProductPriceValue": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
+  "@merchantProductDeleteConfirmMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@merchantProductUnpublishConfirmMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

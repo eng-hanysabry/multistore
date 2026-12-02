@@ -520,4 +520,269 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get merchantCategoryErrorUnexpected =>
       'Something went wrong. Try again.';
+
+  @override
+  String get merchantProductsTitle => 'Products';
+
+  @override
+  String get merchantProductsLoading => 'Loading products';
+
+  @override
+  String get merchantProductsEmptyTitle => 'No products yet';
+
+  @override
+  String get merchantProductsEmptyMessage =>
+      'Create your first product. It starts as a draft.';
+
+  @override
+  String get merchantProductsNoMatches =>
+      'No products match your search or filter.';
+
+  @override
+  String get merchantProductsSearchHint => 'Search products';
+
+  @override
+  String get merchantProductsFilterAll => 'All';
+
+  @override
+  String get merchantProductsFilterDraft => 'Drafts';
+
+  @override
+  String get merchantProductsFilterPublished => 'Published';
+
+  @override
+  String get merchantProductStatusDraft => 'Draft';
+
+  @override
+  String get merchantProductStatusPublished => 'Published';
+
+  @override
+  String get merchantProductCreate => 'New product';
+
+  @override
+  String get merchantProductCreateTitle => 'New product';
+
+  @override
+  String get merchantProductEditTitle => 'Edit product';
+
+  @override
+  String get merchantProductDetailsTitle => 'Product';
+
+  @override
+  String get merchantProductDetailsLoading => 'Loading product';
+
+  @override
+  String get merchantProductCreateSubmit => 'Create';
+
+  @override
+  String get merchantProductSaveSubmit => 'Save';
+
+  @override
+  String get merchantProductEdit => 'Edit';
+
+  @override
+  String get merchantProductDelete => 'Delete';
+
+  @override
+  String get merchantProductPublish => 'Publish';
+
+  @override
+  String get merchantProductUnpublish => 'Unpublish';
+
+  @override
+  String get merchantProductCancel => 'Cancel';
+
+  @override
+  String get merchantProductNameLabel => 'Product name';
+
+  @override
+  String get merchantProductDescriptionLabel => 'Description (optional)';
+
+  @override
+  String get merchantProductCategoryLabel => 'Category (optional)';
+
+  @override
+  String get merchantProductCategoryNone => 'No category';
+
+  @override
+  String merchantProductCategoryDraftOption(String name) {
+    return '$name (draft)';
+  }
+
+  @override
+  String get merchantProductCategoriesUnavailable =>
+      'Categories could not be loaded. The current category stays as it is.';
+
+  @override
+  String get merchantProductPriceLabel => 'Price (optional)';
+
+  @override
+  String get merchantProductCurrencyLabel => 'Currency (3 letters)';
+
+  @override
+  String get merchantProductNameEmpty => 'Enter a product name.';
+
+  @override
+  String merchantProductNameTooLong(int max) {
+    return 'The name can be at most $max characters.';
+  }
+
+  @override
+  String merchantProductDescriptionTooLong(int max) {
+    return 'The description can be at most $max characters.';
+  }
+
+  @override
+  String get merchantProductCategoryInvalid =>
+      'Choose a category from the list.';
+
+  @override
+  String get merchantProductPriceInvalid =>
+      'Enter the price as a number, for example 10 or 10.50.';
+
+  @override
+  String get merchantProductPriceNegative => 'The price cannot be negative.';
+
+  @override
+  String get merchantProductPriceTooManyDecimals =>
+      'The price can have at most 3 decimal places.';
+
+  @override
+  String get merchantProductPriceTooLarge => 'The price is too large.';
+
+  @override
+  String get merchantProductPriceNeedsCurrency =>
+      'Enter a currency for this price.';
+
+  @override
+  String get merchantProductCurrencyNeedsPrice =>
+      'Enter a price for this currency, or clear the currency.';
+
+  @override
+  String get merchantProductCurrencyInvalid =>
+      'Use exactly 3 letters, for example EGP. The code is checked for its shape only, not against the ISO 4217 list.';
+
+  @override
+  String get merchantProductCannotClear =>
+      'Clearing this field is not available yet. Enter a new value or keep the current one.';
+
+  @override
+  String get merchantProductNoChanges => 'Nothing was changed.';
+
+  @override
+  String get merchantProductDetailsDescription => 'Description';
+
+  @override
+  String get merchantProductDetailsCategory => 'Category';
+
+  @override
+  String get merchantProductDetailsPrice => 'Price';
+
+  @override
+  String get merchantProductDetailsStatus => 'Status';
+
+  @override
+  String get merchantProductDetailsCreated => 'Created';
+
+  @override
+  String get merchantProductDetailsUpdated => 'Last updated';
+
+  @override
+  String get merchantProductDetailsPublished => 'Published on';
+
+  @override
+  String get merchantProductNoDescription => 'No description';
+
+  @override
+  String get merchantProductNoPrice => 'No price';
+
+  @override
+  String get merchantProductNoCategory => 'No category';
+
+  @override
+  String get merchantProductCategoryUnknown => 'Category (name unavailable)';
+
+  @override
+  String merchantProductPriceValue(String amount, String currency) {
+    return '$amount $currency';
+  }
+
+  @override
+  String get merchantProductDeleteConfirmTitle => 'Delete product?';
+
+  @override
+  String merchantProductDeleteConfirmMessage(String name) {
+    return '\"$name\" will be deleted permanently. This cannot be undone.';
+  }
+
+  @override
+  String get merchantProductUnpublishConfirmTitle => 'Unpublish product?';
+
+  @override
+  String merchantProductUnpublishConfirmMessage(String name) {
+    return '\"$name\" will no longer be visible to customers.';
+  }
+
+  @override
+  String get merchantProductCreated => 'Product created as a draft.';
+
+  @override
+  String get merchantProductUpdated => 'Product updated.';
+
+  @override
+  String get merchantProductDeleted => 'Product deleted.';
+
+  @override
+  String get merchantProductPublished => 'Product published.';
+
+  @override
+  String get merchantProductUnpublished => 'Product unpublished.';
+
+  @override
+  String get merchantProductErrorValidation =>
+      'The server rejected the product details. Check them and try again.';
+
+  @override
+  String get merchantProductErrorInvalidState =>
+      'This product is not in a state that allows that action. It was refreshed.';
+
+  @override
+  String get merchantProductErrorNotFound =>
+      'This product or the chosen category no longer exists.';
+
+  @override
+  String get merchantProductErrorCategoryNotPublished =>
+      'The product\'s category is not published. Publish the category first, then publish the product.';
+
+  @override
+  String get merchantProductErrorImageRequired =>
+      'Add at least one active image to this product before publishing. Image upload will be available in a future update.';
+
+  @override
+  String get merchantProductErrorHasMedia =>
+      'This product has media and cannot be deleted.';
+
+  @override
+  String get merchantProductErrorIdempotencyConflict =>
+      'That request conflicts with an earlier one. Try again.';
+
+  @override
+  String get merchantProductErrorNetwork =>
+      'No connection. We could not confirm the change, so check the product before trying again.';
+
+  @override
+  String get merchantProductErrorRateLimited =>
+      'Too many requests. Wait a moment and try again.';
+
+  @override
+  String get merchantProductErrorUnauthorized =>
+      'Your session could not be verified. Sign in again.';
+
+  @override
+  String get merchantProductErrorInvalid =>
+      'The server sent a response we could not read. Refresh before trying again.';
+
+  @override
+  String get merchantProductErrorUnexpected =>
+      'Something went wrong. Try again.';
 }
