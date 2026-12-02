@@ -872,6 +872,17 @@ class AppLocalizationsEn extends AppLocalizations {
       'The photo picker could not be opened.';
 
   @override
+  String get merchantMediaRecoveredNotice =>
+      'The app restarted while you were choosing an image. The image was recovered. Open the product to upload it.';
+
+  @override
+  String get merchantMediaRecoveredOpen => 'Open product';
+
+  @override
+  String get merchantMediaRecoveryFailed =>
+      'The app restarted while you were choosing an image and the image could not be recovered. Choose it again.';
+
+  @override
   String get merchantMediaErrorValidation =>
       'The image request was not valid. Choose the image again.';
 

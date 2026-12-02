@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
+import 'package:multistore_app/core/storage/record_storage.dart';
 import 'package:multistore_app/features/merchant_media/merchant_media.dart';
 
 import 'fake_http_adapter.dart';
@@ -210,9 +211,58 @@ class FakeImageSource implements ProductImageSource {
   final List<PickOutcome> queue = [];
   int calls = 0;
 
+  /// Lost-data recovery (Android): what the next recovery returns.
+  bool supportsRecovery = false;
+  final List<PickOutcome> recoveryQueue = [];
+  int recoveryCalls = 0;
+  Object? recoveryThrows;
+
+  /// Runs while the gallery is "open" (before the pick answers).
+  Future<void> Function()? onPick;
+
+  @override
+  bool get supportsLostDataRecovery => supportsRecovery;
+
+  @override
+  Future<PickOutcome> recoverLostPick() async {
+    recoveryCalls++;
+    if (recoveryThrows != null) throw recoveryThrows!;
+    return recoveryQueue.isEmpty
+        ? const PickOutcome.cancelled()
+        : recoveryQueue.removeAt(0);
+  }
+
   @override
   Future<PickOutcome> pickFromGallery() async {
     calls++;
+    await onPick?.call();
     return queue.isEmpty ? const PickOutcome.cancelled() : queue.removeAt(0);
+  }
+}
+
+/// In-memory [RecordStorage]; share one instance between two containers to
+/// simulate a process restart.
+class FakeRecordStorage implements RecordStorage {
+  final Map<String, String> values = {};
+  bool failReads = false;
+  bool failWrites = false;
+  bool failDeletes = false;
+
+  @override
+  Future<String?> read(String key) async {
+    if (failReads) throw StateError('read');
+    return values[key];
+  }
+
+  @override
+  Future<void> write(String key, String value) async {
+    if (failWrites) throw StateError('write');
+    values[key] = value;
+  }
+
+  @override
+  Future<void> delete(String key) async {
+    if (failDeletes) throw StateError('delete');
+    values.remove(key);
   }
 }

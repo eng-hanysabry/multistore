@@ -1646,6 +1646,24 @@ abstract class AppLocalizations {
   /// **'The photo picker could not be opened.'**
   String get merchantMediaPickerUnavailable;
 
+  /// No description provided for @merchantMediaRecoveredNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'The app restarted while you were choosing an image. The image was recovered. Open the product to upload it.'**
+  String get merchantMediaRecoveredNotice;
+
+  /// No description provided for @merchantMediaRecoveredOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open product'**
+  String get merchantMediaRecoveredOpen;
+
+  /// No description provided for @merchantMediaRecoveryFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The app restarted while you were choosing an image and the image could not be recovered. Choose it again.'**
+  String get merchantMediaRecoveryFailed;
+
   /// No description provided for @merchantMediaErrorValidation.
   ///
   /// In en, this message translates to:

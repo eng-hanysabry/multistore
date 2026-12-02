@@ -858,6 +858,17 @@ class AppLocalizationsAr extends AppLocalizations {
   String get merchantMediaPickerUnavailable => 'تعذّر فتح منتقي الصور.';
 
   @override
+  String get merchantMediaRecoveredNotice =>
+      'أُعيد تشغيل التطبيق أثناء اختيارك للصورة، وتمت استعادتها. افتح المنتج لرفعها.';
+
+  @override
+  String get merchantMediaRecoveredOpen => 'فتح المنتج';
+
+  @override
+  String get merchantMediaRecoveryFailed =>
+      'أُعيد تشغيل التطبيق أثناء اختيارك للصورة وتعذّرت استعادتها. اخترها مرة أخرى.';
+
+  @override
   String get merchantMediaErrorValidation =>
       'طلب الصورة غير صالح. اختر الصورة مرة أخرى.';
 

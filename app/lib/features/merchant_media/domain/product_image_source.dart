@@ -20,4 +20,15 @@ class PickOutcome {
 /// check the size BEFORE reading a file into memory.
 abstract class ProductImageSource {
   Future<PickOutcome> pickFromGallery();
+
+  /// True only where the platform can lose a pick: Android may destroy the
+  /// activity while the gallery is open, and the answer of the original
+  /// request never arrives (IP-7 M4).
+  bool get supportsLostDataRecovery;
+
+  /// One-time recovery of a pick lost to an activity restart. [PickOutcome.picked]
+  /// carries the recovered bytes; [PickOutcome.cancelled] means nothing was
+  /// lost; [PickOutcome.tooLarge] and [PickOutcome.unavailable] are refusals.
+  /// Calling it again returns "nothing lost". Never throws.
+  Future<PickOutcome> recoverLostPick();
 }

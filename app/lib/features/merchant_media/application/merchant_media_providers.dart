@@ -7,7 +7,8 @@ import 'package:multistore_app/core/network/providers.dart';
 import 'package:multistore_app/features/merchant_access/merchant_access.dart';
 import 'package:multistore_app/features/merchant_categories/merchant_categories.dart'
     show newIdempotencyKey;
-import 'package:multistore_app/features/merchant_media/data/gallery_image_source.dart';
+import 'package:multistore_app/features/merchant_media/application/lost_pick_recovery.dart';
+import 'package:multistore_app/features/merchant_media/application/image_source_provider.dart';
 import 'package:multistore_app/features/merchant_media/data/merchant_media_api.dart';
 import 'package:multistore_app/features/merchant_media/data/merchant_media_repository_impl.dart';
 import 'package:multistore_app/features/merchant_media/domain/image_validation.dart';
@@ -16,6 +17,7 @@ import 'package:multistore_app/features/merchant_media/domain/merchant_media.dar
 import 'package:multistore_app/features/merchant_media/domain/merchant_media_repository.dart';
 import 'package:multistore_app/features/merchant_media/domain/operation_cancel.dart';
 import 'package:multistore_app/features/merchant_media/domain/pending_image.dart';
+import 'package:multistore_app/features/merchant_media/domain/pick_context.dart';
 import 'package:multistore_app/features/merchant_media/domain/product_image_source.dart';
 
 /// Image operations over the SHARED ApiClient and session (IP-7 M4): no
@@ -24,11 +26,6 @@ final merchantMediaRepositoryProvider = Provider<MerchantMediaRepository>(
   (ref) => MerchantMediaRepositoryImpl(
     MerchantMediaApi(ref.watch(apiClientProvider)),
   ),
-);
-
-/// The device gallery. Tests override it.
-final productImageSourceProvider = Provider<ProductImageSource>(
-  (ref) => GalleryImageSource(),
 );
 
 /// Identifies the images of one product of one store: the provider key.
@@ -237,6 +234,9 @@ class MerchantMediaNotifier extends Notifier<MerchantMediaState> {
     final storeStatus = ref.watch(
       merchantStoreProvider(tenantCode).select((s) => s.status),
     );
+    // A recovered image arrives after startup recovery finished; take it over
+    // as soon as this product is loaded and confirmed.
+    ref.listen(lostPickRecoveryProvider, (_, _) => _adoptRecovered());
     if (_revoked) {
       return const MerchantMediaState(
         status: MerchantMediaStatus.accessRevoked,
@@ -380,6 +380,47 @@ class MerchantMediaNotifier extends Notifier<MerchantMediaState> {
       pending: pending,
     );
     unawaited(_loadThumbnails());
+    _adoptRecovered();
+  }
+
+  /// Takes over the image recovered after an Android restart, but only for
+  /// THIS store and product, only while the store is confirmed (this notifier
+  /// is ready), only if it is not expired and, for a replace, only if the image
+  /// to replace still exists. It becomes the pending image: the user still
+  /// presses Upload.
+  void _adoptRecovered() {
+    if (!_live ||
+        state.status != MerchantMediaStatus.ready ||
+        state.busy ||
+        state.pending != null) {
+      return;
+    }
+    final recovery = ref.read(lostPickRecoveryProvider.notifier);
+    final pick = ref.read(lostPickRecoveryProvider).pick;
+    if (pick == null || !pick.matches(tenantCode, productId)) return;
+    final replaceId = pick.context.replaceMediaId;
+    if (replaceId != null && !state.items.any((m) => m.id == replaceId)) {
+      recovery.consume(problem: LostPickProblem.contextInvalid);
+      return;
+    }
+    if (pick.context.isExpired(ref.read(mediaClockProvider)())) {
+      recovery.consume(problem: LostPickProblem.noContext);
+      return;
+    }
+    if (validateImage(pick.bytes.length, pick.bytes) != null) {
+      recovery.consume(problem: LostPickProblem.unusableFile);
+      return;
+    }
+    state = state.copyWith(
+      pending: PendingImage(
+        id: ++_selection,
+        bytes: pick.bytes,
+        kind: sniffImageKind(pick.bytes)!,
+        replaceMediaId: replaceId,
+      ),
+      actionFailure: null,
+    );
+    recovery.consume();
   }
 
   Future<void> _loadThumbnails() async {
@@ -430,9 +471,21 @@ class MerchantMediaNotifier extends Notifier<MerchantMediaState> {
     if (state.status != MerchantMediaStatus.ready || state.busy) {
       return const MediaActionResult.ignored();
     }
+    final recovery = ref.read(lostPickRecoveryProvider.notifier);
+    // Android may kill the app while the gallery is open: keep the context
+    // (not the file) so a restart can still place the image.
+    await recovery.remember(
+      PickContext(
+        tenantCode: tenantCode,
+        productId: productId,
+        replaceMediaId: replaceMediaId,
+        startedAt: ref.read(mediaClockProvider)(),
+      ),
+    );
     final outcome = await ref
         .read(productImageSourceProvider)
         .pickFromGallery();
+    await recovery.forget();
     if (!_live) return const MediaActionResult.ignored();
     switch (outcome.status) {
       case PickStatus.cancelled:

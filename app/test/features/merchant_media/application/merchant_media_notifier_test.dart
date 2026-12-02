@@ -521,6 +521,80 @@ void main() {
     });
   });
 
+  group('retry semantics per operation (idempotency audit)', () {
+    test('upload: a retry after a lost answer reuses the SAME key', () async {
+      await r.open();
+      r.n.select(tinyPng);
+      r.media.failNext((m, p) => m == 'POST', const FakeResponse.offline());
+      final first = await r.n.submit();
+      expect(first.failure!.kind, MediaFailureKind.network);
+      await r.n.submit();
+      final keys = r.media.seen
+          .where((x) => x.method == 'POST')
+          .map((x) => x.key)
+          .toList();
+      expect(keys, hasLength(2));
+      expect(keys.first, isNotNull);
+      expect(keys.first, keys.last);
+      expect(r.media.rows[r.pid], hasLength(1));
+    });
+
+    test('upload: a NEW selection gets a NEW key', () async {
+      await r.open();
+      r.n.select(tinyPng);
+      await r.n.submit();
+      r.n.select(fakeJpeg());
+      await r.n.submit();
+      final keys = r.media.seen
+          .where((x) => x.method == 'POST')
+          .map((x) => x.key)
+          .toSet();
+      expect(keys, hasLength(2));
+    });
+
+    test(
+      'replace: no Idempotency-Key is sent; a retry converges on one row',
+      () async {
+        final m = r.media.add(r.pid);
+        await r.open();
+        r.n.select(fakeJpeg(), replaceMediaId: m['id']! as String);
+        r.media.failNext((mm, p) => mm == 'POST', const FakeResponse.offline());
+        await r.n.submit();
+        await r.n.submit();
+        final posts = r.media.seen.where((x) => x.method == 'POST').toList();
+        expect(posts, hasLength(2));
+        expect(
+          posts.every((x) => x.key == null),
+          isTrue,
+          reason: 'the backend replace takes no key (documented debt)',
+        );
+        expect(posts.every((x) => x.path.endsWith('/replace')), isTrue);
+        expect(r.media.rows[r.pid], hasLength(1));
+      },
+    );
+
+    test(
+      'delete: the retry sends the same key, then a new action a new one',
+      () async {
+        final a = r.media.add(r.pid);
+        final b = r.media.add(r.pid);
+        await r.open();
+        r.media.failNext((m, p) => m == 'DELETE', const FakeResponse.offline());
+        await r.n.delete(a['id']! as String);
+        await r.n.delete(a['id']! as String);
+        await r.n.delete(b['id']! as String);
+        final keys = r.media.seen
+            .where((x) => x.method == 'DELETE')
+            .map((x) => x.key)
+            .toList();
+        expect(keys, hasLength(3));
+        expect(keys[0], isNotNull);
+        expect(keys[0], keys[1]);
+        expect(keys[2], isNot(keys[0]));
+      },
+    );
+  });
+
   group('tenant isolation', () {
     test('providers are keyed by tenant and product', () async {
       final m = r.media.add(r.pid);

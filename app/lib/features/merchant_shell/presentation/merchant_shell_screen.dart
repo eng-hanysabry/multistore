@@ -7,6 +7,8 @@ import 'package:multistore_app/design_system/components/state_views.dart';
 import 'package:multistore_app/design_system/layout/directional.dart';
 import 'package:multistore_app/core/network/providers.dart';
 import 'package:multistore_app/features/merchant_access/merchant_access.dart';
+import 'package:multistore_app/features/merchant_media/merchant_media.dart'
+    show LostPickState, lostPickRecoveryProvider;
 import 'package:multistore_app/l10n/generated/app_localizations.dart';
 
 /// `/m/:tenantCode` (IP-7 M1 §10): the initial Merchant shell. It shows the
@@ -22,9 +24,60 @@ class MerchantShellScreen extends ConsumerWidget {
 
   final String tenantCode;
 
+  /// IP-7 M4: tells the user once about an image recovered after Android
+  /// restarted the app (or that it could not be recovered). Only for the store
+  /// the pick belongs to; the image itself waits on its product.
+  void _maybeNotifyRecovery(
+    BuildContext context,
+    WidgetRef ref,
+    LostPickState recovery,
+  ) {
+    if (!recovery.noticePending) return;
+    final pick = recovery.pick;
+    if (pick != null && pick.context.tenantCode != tenantCode) return;
+    final l10n = AppLocalizations.of(context);
+    final recovered = ref.read(lostPickRecoveryProvider.notifier)
+      ..noticeShown();
+    if (pick == null) {
+      recovered.consume();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            l10n.merchantMediaRecoveryFailed,
+            key: const Key('mediaRecoveryFailedSnack'),
+          ),
+        ),
+      );
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          l10n.merchantMediaRecoveredNotice,
+          key: const Key('mediaRecoveredSnack'),
+        ),
+        duration: const Duration(seconds: 10),
+        action: SnackBarAction(
+          label: l10n.merchantMediaRecoveredOpen,
+          onPressed: () => context.go(
+            AppRoutes.merchantProductPath(
+              pick.context.tenantCode,
+              pick.context.productId,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    ref.listen(lostPickRecoveryProvider, (_, next) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (context.mounted) _maybeNotifyRecovery(context, ref, next);
+      });
+    });
     final store = ref.watch(merchantStoreProvider(tenantCode));
     switch (store.status) {
       case MerchantStoreStatus.denied:
