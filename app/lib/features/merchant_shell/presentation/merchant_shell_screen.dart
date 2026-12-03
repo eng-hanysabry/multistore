@@ -8,7 +8,7 @@ import 'package:multistore_app/design_system/layout/directional.dart';
 import 'package:multistore_app/core/network/providers.dart';
 import 'package:multistore_app/features/merchant_access/merchant_access.dart';
 import 'package:multistore_app/features/merchant_media/merchant_media.dart'
-    show LostPickState, lostPickRecoveryProvider;
+    show lostPickRecoveryProvider;
 import 'package:multistore_app/l10n/generated/app_localizations.dart';
 
 /// `/m/:tenantCode` (IP-7 M1 §10): the initial Merchant shell. It shows the
@@ -27,11 +27,10 @@ class MerchantShellScreen extends ConsumerWidget {
   /// IP-7 M4: tells the user once about an image recovered after Android
   /// restarted the app (or that it could not be recovered). Only for the store
   /// the pick belongs to; the image itself waits on its product.
-  void _maybeNotifyRecovery(
-    BuildContext context,
-    WidgetRef ref,
-    LostPickState recovery,
-  ) {
+  void _maybeNotifyRecovery(BuildContext context, WidgetRef ref) {
+    // Always the CURRENT state: the listener and the first build can both
+    // schedule this, and only the first one finds the notice pending.
+    final recovery = ref.read(lostPickRecoveryProvider);
     if (!recovery.noticePending) return;
     final pick = recovery.pick;
     if (pick != null && pick.context.tenantCode != tenantCode) return;
@@ -73,11 +72,14 @@ class MerchantShellScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    ref.listen(lostPickRecoveryProvider, (_, next) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (context.mounted) _maybeNotifyRecovery(context, ref, next);
-      });
-    });
+    void notifyAfterFrame() =>
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (context.mounted) _maybeNotifyRecovery(context, ref);
+        });
+    ref.listen(lostPickRecoveryProvider, (_, next) => notifyAfterFrame());
+    // Recovery can finish before this shell exists (the app starts at `/`):
+    // a notice that is already pending is handled on the first build too.
+    if (ref.read(lostPickRecoveryProvider).noticePending) notifyAfterFrame();
     final store = ref.watch(merchantStoreProvider(tenantCode));
     switch (store.status) {
       case MerchantStoreStatus.denied:

@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:multistore_app/core/network/providers.dart';
+import 'package:multistore_app/features/auth/auth.dart';
 import 'package:multistore_app/features/merchant_access/merchant_access.dart';
 import 'package:multistore_app/features/merchant_media/application/image_source_provider.dart';
 import 'package:multistore_app/features/merchant_media/domain/image_validation.dart';
@@ -67,9 +68,7 @@ class LostPickRecovery extends Notifier<LostPickState> {
   @override
   LostPickState build() {
     // The session is the owner of the pick: a sign-out drops it.
-    ref.listen(sessionControllerProvider, (_, next) {
-      if (next.session == null && state.pick != null) discard();
-    });
+    ref.listen(sessionControllerProvider, (_, next) => _enforceSession(next));
     // The store must still be listed for this user.
     ref.listen(merchantTenantsProvider, (_, next) {
       final pick = state.pick;
@@ -89,6 +88,24 @@ class LostPickRecovery extends Notifier<LostPickState> {
   Future<void> recoverOnce() async {
     if (_started) return;
     _started = true;
+    await _recover();
+    // The session may have settled while the plugin and storage were read:
+    // check the state as it is NOW, not only on later changes.
+    _enforceSession(ref.read(sessionControllerProvider));
+  }
+
+  /// Only a Merchant session may hold a recovered pick (or its notice). While
+  /// startup restoration is still running the pick is kept, because the
+  /// result may be a Merchant; the final Guest or Customer state drops it.
+  void _enforceSession(SessionState session) {
+    if (session.status == SessionStatus.restoring) return;
+    if (session.isMerchant) return;
+    if (state.pick != null || state.problem != null || state.noticePending) {
+      state = LostPickState.none;
+    }
+  }
+
+  Future<void> _recover() async {
     final source = ref.read(productImageSourceProvider);
     if (!source.supportsLostDataRecovery) return;
     final storage = ref.read(recordStorageProvider);

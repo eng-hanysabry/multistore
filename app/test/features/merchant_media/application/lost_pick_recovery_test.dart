@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:multistore_app/core/network/providers.dart';
+import 'package:multistore_app/features/auth/auth.dart';
 import 'package:multistore_app/features/merchant_access/merchant_access.dart';
 import 'package:multistore_app/features/merchant_media/merchant_media.dart';
 
@@ -16,10 +18,17 @@ final _t0 = DateTime.utc(2026, 12, 2, 12);
 /// One "process": a container over fakes. Two rigs sharing one
 /// [FakeRecordStorage] simulate an Android restart.
 class _Proc {
-  _Proc({FakeRecordStorage? storage, bool android = true}) {
+  _Proc({
+    FakeRecordStorage? storage,
+    bool android = true,
+    String? role = 'MERCHANT',
+    bool seed = true,
+  }) {
     this.storage = storage ?? FakeRecordStorage();
     source.supportsRecovery = android;
     h = MerchantHarness(
+      role: role,
+      seed: seed,
       overrides: [
         productImageSourceProvider.overrideWithValue(source),
         recordStorageProvider.overrideWithValue(this.storage),
@@ -56,6 +65,14 @@ class _Proc {
 
   MediaRef get key => MediaRef('acme', pid);
   MerchantMediaState get media$ => h.container.read(merchantMediaProvider(key));
+
+  /// Holds startup session restoration until [releaseRestore] runs.
+  final Completer<void> _gate = Completer<void>();
+  void holdRestore() => h.storage.readGate = _gate.future;
+  Future<void> releaseRestore() async {
+    _gate.complete();
+    await h.settle();
+  }
 
   Future<void> openMedia() async {
     h.container.listen(merchantMediaProvider(key), (_, _) {});
@@ -383,6 +400,119 @@ void main() {
       p.recoveryN.noticeShown();
       p.recoveryN.discard();
       expect(p.recovery.pick, isNull);
+    });
+  });
+
+  group('session state at the moment recovery finishes', () {
+    Future<void> recoverWith(_Proc q) async {
+      q.saveContext();
+      q.source.recoveryQueue.add(PickOutcome.picked(tinyPng));
+      await q.recoveryN.recoverOnce();
+    }
+
+    void expectNothingHeld(_Proc q) {
+      expect(q.recovery.pick, isNull);
+      expect(q.recovery.problem, isNull);
+      expect(q.recovery.noticePending, isFalse);
+    }
+
+    test(
+      'recovery finishing after restoration already resolved to Guest',
+      () async {
+        p = _Proc(seed: false);
+        p.h.start();
+        await p.h.settle();
+        expect(p.h.session.status, SessionStatus.guest);
+        await recoverWith(p);
+        expectNothingHeld(p);
+        expect(p.storage.values, isEmpty, reason: 'still one time');
+      },
+    );
+
+    test('Guest also drops a failure notice', () async {
+      p = _Proc(seed: false);
+      p.h.start();
+      await p.h.settle();
+      p.saveContext();
+      p.source.recoveryQueue.add(const PickOutcome.tooLarge());
+      await p.recoveryN.recoverOnce();
+      expectNothingHeld(p);
+    });
+
+    test('recovery finishing while restoring, then Guest: dropped', () async {
+      p = _Proc(seed: false);
+      p.holdRestore();
+      p.h.start();
+      await p.h.settle();
+      expect(p.h.session.status, SessionStatus.restoring);
+      await recoverWith(p);
+      expect(p.recovery.pick, isNotNull, reason: 'a Merchant may still come');
+      await p.releaseRestore();
+      expect(p.h.session.status, SessionStatus.guest);
+      expectNothingHeld(p);
+    });
+
+    test('recovery finishing while restoring, then Merchant: kept', () async {
+      p = _Proc();
+      p.holdRestore();
+      p.h.start();
+      await p.h.settle();
+      expect(p.h.session.status, SessionStatus.restoring);
+      await recoverWith(p);
+      expect(p.recovery.pick, isNotNull);
+      await p.releaseRestore();
+      expect(p.h.session.isMerchant, isTrue);
+      expect(p.recovery.pick, isNotNull);
+      expect(p.recovery.pick!.context.tenantCode, 'acme');
+      expect(p.recovery.noticePending, isTrue);
+    });
+
+    test('a Customer session never retains it', () async {
+      p = _Proc(role: 'CUSTOMER');
+      p.h.start();
+      await p.h.settle();
+      expect(p.h.session.isCustomer, isTrue);
+      await recoverWith(p);
+      expectNothingHeld(p);
+    });
+
+    test(
+      'recovery finishing while restoring, then Customer: dropped',
+      () async {
+        p = _Proc(role: 'CUSTOMER');
+        p.holdRestore();
+        p.h.start();
+        await p.h.settle();
+        await recoverWith(p);
+        expect(p.recovery.pick, isNotNull);
+        await p.releaseRestore();
+        expect(p.h.session.isCustomer, isTrue);
+        expectNothingHeld(p);
+      },
+    );
+
+    test(
+      'a Merchant session already restored keeps a valid recovery',
+      () async {
+        p = _Proc();
+        p.h.start();
+        await p.h.settle();
+        expect(p.h.session.isMerchant, isTrue);
+        await recoverWith(p);
+        expect(p.recovery.pick, isNotNull);
+      },
+    );
+
+    test('no image bytes or paths reach persistent storage', () async {
+      p = _Proc(seed: false);
+      p.holdRestore();
+      p.h.start();
+      p.saveContext();
+      p.source.recoveryQueue.add(PickOutcome.picked(tinyPng));
+      await p.recoveryN.recoverOnce();
+      expect(p.storage.values, isEmpty);
+      await p.releaseRestore();
+      expect(p.storage.values, isEmpty);
     });
   });
 
