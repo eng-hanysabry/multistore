@@ -944,4 +944,96 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get merchantProductPublishNeedsImage =>
       'Add at least one image before publishing.';
+
+  @override
+  String get merchantBrandingTitle => 'Store branding';
+
+  @override
+  String get merchantBrandingLoading => 'Loading branding';
+
+  @override
+  String get merchantBrandingNameLabel => 'Store name';
+
+  @override
+  String get merchantBrandingNameEmpty => 'Enter a store name.';
+
+  @override
+  String merchantBrandingNameTooLong(int max) {
+    return 'The store name can have at most $max characters.';
+  }
+
+  @override
+  String get merchantBrandingPrimaryLabel => 'Primary color';
+
+  @override
+  String get merchantBrandingSecondaryLabel => 'Secondary color (optional)';
+
+  @override
+  String get merchantBrandingColorHint => '#RRGGBB';
+
+  @override
+  String get merchantBrandingColorEmpty => 'Enter a color as #RRGGBB.';
+
+  @override
+  String get merchantBrandingColorInvalid =>
+      'Use the format #RRGGBB, for example #1A73E8.';
+
+  @override
+  String merchantBrandingPickColor(String color) {
+    return 'Pick $color';
+  }
+
+  @override
+  String get merchantBrandingClearSecondary => 'No secondary color';
+
+  @override
+  String get merchantBrandingPreview => 'Preview';
+
+  @override
+  String get merchantBrandingContrastGood =>
+      'Text on this color is easy to read.';
+
+  @override
+  String get merchantBrandingContrastLow =>
+      'Text on this color may be hard to read.';
+
+  @override
+  String get merchantBrandingNoRecord =>
+      'This store has no branding yet. Fill in the fields and save.';
+
+  @override
+  String get merchantBrandingSave => 'Save';
+
+  @override
+  String get merchantBrandingSaving => 'Saving';
+
+  @override
+  String get merchantBrandingSaved => 'Branding saved.';
+
+  @override
+  String get merchantBrandingErrorValidation =>
+      'The server rejected these values. Check them and try again.';
+
+  @override
+  String get merchantBrandingErrorNetwork =>
+      'No connection. We could not confirm the save, so reload before trying again. Your input is kept.';
+
+  @override
+  String get merchantBrandingErrorRateLimited =>
+      'Too many requests. Wait a moment and try again. Your input is kept.';
+
+  @override
+  String get merchantBrandingErrorUnauthorized =>
+      'Your session could not be verified. Sign in again.';
+
+  @override
+  String get merchantBrandingErrorInvalid =>
+      'The server sent a response we could not read. Reload to check what was saved.';
+
+  @override
+  String get merchantBrandingErrorUnexpected =>
+      'Something went wrong. Try again. Your input is kept.';
+
+  @override
+  String get merchantBrandingReload => 'Reload';
 }

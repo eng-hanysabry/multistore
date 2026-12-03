@@ -48,6 +48,24 @@ class ApiClient {
     }
   }
 
+  /// GETs [path] for a contract whose "nothing there yet" answer is an empty
+  /// 200 (or JSON `null`): returns null for it, the decoded object otherwise.
+  /// Any other body is [InvalidDataError]. Same error mapping as [getJson].
+  Future<Map<String, dynamic>?> getJsonOrNull(
+    String path, {
+    CancelToken? cancelToken,
+  }) async {
+    try {
+      final response = await _dio.get<Object?>(path, cancelToken: cancelToken);
+      final data = response.data;
+      if (data == null || (data is String && data.isEmpty)) return null;
+      if (data is Map<String, dynamic>) return data;
+      throw const InvalidDataError();
+    } on DioException catch (e) {
+      throw mapDioException(e);
+    }
+  }
+
   /// GETs [path] and returns the decoded JSON array (for endpoints whose
   /// contract is a bare array). Same error mapping as [getJson]; a body that
   /// is not a JSON array is [InvalidDataError].
