@@ -174,7 +174,10 @@ void main() {
         // stay placeholders.
         expect(
           tile.enabled,
-          id == 'categories' || id == 'products' || id == 'branding',
+          id == 'categories' ||
+              id == 'products' ||
+              id == 'branding' ||
+              id == 'contact',
           reason: id,
         );
       }

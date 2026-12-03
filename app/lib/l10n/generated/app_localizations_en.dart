@@ -1036,4 +1036,81 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get merchantBrandingReload => 'Reload';
+
+  @override
+  String get merchantContactTitle => 'Store contact';
+
+  @override
+  String get merchantContactLoading => 'Loading contact details';
+
+  @override
+  String get merchantContactPhoneLabel => 'Phone';
+
+  @override
+  String get merchantContactWhatsappLabel => 'WhatsApp';
+
+  @override
+  String get merchantContactEmailLabel => 'Email';
+
+  @override
+  String get merchantContactPhoneInvalid =>
+      'Use 8 to 15 digits with an optional leading +, no spaces or dashes.';
+
+  @override
+  String get merchantContactEmailInvalid =>
+      'Enter one email address, for example name@example.com.';
+
+  @override
+  String merchantContactEmailTooLong(int max) {
+    return 'The email can have at most $max characters.';
+  }
+
+  @override
+  String get merchantContactClearPhone => 'Remove phone';
+
+  @override
+  String get merchantContactClearWhatsapp => 'Remove WhatsApp';
+
+  @override
+  String get merchantContactClearEmail => 'Remove email';
+
+  @override
+  String get merchantContactNoRecord =>
+      'This store has no contact details yet. Fill in any of the fields and save.';
+
+  @override
+  String get merchantContactSave => 'Save';
+
+  @override
+  String get merchantContactSaving => 'Saving';
+
+  @override
+  String get merchantContactSaved => 'Contact details saved.';
+
+  @override
+  String get merchantContactErrorValidation =>
+      'The server rejected these values. Check them and try again.';
+
+  @override
+  String get merchantContactErrorNetwork =>
+      'No connection. We could not confirm the save, so reload before trying again. Your input is kept.';
+
+  @override
+  String get merchantContactErrorRateLimited =>
+      'Too many requests. Wait a moment and try again. Your input is kept.';
+
+  @override
+  String get merchantContactErrorUnauthorized =>
+      'Your session could not be verified. Sign in again.';
+
+  @override
+  String get merchantContactErrorInvalid =>
+      'The server sent a response we could not read. Reload to check what was saved.';
+
+  @override
+  String get merchantContactErrorUnexpected =>
+      'Something went wrong. Try again. Your input is kept.';
+
+  @override
+  String get merchantContactReload => 'Reload';
 }
