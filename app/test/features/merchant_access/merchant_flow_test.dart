@@ -170,11 +170,11 @@ void main() {
         'logo',
       ]) {
         final tile = t.widget<ListTile>(find.byKey(Key('merchantTile_$id')));
-        // IP-7 M2 opened categories and M3 opens products; the others stay
-        // placeholders.
+        // IP-7 M2 opened categories, M3 products and M5 branding; the others
+        // stay placeholders.
         expect(
           tile.enabled,
-          id == 'categories' || id == 'products',
+          id == 'categories' || id == 'products' || id == 'branding',
           reason: id,
         );
       }
