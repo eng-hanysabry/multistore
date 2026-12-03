@@ -325,6 +325,112 @@ describe('contact details (J7, approved D3)', () => {
   });
 });
 
+describe('merchant contact GET and full replacement (IP-7 M6)', () => {
+  const stored = async () =>
+    (
+      await su(async (c) =>
+        c.query('SELECT contact_details FROM tenants WHERE id = $1', [TENANT_A]),
+      )
+    ).rows[0]['contact_details'] as unknown;
+  const patch = (body: unknown, who = asA()) =>
+    http()
+      .patch('/t/brand-a/merchant/store/contact')
+      .set(who)
+      .send(body as object);
+  const all = { phone: '+201098055971', whatsapp: '201098055971', email: 'store@example.com' };
+
+  it('GET returns {} when nothing is stored, then the stored data', async () => {
+    await su(async (c) =>
+      c.query("UPDATE tenants SET contact_details = '{}'::jsonb WHERE id = $1", [TENANT_A]),
+    );
+    const empty = await http().get('/t/brand-a/merchant/store/contact').set(asA()).expect(200);
+    expect(empty.body).toEqual({});
+    await patch(all).expect(200);
+    const full = await http().get('/t/brand-a/merchant/store/contact').set(asA()).expect(200);
+    expect(full.body).toEqual(all);
+  });
+
+  it('PATCH with three fields saves them all', async () => {
+    const res = await patch(all).expect(200);
+    expect(res.body).toEqual(all);
+    expect(await stored()).toEqual(all);
+  });
+
+  it('PATCH with one field replaces the object and clears the unsent fields', async () => {
+    await patch(all).expect(200);
+    await patch({ phone: '+201000000001' }).expect(200);
+    expect(await stored()).toEqual({ phone: '+201000000001' });
+  });
+
+  it('PATCH with a key omitted deletes that field and keeps the ones that were sent', async () => {
+    await patch(all).expect(200);
+    await patch({ whatsapp: all.whatsapp, email: all.email }).expect(200);
+    expect(await stored()).toEqual({ whatsapp: all.whatsapp, email: all.email });
+  });
+
+  it('PATCH {} clears all', async () => {
+    await patch(all).expect(200);
+    await patch({}).expect(200);
+    expect(await stored()).toEqual({});
+  });
+
+  it('rejects null and empty strings and leaves the stored data unchanged', async () => {
+    await patch(all).expect(200);
+    for (const bad of [
+      { phone: null },
+      { whatsapp: null },
+      { email: null },
+      { phone: '' },
+      { whatsapp: '' },
+      { email: '' },
+    ])
+      await patch(bad).expect(400);
+    expect(await stored()).toEqual(all);
+  });
+
+  it('rejects short or long phones, bad or over-long emails and unknown keys', async () => {
+    for (const bad of [
+      { phone: '1234567' },
+      { phone: '1'.repeat(16) },
+      { whatsapp: '010 980 55971' },
+      { email: 'not-an-email' },
+      { email: 'a'.repeat(250) + '@x.co' },
+      { fax: '12345678' },
+    ])
+      await patch(bad).expect(400);
+  });
+
+  it('accepts a valid phone with or without a leading +', async () => {
+    await patch({ phone: '+201098055971' }).expect(200);
+    await patch({ phone: '201098055971' }).expect(200);
+  });
+
+  it('forbids customers and guests on the contact routes', async () => {
+    await http().get('/t/brand-a/merchant/store/contact').set(asC()).expect(403);
+    await http().get('/t/brand-a/merchant/store/contact').expect(401);
+    await patch(all, asC()).expect(403);
+    await http().patch('/t/brand-a/merchant/store/contact').send(all).expect(401);
+  });
+
+  it("another tenant's merchant cannot read or write this store's contact", async () => {
+    await patch(all).expect(200);
+    const read = await http().get('/t/brand-a/merchant/store/contact').set(asB());
+    expect([403, 404]).toContain(read.status);
+    const write = await patch({ phone: '+201999999999' }, asB());
+    expect([403, 404]).toContain(write.status);
+    expect(await stored()).toEqual(all);
+  });
+
+  it('the saved contact shows in the public store profile, and a cleared field leaves it', async () => {
+    await patch(all).expect(200);
+    const pub = await http().get('/t/brand-a/store-profile').expect(200);
+    expect(pub.body.contactDetails).toEqual(all);
+    await patch({ email: all.email }).expect(200);
+    const after = await http().get('/t/brand-a/store-profile').expect(200);
+    expect(after.body.contactDetails).toEqual({ email: all.email });
+  });
+});
+
 describe('public logo (D2)', () => {
   it('404s when no logo is set, and never leaks storage keys', async () => {
     await http()
