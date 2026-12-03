@@ -745,7 +745,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get merchantProductErrorImageRequired =>
-      'أضف صورة واحدة نشطة على الأقل للمنتج قبل النشر. إضافة الصور ستتوفر في تحديث لاحق.';
+      'أضف صورة واحدة نشطة على الأقل للمنتج قبل النشر.';
 
   @override
   String get merchantProductErrorHasMedia =>
@@ -773,4 +773,161 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get merchantProductErrorUnexpected => 'حدث خطأ ما. حاول مرة أخرى.';
+
+  @override
+  String get merchantMediaTitle => 'الصور';
+
+  @override
+  String get merchantMediaLoading => 'جارٍ تحميل الصور';
+
+  @override
+  String get merchantMediaEmpty =>
+      'لا توجد صور بعد. أضف صورة واحدة على الأقل قبل النشر.';
+
+  @override
+  String get merchantMediaReadOnly => 'ألغِ نشر المنتج لتتمكن من تغيير صوره.';
+
+  @override
+  String get merchantMediaAdd => 'إضافة صورة';
+
+  @override
+  String get merchantMediaReplace => 'استبدال';
+
+  @override
+  String get merchantMediaDelete => 'حذف';
+
+  @override
+  String get merchantMediaUpload => 'رفع';
+
+  @override
+  String get merchantMediaDiscard => 'تجاهل';
+
+  @override
+  String get merchantMediaCancelUpload => 'إلغاء الرفع';
+
+  @override
+  String get merchantMediaPendingTitle => 'الصورة المحددة (لم تُرفع بعد)';
+
+  @override
+  String get merchantMediaPendingReplaceTitle =>
+      'الصورة البديلة المحددة (لم تُرفع بعد)';
+
+  @override
+  String get merchantMediaUploading => 'جارٍ رفع الصورة';
+
+  @override
+  String get merchantMediaReplacing => 'جارٍ استبدال الصورة';
+
+  @override
+  String get merchantMediaDeleting => 'جارٍ حذف الصورة';
+
+  @override
+  String get merchantMediaImageLabel => 'صورة المنتج';
+
+  @override
+  String get merchantMediaImageUnavailable => 'تعذّر تحميل هذه الصورة.';
+
+  @override
+  String get merchantMediaUploaded => 'تم رفع الصورة.';
+
+  @override
+  String get merchantMediaReplaced => 'تم استبدال الصورة.';
+
+  @override
+  String get merchantMediaDeleted => 'تم حذف الصورة.';
+
+  @override
+  String get merchantMediaDeleteConfirmTitle => 'حذف هذه الصورة؟';
+
+  @override
+  String get merchantMediaDeleteConfirmMessage =>
+      'ستُزال الصورة من المنتج. لا يمكن التراجع عن ذلك.';
+
+  @override
+  String get merchantMediaIssueEmpty => 'الملف المحدد فارغ.';
+
+  @override
+  String get merchantMediaIssueTooLarge =>
+      'حجم الصورة أكبر من 5 ميغابايت. اختر صورة أصغر.';
+
+  @override
+  String get merchantMediaIssueUnsupported =>
+      'الصيغ المدعومة فقط: JPEG وPNG وWebP.';
+
+  @override
+  String get merchantMediaPickerUnavailable => 'تعذّر فتح منتقي الصور.';
+
+  @override
+  String get merchantMediaRecoveredNotice =>
+      'أُعيد تشغيل التطبيق أثناء اختيارك للصورة، وتمت استعادتها. افتح المنتج لرفعها.';
+
+  @override
+  String get merchantMediaRecoveredOpen => 'فتح المنتج';
+
+  @override
+  String get merchantMediaRecoveryFailed =>
+      'أُعيد تشغيل التطبيق أثناء اختيارك للصورة وتعذّرت استعادتها. اخترها مرة أخرى.';
+
+  @override
+  String get merchantMediaErrorValidation =>
+      'طلب الصورة غير صالح. اختر الصورة مرة أخرى.';
+
+  @override
+  String get merchantMediaErrorInvalidImage =>
+      'تعذّر على الخادم قراءة هذا الملف كصورة. اختر صورة أخرى.';
+
+  @override
+  String get merchantMediaErrorUnsupportedType =>
+      'الخادم لا يقبل صيغة هذه الصورة. استخدم JPEG أو PNG أو WebP.';
+
+  @override
+  String get merchantMediaErrorTooLarge =>
+      'رفض الخادم الصورة لأن حجمها أكبر من 5 ميغابايت.';
+
+  @override
+  String get merchantMediaErrorDimensions =>
+      'عرض الصورة أو ارتفاعها أكبر من 4000 بكسل. اختر صورة أصغر.';
+
+  @override
+  String get merchantMediaErrorPublished =>
+      'لا يمكن تغيير الصور أثناء نشر المنتج. ألغِ نشره أولاً. تم تحديث المنتج.';
+
+  @override
+  String get merchantMediaErrorIdempotency =>
+      'يتعارض هذا الطلب مع طلب سابق. اختر الصورة مرة أخرى.';
+
+  @override
+  String get merchantMediaErrorStorage =>
+      'تعذّر تخزين الصورة. لم يُحفظ شيء. حاول مرة أخرى.';
+
+  @override
+  String get merchantMediaErrorNotFound =>
+      'هذه الصورة أو هذا المنتج لم يعد موجوداً. تم تحديث القائمة.';
+
+  @override
+  String get merchantMediaErrorNetwork =>
+      'لا يوجد اتصال. تعذّر تأكيد التغيير. الصورة المحددة محفوظة؛ أعد المحاولة أو راجع القائمة أولاً.';
+
+  @override
+  String get merchantMediaErrorRateLimited =>
+      'طلبات كثيرة. انتظر قليلاً ثم حاول مرة أخرى. الصورة المحددة محفوظة.';
+
+  @override
+  String get merchantMediaErrorUnauthorized =>
+      'تعذّر التحقق من جلستك. سجّل الدخول مرة أخرى.';
+
+  @override
+  String get merchantMediaErrorInvalid =>
+      'أرسل الخادم ردّاً لم نتمكن من قراءته. تم تحديث القائمة.';
+
+  @override
+  String get merchantMediaErrorCancelled =>
+      'تم الإلغاء. جرى تحديث القائمة للتحقق مما حفظه الخادم. الصورة المحددة محفوظة.';
+
+  @override
+  String get merchantMediaErrorUnexpected => 'حدث خطأ ما. حاول مرة أخرى.';
+
+  @override
+  String get merchantProductPublishNeedsImage =>
+      'أضف صورة واحدة على الأقل قبل النشر.';
 }

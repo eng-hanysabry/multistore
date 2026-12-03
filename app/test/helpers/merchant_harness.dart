@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart' show Locale, Navigator;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:multistore_app/core/config/environment.dart';
 import 'package:multistore_app/core/network/providers.dart';
 import 'package:multistore_app/core/routing/app_router.dart';
@@ -32,7 +33,11 @@ Map<String, Object?> tenantJson(String code, String name) => {
 /// Unit-level wiring: real ApiClient/Dio + session controller over the fake
 /// adapter, fake storage and fake auth repository. No external network.
 class MerchantHarness {
-  MerchantHarness({String? role = 'MERCHANT', bool seed = true}) {
+  MerchantHarness({
+    String? role = 'MERCHANT',
+    bool seed = true,
+    List<Override> overrides = const [],
+  }) {
     if (seed) storage.session = storedSession(role: role);
     container = ProviderContainer(
       overrides: [
@@ -41,6 +46,7 @@ class MerchantHarness {
         ),
         tokenStorageProvider.overrideWithValue(storage),
         authRepositoryProvider.overrideWithValue(auth),
+        ...overrides,
       ],
     );
     container.read(dioProvider).httpClientAdapter = adapter;
@@ -85,6 +91,7 @@ class MerchantApp {
     String location = '/m',
     Locale? locale,
     bool settle = true,
+    List<Override> overrides = const [],
   }) async {
     final gate = Completer<void>();
     storage.readGate = gate.future;
@@ -94,6 +101,7 @@ class MerchantApp {
         locale: locale,
         tokenStorage: storage,
         authRepo: auth,
+        extraOverrides: overrides,
       ),
     );
     container = ProviderScope.containerOf(

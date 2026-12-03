@@ -6,6 +6,8 @@ import 'package:multistore_app/core/network/api_client.dart';
 import 'package:multistore_app/core/network/auth_interceptor.dart';
 import 'package:multistore_app/core/network/dio_factory.dart';
 import 'package:multistore_app/core/network/refresh_coordinator.dart';
+import 'package:multistore_app/core/storage/record_storage.dart';
+import 'package:multistore_app/core/storage/secure_record_storage.dart';
 import 'package:multistore_app/core/storage/secure_token_storage.dart';
 import 'package:multistore_app/core/storage/token_storage.dart';
 import 'package:multistore_app/features/auth/application/session_controller.dart';
@@ -22,6 +24,12 @@ final Provider<Environment> environmentProvider = Provider<Environment>(
 /// Secure token storage (M0E abstraction; M2 single-record implementation).
 final Provider<TokenStorage> tokenStorageProvider = Provider<TokenStorage>(
   (ref) => SecureTokenStorage(),
+);
+
+/// Small non-secret records that must survive a restart (IP-7 M4). Tests
+/// override it with an in-memory fake.
+final Provider<RecordStorage> recordStorageProvider = Provider<RecordStorage>(
+  (ref) => SecureRecordStorage(),
 );
 
 /// Single shared Dio, closed when the provider scope dies. The auth
