@@ -1759,6 +1759,162 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add at least one image before publishing.'**
   String get merchantProductPublishNeedsImage;
+
+  /// No description provided for @merchantBrandingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Store branding'**
+  String get merchantBrandingTitle;
+
+  /// No description provided for @merchantBrandingLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading branding'**
+  String get merchantBrandingLoading;
+
+  /// No description provided for @merchantBrandingNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Store name'**
+  String get merchantBrandingNameLabel;
+
+  /// No description provided for @merchantBrandingNameEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a store name.'**
+  String get merchantBrandingNameEmpty;
+
+  /// No description provided for @merchantBrandingNameTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'The store name can have at most {max} characters.'**
+  String merchantBrandingNameTooLong(int max);
+
+  /// No description provided for @merchantBrandingPrimaryLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Primary color'**
+  String get merchantBrandingPrimaryLabel;
+
+  /// No description provided for @merchantBrandingSecondaryLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Secondary color (optional)'**
+  String get merchantBrandingSecondaryLabel;
+
+  /// No description provided for @merchantBrandingColorHint.
+  ///
+  /// In en, this message translates to:
+  /// **'#RRGGBB'**
+  String get merchantBrandingColorHint;
+
+  /// No description provided for @merchantBrandingColorEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a color as #RRGGBB.'**
+  String get merchantBrandingColorEmpty;
+
+  /// No description provided for @merchantBrandingColorInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the format #RRGGBB, for example #1A73E8.'**
+  String get merchantBrandingColorInvalid;
+
+  /// No description provided for @merchantBrandingPickColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick {color}'**
+  String merchantBrandingPickColor(String color);
+
+  /// No description provided for @merchantBrandingClearSecondary.
+  ///
+  /// In en, this message translates to:
+  /// **'No secondary color'**
+  String get merchantBrandingClearSecondary;
+
+  /// No description provided for @merchantBrandingPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview'**
+  String get merchantBrandingPreview;
+
+  /// No description provided for @merchantBrandingContrastGood.
+  ///
+  /// In en, this message translates to:
+  /// **'Text on this color is easy to read.'**
+  String get merchantBrandingContrastGood;
+
+  /// No description provided for @merchantBrandingContrastLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Text on this color may be hard to read.'**
+  String get merchantBrandingContrastLow;
+
+  /// No description provided for @merchantBrandingNoRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'This store has no branding yet. Fill in the fields and save.'**
+  String get merchantBrandingNoRecord;
+
+  /// No description provided for @merchantBrandingSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get merchantBrandingSave;
+
+  /// No description provided for @merchantBrandingSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving'**
+  String get merchantBrandingSaving;
+
+  /// No description provided for @merchantBrandingSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Branding saved.'**
+  String get merchantBrandingSaved;
+
+  /// No description provided for @merchantBrandingErrorValidation.
+  ///
+  /// In en, this message translates to:
+  /// **'The server rejected these values. Check them and try again.'**
+  String get merchantBrandingErrorValidation;
+
+  /// No description provided for @merchantBrandingErrorNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection. We could not confirm the save, so reload before trying again. Your input is kept.'**
+  String get merchantBrandingErrorNetwork;
+
+  /// No description provided for @merchantBrandingErrorRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many requests. Wait a moment and try again. Your input is kept.'**
+  String get merchantBrandingErrorRateLimited;
+
+  /// No description provided for @merchantBrandingErrorUnauthorized.
+  ///
+  /// In en, this message translates to:
+  /// **'Your session could not be verified. Sign in again.'**
+  String get merchantBrandingErrorUnauthorized;
+
+  /// No description provided for @merchantBrandingErrorInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The server sent a response we could not read. Reload to check what was saved.'**
+  String get merchantBrandingErrorInvalid;
+
+  /// No description provided for @merchantBrandingErrorUnexpected.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Try again. Your input is kept.'**
+  String get merchantBrandingErrorUnexpected;
+
+  /// No description provided for @merchantBrandingReload.
+  ///
+  /// In en, this message translates to:
+  /// **'Reload'**
+  String get merchantBrandingReload;
 }
 
 class _AppLocalizationsDelegate

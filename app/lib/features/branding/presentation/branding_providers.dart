@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:multistore_app/core/branding/branding_revision.dart';
 import 'package:multistore_app/core/network/providers.dart';
 import 'package:multistore_app/features/branding/branding.dart';
 import 'package:multistore_app/features/branding/data/branding_repository_impl.dart';
@@ -20,6 +21,8 @@ final storeProfileProvider = FutureProvider.autoDispose
       ref,
       tenantCode,
     ) {
+      // A confirmed Merchant save bumps this store's revision (IP-7 M5).
+      ref.watch(brandingRevisionProvider(tenantCode));
       return ref.watch(brandingRepositoryProvider).getStoreProfile(tenantCode);
     });
 

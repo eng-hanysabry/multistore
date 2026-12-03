@@ -930,4 +930,94 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get merchantProductPublishNeedsImage =>
       'أضف صورة واحدة على الأقل قبل النشر.';
+
+  @override
+  String get merchantBrandingTitle => 'هوية المتجر';
+
+  @override
+  String get merchantBrandingLoading => 'جارٍ تحميل الهوية';
+
+  @override
+  String get merchantBrandingNameLabel => 'اسم المتجر';
+
+  @override
+  String get merchantBrandingNameEmpty => 'أدخل اسم المتجر.';
+
+  @override
+  String merchantBrandingNameTooLong(int max) {
+    return 'يجب ألا يزيد اسم المتجر على $max حرف.';
+  }
+
+  @override
+  String get merchantBrandingPrimaryLabel => 'اللون الأساسي';
+
+  @override
+  String get merchantBrandingSecondaryLabel => 'اللون الثانوي (اختياري)';
+
+  @override
+  String get merchantBrandingColorHint => '#RRGGBB';
+
+  @override
+  String get merchantBrandingColorEmpty => 'أدخل اللون بصيغة #RRGGBB.';
+
+  @override
+  String get merchantBrandingColorInvalid =>
+      'استخدم الصيغة #RRGGBB، مثل #1A73E8.';
+
+  @override
+  String merchantBrandingPickColor(String color) {
+    return 'اختيار $color';
+  }
+
+  @override
+  String get merchantBrandingClearSecondary => 'بدون لون ثانوي';
+
+  @override
+  String get merchantBrandingPreview => 'معاينة';
+
+  @override
+  String get merchantBrandingContrastGood => 'النص على هذا اللون سهل القراءة.';
+
+  @override
+  String get merchantBrandingContrastLow => 'قد يصعب قراءة النص على هذا اللون.';
+
+  @override
+  String get merchantBrandingNoRecord =>
+      'لا توجد هوية لهذا المتجر بعد. املأ الحقول ثم احفظ.';
+
+  @override
+  String get merchantBrandingSave => 'حفظ';
+
+  @override
+  String get merchantBrandingSaving => 'جارٍ الحفظ';
+
+  @override
+  String get merchantBrandingSaved => 'تم حفظ الهوية.';
+
+  @override
+  String get merchantBrandingErrorValidation =>
+      'رفض الخادم هذه القيم. راجعها وحاول مرة أخرى.';
+
+  @override
+  String get merchantBrandingErrorNetwork =>
+      'لا يوجد اتصال. لم نتمكن من تأكيد الحفظ، أعد التحميل قبل المحاولة مرة أخرى. تم الاحتفاظ بما أدخلته.';
+
+  @override
+  String get merchantBrandingErrorRateLimited =>
+      'طلبات كثيرة. انتظر قليلاً وحاول مرة أخرى. تم الاحتفاظ بما أدخلته.';
+
+  @override
+  String get merchantBrandingErrorUnauthorized =>
+      'تعذر التحقق من جلستك. سجّل الدخول مرة أخرى.';
+
+  @override
+  String get merchantBrandingErrorInvalid =>
+      'أرسل الخادم استجابة لم نتمكن من قراءتها. أعد التحميل للتحقق مما تم حفظه.';
+
+  @override
+  String get merchantBrandingErrorUnexpected =>
+      'حدث خطأ ما. حاول مرة أخرى. تم الاحتفاظ بما أدخلته.';
+
+  @override
+  String get merchantBrandingReload => 'إعادة التحميل';
 }

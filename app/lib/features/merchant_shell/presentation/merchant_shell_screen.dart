@@ -173,8 +173,8 @@ class MerchantShellScreen extends ConsumerWidget {
   }
 
   /// The six tools (IP-7 M1 §10). A tile without a route is a disabled
-  /// "Coming soon" placeholder; Categories (IP-7 M2) and Products (IP-7 M3)
-  /// open their screens.
+  /// "Coming soon" placeholder; Categories (IP-7 M2), Products (IP-7 M3)
+  /// and Branding (IP-7 M5) open their screens.
   static const _tiles = [
     _MerchantTile(
       'categories',
@@ -189,7 +189,12 @@ class MerchantShellScreen extends ConsumerWidget {
       route: AppRoutes.merchantProductsPath,
     ),
     _MerchantTile('media', Icons.photo_library_outlined, _media),
-    _MerchantTile('branding', Icons.palette_outlined, _branding),
+    _MerchantTile(
+      'branding',
+      Icons.palette_outlined,
+      _branding,
+      route: AppRoutes.merchantBrandingPath,
+    ),
     _MerchantTile('contact', Icons.contact_phone_outlined, _contact),
     _MerchantTile('logo', Icons.image_outlined, _logo),
   ];
