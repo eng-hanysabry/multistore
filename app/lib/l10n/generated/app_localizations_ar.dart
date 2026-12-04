@@ -1020,4 +1020,81 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get merchantBrandingReload => 'إعادة التحميل';
+
+  @override
+  String get merchantContactTitle => 'بيانات التواصل';
+
+  @override
+  String get merchantContactLoading => 'جارٍ تحميل بيانات التواصل';
+
+  @override
+  String get merchantContactPhoneLabel => 'الهاتف';
+
+  @override
+  String get merchantContactWhatsappLabel => 'واتساب';
+
+  @override
+  String get merchantContactEmailLabel => 'البريد الإلكتروني';
+
+  @override
+  String get merchantContactPhoneInvalid =>
+      'استخدم من 8 إلى 15 رقمًا مع علامة + اختيارية في البداية، بدون مسافات أو شرطات.';
+
+  @override
+  String get merchantContactEmailInvalid =>
+      'أدخل عنوان بريد إلكتروني واحدًا، مثل name@example.com.';
+
+  @override
+  String merchantContactEmailTooLong(int max) {
+    return 'يمكن أن يتكون البريد الإلكتروني من $max حرفًا على الأكثر.';
+  }
+
+  @override
+  String get merchantContactClearPhone => 'إزالة الهاتف';
+
+  @override
+  String get merchantContactClearWhatsapp => 'إزالة واتساب';
+
+  @override
+  String get merchantContactClearEmail => 'إزالة البريد الإلكتروني';
+
+  @override
+  String get merchantContactNoRecord =>
+      'لا توجد بيانات تواصل لهذا المتجر بعد. املأ أيًا من الحقول واحفظ.';
+
+  @override
+  String get merchantContactSave => 'حفظ';
+
+  @override
+  String get merchantContactSaving => 'جارٍ الحفظ';
+
+  @override
+  String get merchantContactSaved => 'تم حفظ بيانات التواصل.';
+
+  @override
+  String get merchantContactErrorValidation =>
+      'رفض الخادم هذه القيم. راجعها وحاول مرة أخرى.';
+
+  @override
+  String get merchantContactErrorNetwork =>
+      'لا يوجد اتصال. لم نتمكن من تأكيد الحفظ، لذا أعد التحميل قبل المحاولة مرة أخرى. تم الاحتفاظ بما أدخلته.';
+
+  @override
+  String get merchantContactErrorRateLimited =>
+      'طلبات كثيرة جدًا. انتظر قليلًا وحاول مرة أخرى. تم الاحتفاظ بما أدخلته.';
+
+  @override
+  String get merchantContactErrorUnauthorized =>
+      'تعذر التحقق من جلستك. سجّل الدخول مرة أخرى.';
+
+  @override
+  String get merchantContactErrorInvalid =>
+      'أرسل الخادم ردًا لم نتمكن من قراءته. أعد التحميل لمعرفة ما تم حفظه.';
+
+  @override
+  String get merchantContactErrorUnexpected =>
+      'حدث خطأ ما. حاول مرة أخرى. تم الاحتفاظ بما أدخلته.';
+
+  @override
+  String get merchantContactReload => 'إعادة التحميل';
 }

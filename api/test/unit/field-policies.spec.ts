@@ -180,3 +180,41 @@ describe('assertUuidValue (logo/media references)', () => {
       expectReject(() => assertUuidValue(bad, 'logo_media_id'), 'logo_media_id');
   });
 });
+
+describe('contact_details full-replacement contract (IP-7 M6 documentation tests)', () => {
+  it('returns only the keys that arrive: an omitted key is absent, never null', () => {
+    const out = assertContactDetails({ email: 'store@example.com' });
+    expect(out).toEqual({ email: 'store@example.com' });
+    expect(Object.keys(out)).toEqual(['email']);
+    expect(Object.keys(assertContactDetails({}))).toEqual([]);
+  });
+
+  it('rejects null for every channel (null is not a way to clear)', () => {
+    for (const key of ['phone', 'whatsapp', 'email'])
+      expectReject(() => assertContactDetails({ [key]: null }), `contact_details.${key}`);
+  });
+
+  it('rejects the empty string for phone, whatsapp and email', () => {
+    for (const key of ['phone', 'whatsapp', 'email'])
+      expectReject(() => assertContactDetails({ [key]: '' }), `contact_details.${key}`);
+  });
+
+  it('phone boundaries: 7 and 16 digits rejected, 8 and 15 accepted, + optional', () => {
+    for (const bad of ['1234567', '+1234567', '1'.repeat(16), '+' + '1'.repeat(16)])
+      expectReject(() => assertContactDetails({ phone: bad }), 'contact_details.phone');
+    for (const good of ['12345678', '+12345678', '1'.repeat(15), '+' + '1'.repeat(15)]) {
+      expect(assertContactDetails({ phone: good })).toEqual({ phone: good });
+      expect(assertContactDetails({ whatsapp: good })).toEqual({ whatsapp: good });
+    }
+  });
+
+  it('email boundaries: 254 characters accepted, 255 rejected, no normalization', () => {
+    const suffix = '@example.com';
+    const at254 = 'a'.repeat(254 - suffix.length) + suffix;
+    expect(assertContactDetails({ email: at254 })).toEqual({ email: at254 });
+    expectReject(() => assertContactDetails({ email: 'a' + at254 }), 'contact_details.email');
+    expect(assertContactDetails({ email: 'Store@Example.COM' })).toEqual({
+      email: 'Store@Example.COM',
+    });
+  });
+});

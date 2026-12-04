@@ -195,7 +195,12 @@ class MerchantShellScreen extends ConsumerWidget {
       _branding,
       route: AppRoutes.merchantBrandingPath,
     ),
-    _MerchantTile('contact', Icons.contact_phone_outlined, _contact),
+    _MerchantTile(
+      'contact',
+      Icons.contact_phone_outlined,
+      _contact,
+      route: AppRoutes.merchantContactPath,
+    ),
     _MerchantTile('logo', Icons.image_outlined, _logo),
   ];
 

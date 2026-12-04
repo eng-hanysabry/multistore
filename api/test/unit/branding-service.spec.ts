@@ -199,3 +199,65 @@ describe('BrandingService contact details', () => {
     expect(repo.contactWrites[0]).toEqual({ phone: '+201098055971' });
   });
 });
+
+describe('BrandingService contact details: GET and full replacement (IP-7 M6)', () => {
+  it('GET returns the stored object, and {} when nothing is stored', async () => {
+    const { repo, svc } = make();
+    expect(await svc.getMerchantContact(mer)).toEqual({});
+    repo.contact = { phone: '+201098055971', email: 'store@example.com' };
+    expect(await svc.getMerchantContact(mer)).toEqual({
+      phone: '+201098055971',
+      email: 'store@example.com',
+    });
+  });
+
+  it('PATCH with three fields stores all three', async () => {
+    const { repo, svc } = make();
+    const all = { phone: '+201098055971', whatsapp: '201098055971', email: 'a@example.com' };
+    expect(await svc.updateContactDetails(mer, all)).toEqual(all);
+    expect(repo.contactWrites.at(-1)).toEqual(all);
+  });
+
+  it('PATCH with one field REPLACES the object: unsent fields are cleared, not merged', async () => {
+    const { repo, svc } = make();
+    repo.contact = { phone: '+201098055971', whatsapp: '201098055971', email: 'a@example.com' };
+    const out = await svc.updateContactDetails(mer, { email: 'a@example.com' });
+    expect(out).toEqual({ email: 'a@example.com' });
+    expect(repo.contactWrites.at(-1)).toEqual({ email: 'a@example.com' });
+  });
+
+  it('an omitted key is deleted while the keys that were sent stay', async () => {
+    const { repo, svc } = make();
+    repo.contact = { phone: '+201098055971', whatsapp: '201098055971', email: 'a@example.com' };
+    const out = await svc.updateContactDetails(mer, {
+      whatsapp: '201098055971',
+      email: 'a@example.com',
+    });
+    expect(out).toEqual({ whatsapp: '201098055971', email: 'a@example.com' });
+    expect(out).not.toHaveProperty('phone');
+  });
+
+  it('PATCH {} clears everything', async () => {
+    const { repo, svc } = make();
+    repo.contact = { phone: '+201098055971' };
+    expect(await svc.updateContactDetails(mer, {})).toEqual({});
+    expect(repo.contactWrites.at(-1)).toEqual({});
+  });
+
+  it('null and empty strings are rejected and nothing is written', async () => {
+    const { repo, svc } = make();
+    repo.contact = { phone: '+201098055971' };
+    for (const bad of [{ phone: null }, { phone: '' }, { email: '' }, { whatsapp: null }])
+      await expect(svc.updateContactDetails(mer, bad)).rejects.toBeInstanceOf(BrandingError);
+    expect(repo.contactWrites).toHaveLength(0);
+    expect(repo.contact).toEqual({ phone: '+201098055971' });
+  });
+
+  it('new contact data shows in the public store profile', async () => {
+    const { repo, svc } = make();
+    repo.branding = row();
+    await svc.updateContactDetails(mer, { phone: '+201098055971' });
+    const profile = await svc.getStoreProfile(pub);
+    expect(profile?.contactDetails).toEqual({ phone: '+201098055971' });
+  });
+});

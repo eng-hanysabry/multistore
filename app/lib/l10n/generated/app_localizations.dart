@@ -1915,6 +1915,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Reload'**
   String get merchantBrandingReload;
+
+  /// No description provided for @merchantContactTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Store contact'**
+  String get merchantContactTitle;
+
+  /// No description provided for @merchantContactLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading contact details'**
+  String get merchantContactLoading;
+
+  /// No description provided for @merchantContactPhoneLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone'**
+  String get merchantContactPhoneLabel;
+
+  /// No description provided for @merchantContactWhatsappLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp'**
+  String get merchantContactWhatsappLabel;
+
+  /// No description provided for @merchantContactEmailLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get merchantContactEmailLabel;
+
+  /// No description provided for @merchantContactPhoneInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Use 8 to 15 digits with an optional leading +, no spaces or dashes.'**
+  String get merchantContactPhoneInvalid;
+
+  /// No description provided for @merchantContactEmailInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter one email address, for example name@example.com.'**
+  String get merchantContactEmailInvalid;
+
+  /// No description provided for @merchantContactEmailTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'The email can have at most {max} characters.'**
+  String merchantContactEmailTooLong(int max);
+
+  /// No description provided for @merchantContactClearPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove phone'**
+  String get merchantContactClearPhone;
+
+  /// No description provided for @merchantContactClearWhatsapp.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove WhatsApp'**
+  String get merchantContactClearWhatsapp;
+
+  /// No description provided for @merchantContactClearEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove email'**
+  String get merchantContactClearEmail;
+
+  /// No description provided for @merchantContactNoRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'This store has no contact details yet. Fill in any of the fields and save.'**
+  String get merchantContactNoRecord;
+
+  /// No description provided for @merchantContactSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get merchantContactSave;
+
+  /// No description provided for @merchantContactSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving'**
+  String get merchantContactSaving;
+
+  /// No description provided for @merchantContactSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact details saved.'**
+  String get merchantContactSaved;
+
+  /// No description provided for @merchantContactErrorValidation.
+  ///
+  /// In en, this message translates to:
+  /// **'The server rejected these values. Check them and try again.'**
+  String get merchantContactErrorValidation;
+
+  /// No description provided for @merchantContactErrorNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection. We could not confirm the save, so reload before trying again. Your input is kept.'**
+  String get merchantContactErrorNetwork;
+
+  /// No description provided for @merchantContactErrorRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many requests. Wait a moment and try again. Your input is kept.'**
+  String get merchantContactErrorRateLimited;
+
+  /// No description provided for @merchantContactErrorUnauthorized.
+  ///
+  /// In en, this message translates to:
+  /// **'Your session could not be verified. Sign in again.'**
+  String get merchantContactErrorUnauthorized;
+
+  /// No description provided for @merchantContactErrorInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The server sent a response we could not read. Reload to check what was saved.'**
+  String get merchantContactErrorInvalid;
+
+  /// No description provided for @merchantContactErrorUnexpected.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Try again. Your input is kept.'**
+  String get merchantContactErrorUnexpected;
+
+  /// No description provided for @merchantContactReload.
+  ///
+  /// In en, this message translates to:
+  /// **'Reload'**
+  String get merchantContactReload;
 }
 
 class _AppLocalizationsDelegate

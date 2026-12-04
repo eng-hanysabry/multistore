@@ -21,6 +21,7 @@ import 'package:multistore_app/features/favorites/presentation/screens/favorites
 import 'package:multistore_app/features/merchant_access/presentation/merchant_entry_screen.dart';
 import 'package:multistore_app/features/merchant_access/presentation/store_selection_screen.dart';
 import 'package:multistore_app/features/merchant_branding/merchant_branding.dart';
+import 'package:multistore_app/features/merchant_contact/merchant_contact.dart';
 import 'package:multistore_app/features/merchant_categories/merchant_categories.dart';
 import 'package:multistore_app/features/merchant_products/merchant_products.dart';
 import 'package:multistore_app/features/merchant_shell/presentation/merchant_shell_screen.dart';
@@ -51,6 +52,7 @@ class AppRoutes {
   static const merchantStore = '/m/:tenantCode';
   static const merchantCategories = '/m/:tenantCode/categories';
   static const merchantBranding = '/m/:tenantCode/branding';
+  static const merchantContact = '/m/:tenantCode/contact';
   static const merchantProducts = '/m/:tenantCode/products';
   static const merchantProductNew = '/m/:tenantCode/products/new';
   static const merchantProduct = '/m/:tenantCode/products/:productId';
@@ -62,6 +64,8 @@ class AppRoutes {
       '/m/${Uri.encodeComponent(tenantCode)}/categories';
   static String merchantBrandingPath(String tenantCode) =>
       '/m/${Uri.encodeComponent(tenantCode)}/branding';
+  static String merchantContactPath(String tenantCode) =>
+      '/m/${Uri.encodeComponent(tenantCode)}/contact';
   static String merchantProductsPath(String tenantCode) =>
       '/m/${Uri.encodeComponent(tenantCode)}/products';
   static String merchantProductNewPath(String tenantCode) =>
@@ -158,6 +162,11 @@ List<RouteBase> buildAppRoutes() {
       path: AppRoutes.merchantBranding,
       builder: (context, state) =>
           MerchantBrandingScreen(tenantCode: tenantCodeOf(state)!),
+    ),
+    GoRoute(
+      path: AppRoutes.merchantContact,
+      builder: (context, state) =>
+          MerchantContactScreen(tenantCode: tenantCodeOf(state)!),
     ),
     GoRoute(
       path: AppRoutes.merchantProducts,
