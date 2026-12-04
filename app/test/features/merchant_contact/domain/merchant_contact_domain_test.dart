@@ -27,6 +27,12 @@ void main() {
         expect(validateContactPhone(v), ContactPhoneIssue.badFormat, reason: v);
       }
     });
+    test('surrounding spaces fail the rule (no trimming)', () {
+      expect(validateContactPhone('0123456789 '), isNotNull);
+      expect(validateContactEmail(' a@b.co'), isNotNull);
+      expect(validateContactEmail('a@b.co '), isNotNull);
+      expect(validateContactPhone('   '), isNotNull);
+    });
     test('empty means no value, not an error', () {
       expect(validateContactPhone(''), isNull);
     });

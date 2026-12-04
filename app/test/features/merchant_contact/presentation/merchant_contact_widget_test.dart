@@ -441,4 +441,93 @@ void main() {
     expect(find.byKey(const Key('contactChannel_phone')), findsNothing);
     expect(find.text('No contact channels published yet'), findsOneWidget);
   });
+
+  group('no normalization: surrounding spaces are never sent or trimmed', () {
+    Future<_Rig> start(WidgetTester t) async {
+      final r = _Rig()..backend.setStored(phone: _p, whatsapp: _w, email: _e);
+      await r.open(t);
+      return r;
+    }
+
+    testWidgets('1. a phone with a leading space is not sent', (t) async {
+      final r = await start(t);
+      await _type(t, 'phoneField', ' 0999999999');
+      await _save(t);
+      expect(r.backend.count('PATCH'), 0);
+      expect(_text(t, 'phoneField'), ' 0999999999');
+      expect(r.backend.stored, {'phone': _p, 'whatsapp': _w, 'email': _e});
+    });
+
+    testWidgets('2. a phone with a trailing space is not sent', (t) async {
+      final r = await start(t);
+      await _type(t, 'phoneField', '0999999999 ');
+      await _save(t);
+      expect(r.backend.count('PATCH'), 0);
+      expect(_text(t, 'phoneField'), '0999999999 ');
+    });
+
+    testWidgets('3. an email with a leading or trailing space is not sent', (
+      t,
+    ) async {
+      final r = await start(t);
+      await _type(t, 'emailField', ' new@b.co');
+      await _save(t);
+      expect(r.backend.count('PATCH'), 0);
+      await _type(t, 'emailField', 'new@b.co ');
+      await _save(t);
+      expect(r.backend.count('PATCH'), 0);
+      expect(r.backend.stored['email'], _e);
+    });
+
+    testWidgets(
+      'spaces alone are not a clear: validation fails, nothing sent',
+      (t) async {
+        final r = await start(t);
+        await _type(t, 'whatsappField', '   ');
+        await _save(t);
+        expect(r.backend.count('PATCH'), 0);
+        expect(r.backend.stored['whatsapp'], _w);
+      },
+    );
+
+    testWidgets('4. a local failure sends no PATCH and drops no key', (
+      t,
+    ) async {
+      final r = await start(t);
+      await _type(t, 'phoneField', '0999999999 ');
+      await _save(t);
+      expect(r.backend.count('PATCH'), 0);
+      expect(r.backend.seen.where((s) => s.method == 'PATCH'), isEmpty);
+      expect(r.backend.stored, {'phone': _p, 'whatsapp': _w, 'email': _e});
+      expect(_text(t, 'whatsappField'), _w);
+      expect(_text(t, 'emailField'), _e);
+    });
+
+    testWidgets('5. Clear empties the field and its key leaves the PATCH', (
+      t,
+    ) async {
+      final r = await start(t);
+      await _clear(t, 'email');
+      expect(_text(t, 'emailField'), '');
+      await _save(t);
+      expect(r.backend.seen.last.body, {'phone': _p, 'whatsapp': _w});
+      expect(r.backend.seen.last.body, isNot(contains('email')));
+    });
+
+    testWidgets('6. clearing one field keeps the other two', (t) async {
+      final r = await start(t);
+      await _clear(t, 'whatsapp');
+      await _save(t);
+      expect(r.backend.stored, {'phone': _p, 'email': _e});
+    });
+
+    testWidgets('7. clearing all fields sends {}', (t) async {
+      final r = await start(t);
+      await _clear(t, 'phone');
+      await _clear(t, 'whatsapp');
+      await _clear(t, 'email');
+      await _save(t);
+      expect(r.backend.seen.last.body, <String, dynamic>{});
+    });
+  });
 }

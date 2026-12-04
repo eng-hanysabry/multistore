@@ -154,9 +154,9 @@ class _ContactFormState extends ConsumerState<_ContactForm> {
 
   /// The FULL final state: what every field holds now (edited or not).
   MerchantContact _finalState() => contactFromText(
-    phone: _phone.text.trim(),
-    whatsapp: _whatsapp.text.trim(),
-    email: _email.text.trim(),
+    phone: _phone.text,
+    whatsapp: _whatsapp.text,
+    email: _email.text,
   );
 
   Future<void> _save() async {
@@ -189,15 +189,11 @@ class _ContactFormState extends ConsumerState<_ContactForm> {
     final l10n = AppLocalizations.of(context);
     final state = ref.watch(merchantContactProvider(widget.tenantCode));
     final saving = state.saving;
-    final phoneIssue = _submitted
-        ? validateContactPhone(_phone.text.trim())
-        : null;
+    final phoneIssue = _submitted ? validateContactPhone(_phone.text) : null;
     final whatsappIssue = _submitted
-        ? validateContactPhone(_whatsapp.text.trim())
+        ? validateContactPhone(_whatsapp.text)
         : null;
-    final emailIssue = _submitted
-        ? validateContactEmail(_email.text.trim())
-        : null;
+    final emailIssue = _submitted ? validateContactEmail(_email.text) : null;
     final failure = state.saveFailure;
     final notifier = ref.read(
       merchantContactProvider(widget.tenantCode).notifier,

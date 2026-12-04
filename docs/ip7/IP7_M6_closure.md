@@ -16,7 +16,7 @@ Read the store contact, edit phone, WhatsApp and email, clear each one independe
 - Phone and WhatsApp: one optional leading `+`, 8 to 15 digits, no spaces or dashes. Email: one address, at most 254 characters, no scheme or URL, using the backend regex. No normalization.
 
 ## Save rule (Flutter)
-The app builds the full final state from what the three fields hold, sends every field the user keeps (edited or not), omits only the cleared keys, never sends `null` or `""`, and never sends a single-field PATCH while other fields exist. Empty text means cleared. Validation matches the backend; the client adds no rule and no default.
+The app builds the full final state from what the three fields hold, sends every field the user keeps (edited or not), omits only the cleared keys, never sends `null` or `""`, and never sends a single-field PATCH while other fields exist. Empty text means cleared. Validation matches the backend; the client adds no rule and no default. The client does NOT trim or otherwise normalize: the value is kept as typed. A truly empty field (or one emptied with its Clear button) is a cleared field and its key is omitted. Spaces alone, or spaces before or after a phone or email, are not a clear: validation fails and nothing is sent (review correction 2026-12-04; the first M6 revision trimmed, which contradicted this note).
 
 ## Flutter architecture (`features/merchant_contact`)
 - `domain/` (pure Dart): `MerchantContact`, validation, `ContactFailure`, repository interface.
@@ -40,3 +40,6 @@ Gates G-12, G-16 and G-21 stay OPEN. STM-22 stays VERIFIED with local evidence o
 - If a stored value is one the validation would now reject, the form blocks saving until it is fixed or cleared (no silent change).
 - Last PATCH wins when two devices edit at once (the backend defines this).
 - M7 (logo) is not started.
+
+## Review correction (2026-12-04)
+Removed the `.trim()` on phone, WhatsApp and email before validation and before the PATCH. Seven widget tests plus domain tests cover leading and trailing spaces (not sent), local failure (no PATCH, no key dropped), Clear (key omitted), keeping the other fields, and `{}` for clear-all. No regex or backend change. Backend API run 47133138794 (HEAD 197bfd7) stays the evidence for the unchanged backend. Local after the correction: 1044 Flutter tests passed, overall coverage 92.5% (5488/5933), merchant_contact 95.43% (334/350). The final SHA and the new app CI run are in the PR body. The Flutter Playbook registration for `multistore` remains Blocked / Local Only (local commit d478763 on project/multistore; not published; no token requested).
