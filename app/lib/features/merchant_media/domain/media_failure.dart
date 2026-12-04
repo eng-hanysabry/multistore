@@ -20,6 +20,10 @@ enum MediaFailureKind {
   /// 409 MEDIA_ON_PUBLISHED_PRODUCT: unpublish first.
   mediaOnPublished,
 
+  /// 409 BRANDING_REQUIRED (IP-7 M7): the store has no branding record yet,
+  /// so a logo cannot be attached. Save the branding first.
+  brandingRequired,
+
   /// 409 IDEMPOTENCY_CONFLICT.
   idempotencyConflict,
 
@@ -122,6 +126,8 @@ MediaFailure mediaFailureFrom(AppError error, {bool cancelled = false}) {
           return const MediaFailure(MediaFailureKind.dimensionsTooLarge);
         case 'MEDIA_ON_PUBLISHED_PRODUCT':
           return const MediaFailure(MediaFailureKind.mediaOnPublished);
+        case 'BRANDING_REQUIRED':
+          return const MediaFailure(MediaFailureKind.brandingRequired);
         case 'IDEMPOTENCY_CONFLICT':
           return const MediaFailure(MediaFailureKind.idempotencyConflict);
         case 'STORAGE_FAILURE':
