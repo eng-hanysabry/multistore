@@ -56,11 +56,13 @@ class FakeBrandingBackend {
     if (path == publicPath) {
       final r = record;
       if (r == null) return error(404, 'NOT_FOUND');
+      final logo = r['logoMediaId'];
       return FakeResponse(200, {
         'displayName': r['displayName'],
         'primaryColor': r['primaryColor'],
         'secondaryColor': r['secondaryColor'],
-        'logoUrl': null,
+        // The real contract: present only when a servable logo exists.
+        'logoUrl': logo is String ? '/t/$tenantCode/branding/logo' : null,
         'contactDetails': <String, Object?>{},
       });
     }

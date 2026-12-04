@@ -362,14 +362,26 @@
   "merchantBrandingNameLabel": "اسم المتجر",
   "merchantBrandingNameEmpty": "أدخل اسم المتجر.",
   "merchantBrandingNameTooLong": "يجب ألا يزيد اسم المتجر على {max} حرف.",
-  "@merchantBrandingNameTooLong": {"placeholders": {"max": {"type": "int"}}},
+  "@merchantBrandingNameTooLong": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
   "merchantBrandingPrimaryLabel": "اللون الأساسي",
   "merchantBrandingSecondaryLabel": "اللون الثانوي (اختياري)",
   "merchantBrandingColorHint": "#RRGGBB",
   "merchantBrandingColorEmpty": "أدخل اللون بصيغة #RRGGBB.",
   "merchantBrandingColorInvalid": "استخدم الصيغة #RRGGBB، مثل #1A73E8.",
   "merchantBrandingPickColor": "اختيار {color}",
-  "@merchantBrandingPickColor": {"placeholders": {"color": {"type": "String"}}},
+  "@merchantBrandingPickColor": {
+    "placeholders": {
+      "color": {
+        "type": "String"
+      }
+    }
+  },
   "merchantBrandingClearSecondary": "بدون لون ثانوي",
   "merchantBrandingPreview": "معاينة",
   "merchantBrandingContrastGood": "النص على هذا اللون سهل القراءة.",
@@ -393,7 +405,13 @@
   "merchantContactPhoneInvalid": "استخدم من 8 إلى 15 رقمًا مع علامة + اختيارية في البداية، بدون مسافات أو شرطات.",
   "merchantContactEmailInvalid": "أدخل عنوان بريد إلكتروني واحدًا، مثل name@example.com.",
   "merchantContactEmailTooLong": "يمكن أن يتكون البريد الإلكتروني من {max} حرفًا على الأكثر.",
-  "@merchantContactEmailTooLong": {"placeholders": {"max": {"type": "int"}}},
+  "@merchantContactEmailTooLong": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
   "merchantContactClearPhone": "إزالة الهاتف",
   "merchantContactClearWhatsapp": "إزالة واتساب",
   "merchantContactClearEmail": "إزالة البريد الإلكتروني",
@@ -407,5 +425,22 @@
   "merchantContactErrorUnauthorized": "تعذر التحقق من جلستك. سجّل الدخول مرة أخرى.",
   "merchantContactErrorInvalid": "أرسل الخادم ردًا لم نتمكن من قراءته. أعد التحميل لمعرفة ما تم حفظه.",
   "merchantContactErrorUnexpected": "حدث خطأ ما. حاول مرة أخرى. تم الاحتفاظ بما أدخلته.",
-  "merchantContactReload": "إعادة التحميل"
+  "merchantContactReload": "إعادة التحميل",
+  "merchantMediaErrorBrandingRequired": "احفظ هوية المتجر أولاً، ثم أضف الشعار.",
+  "merchantLogoTitle": "شعار المتجر",
+  "merchantLogoNeedsBranding": "احفظ هوية المتجر أدناه أولاً، ثم يمكنك إضافة الشعار.",
+  "merchantLogoEmpty": "لا يوجد شعار بعد.",
+  "merchantLogoPendingTitle": "شعار جديد (لم يُرفع بعد)",
+  "merchantLogoPendingReplaceTitle": "شعار بديل (لم يُرفع بعد)",
+  "merchantLogoAdd": "إضافة شعار",
+  "merchantLogoReplace": "استبدال الشعار",
+  "merchantLogoUpload": "رفع الشعار",
+  "merchantLogoUploading": "جارٍ رفع الشعار...",
+  "merchantLogoRemoving": "جارٍ إزالة الشعار...",
+  "merchantLogoRemove": "إزالة الشعار",
+  "merchantLogoRemoveConfirmTitle": "إزالة الشعار؟",
+  "merchantLogoRemoveConfirmMessage": "سيبقى المتجر بلا شعار حتى ترفع شعاراً جديداً.",
+  "merchantLogoUploaded": "تم رفع الشعار.",
+  "merchantLogoRemoved": "تمت إزالة الشعار.",
+  "merchantLogoImageLabel": "شعار المتجر الحالي"
 }

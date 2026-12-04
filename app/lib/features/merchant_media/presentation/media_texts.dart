@@ -14,6 +14,7 @@ String mediaFailureText(
   MediaFailureKind.tooLarge => l10n.merchantMediaErrorTooLarge,
   MediaFailureKind.dimensionsTooLarge => l10n.merchantMediaErrorDimensions,
   MediaFailureKind.mediaOnPublished => l10n.merchantMediaErrorPublished,
+  MediaFailureKind.brandingRequired => l10n.merchantMediaErrorBrandingRequired,
   MediaFailureKind.idempotencyConflict => l10n.merchantMediaErrorIdempotency,
   MediaFailureKind.storageFailure => l10n.merchantMediaErrorStorage,
   MediaFailureKind.notFound => l10n.merchantMediaErrorNotFound,

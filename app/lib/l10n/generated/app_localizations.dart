@@ -2047,6 +2047,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Reload'**
   String get merchantContactReload;
+
+  /// No description provided for @merchantMediaErrorBrandingRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Save your store branding first, then add a logo.'**
+  String get merchantMediaErrorBrandingRequired;
+
+  /// No description provided for @merchantLogoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Store logo'**
+  String get merchantLogoTitle;
+
+  /// No description provided for @merchantLogoNeedsBranding.
+  ///
+  /// In en, this message translates to:
+  /// **'Save your store branding below first, then you can add a logo.'**
+  String get merchantLogoNeedsBranding;
+
+  /// No description provided for @merchantLogoEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No logo yet.'**
+  String get merchantLogoEmpty;
+
+  /// No description provided for @merchantLogoPendingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New logo (not uploaded yet)'**
+  String get merchantLogoPendingTitle;
+
+  /// No description provided for @merchantLogoPendingReplaceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Replacement logo (not uploaded yet)'**
+  String get merchantLogoPendingReplaceTitle;
+
+  /// No description provided for @merchantLogoAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add logo'**
+  String get merchantLogoAdd;
+
+  /// No description provided for @merchantLogoReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace logo'**
+  String get merchantLogoReplace;
+
+  /// No description provided for @merchantLogoUpload.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload logo'**
+  String get merchantLogoUpload;
+
+  /// No description provided for @merchantLogoUploading.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploading logo...'**
+  String get merchantLogoUploading;
+
+  /// No description provided for @merchantLogoRemoving.
+  ///
+  /// In en, this message translates to:
+  /// **'Removing logo...'**
+  String get merchantLogoRemoving;
+
+  /// No description provided for @merchantLogoRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove logo'**
+  String get merchantLogoRemove;
+
+  /// No description provided for @merchantLogoRemoveConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the logo?'**
+  String get merchantLogoRemoveConfirmTitle;
+
+  /// No description provided for @merchantLogoRemoveConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The store will have no logo until you upload a new one.'**
+  String get merchantLogoRemoveConfirmMessage;
+
+  /// No description provided for @merchantLogoUploaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Logo uploaded.'**
+  String get merchantLogoUploaded;
+
+  /// No description provided for @merchantLogoRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Logo removed.'**
+  String get merchantLogoRemoved;
+
+  /// No description provided for @merchantLogoImageLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Current store logo'**
+  String get merchantLogoImageLabel;
 }
 
 class _AppLocalizationsDelegate
