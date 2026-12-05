@@ -199,20 +199,87 @@ void main() {
       );
     });
 
-    test('test/core may wire feature data layers (narrow exception)', () {
-      expect(
-        rules({
-          'test/core/network/auth_interceptor_test.dart': "import 'package:multistore_app/features/auth/data/auth_api.dart';\n",
-        }),
-        isEmpty,
+    group('Core-test exceptions are exact pairs (IP-7 M8 hardening)', () {
+      test('the exact allowlisted Core-test import is accepted', () {
+        expect(
+          rules({
+            'test/core/network/auth_interceptor_test.dart': "import 'package:multistore_app/features/auth/data/auth_api.dart';\n",
+          }),
+          isEmpty,
+        );
+      });
+
+      test('an unapproved internal import from the same Core test file is rejected', () {
+        expect(
+          rules({
+            'test/core/network/auth_interceptor_test.dart': "import 'package:multistore_app/features/catalog/data/x.dart';\n",
+          }),
+          ['test-import-boundary'],
+        );
+      });
+
+      test('an internal import from another feature is rejected from a different Core test file', () {
+        expect(
+          rules({
+            'test/core/network/api_client_test.dart': "import 'package:multistore_app/features/auth/data/auth_api.dart';\n",
+          }),
+          ['test-import-boundary'],
+        );
+      });
+
+      test('a feature test cannot use the Core exception', () {
+        // Same-feature internals stay allowed for the feature's own tests...
+        expect(
+          rules({
+            'test/features/auth/data/auth_api_test.dart': "import 'package:multistore_app/features/auth/data/auth_api.dart';\n",
+          }),
+          isEmpty,
+        );
+        // ...but the allowlisted pair does not extend to any feature test.
+        expect(
+          rules({
+            'test/features/catalog/data/a_test.dart': "import 'package:multistore_app/features/auth/data/auth_api.dart';\n",
+          }),
+          ['test-import-boundary'],
+        );
+        expect(
+          rules({
+            'test/features/auth/data/auth_api_test.dart': "import 'package:multistore_app/features/catalog/data/x.dart';\n",
+          }),
+          ['test-import-boundary'],
+        );
+      });
+
+      test(
+        'a valid cross-feature barrel import from a Core test remains accepted',
+        () {
+          expect(
+            rules({
+              'test/core/network/auth_interceptor_test.dart':
+                  "import 'package:multistore_app/features/auth/auth.dart';\n",
+            }),
+            isEmpty,
+          );
+        },
       );
-      expect(
-        rules({
-          'test/features/auth/data/auth_api_test.dart':
-              "import 'package:multistore_app/features/catalog/data/x.dart';\n",
-        }),
-        ['test-import-boundary'],
-      );
+
+      test('same-feature internal test imports remain accepted', () {
+        expect(
+          rules({
+            'test/features/catalog/data/a_test.dart': "import 'package:multistore_app/features/catalog/data/x.dart';\nimport 'sibling_test.dart';\n",
+          }),
+          isEmpty,
+        );
+      });
+
+      test('shared approved helpers and tool imports remain accepted', () {
+        expect(
+          rules({
+            'test/core/network/auth_interceptor_test.dart': "import '../../helpers/fake_http_adapter.dart';\nimport '../../tool/boundaries.dart';\n",
+          }),
+          isEmpty,
+        );
+      });
     });
   });
 }
