@@ -2,9 +2,8 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:multistore_app/features/auth/application/session_controller.dart';
+import 'package:multistore_app/features/auth/auth.dart';
 import 'package:multistore_app/core/network/providers.dart';
-import 'package:multistore_app/features/auth/domain/auth_models.dart';
 import 'package:multistore_app/features/merchant_access/application/merchant_providers.dart';
 
 import '../../helpers/fake_http_adapter.dart';

@@ -4,9 +4,13 @@ import 'boundaries.dart';
 
 void main() {
   final files = <String, String>{};
-  for (final e in Directory('lib').listSync(recursive: true)) {
-    if (e is File && e.path.endsWith('.dart')) {
-      files[e.path.replaceAll(r'\', '/')] = e.readAsStringSync();
+  // lib/ for the architecture rules, test/ for the M8 Test Import
+  // Boundaries.
+  for (final dir in ['lib', 'test']) {
+    for (final e in Directory(dir).listSync(recursive: true)) {
+      if (e is File && e.path.endsWith('.dart')) {
+        files[e.path.replaceAll(r'\', '/')] = e.readAsStringSync();
+      }
     }
   }
   final v = checkBoundaries(files);

@@ -1,6 +1,5 @@
 import 'package:multistore_app/core/error/app_error.dart';
-import 'package:multistore_app/features/auth/domain/auth_models.dart';
-import 'package:multistore_app/features/auth/domain/auth_repository.dart';
+import 'package:multistore_app/features/auth/auth.dart';
 
 /// Scripted [AuthRepository] for M2 tests: records calls, replays queued
 /// results, never touches the network.

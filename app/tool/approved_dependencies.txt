@@ -1,0 +1,17 @@
+# Approved dependency inventory for IP-7 M8 (dependency guard).
+# Derived from app/pubspec.yaml at the exact M8 base commit bd17ceab9310298fb49afb96e3b977720b703fff.
+# Adding a package requires separate explicit authorization and an intentional update of this file.
+dio
+flutter
+flutter_lints
+flutter_localizations
+flutter_riverpod
+flutter_secure_storage
+flutter_test
+go_router
+image_picker
+image_picker_platform_interface
+intl
+material_ui
+mocktail
+url_launcher

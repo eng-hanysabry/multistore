@@ -156,4 +156,63 @@ void main() {
       expect(isCustomerFeature('merchant_shell'), isFalse);
     });
   });
+
+  group('Test Import Boundaries (IP-7 M8)', () {
+    test('same-feature internals and cross-feature barrels are allowed', () {
+      expect(
+        rules({
+          'test/features/catalog/data/a_test.dart':
+              "import 'package:multistore_app/features/catalog/data/x.dart';\n"
+              "import 'package:multistore_app/features/favorites/favorites.dart';\n"
+              "import 'package:multistore_app/core/network/api_client.dart';\n",
+        }),
+        isEmpty,
+      );
+    });
+
+    test('cross-feature internal imports are rejected', () {
+      expect(
+        rules({
+          'test/features/catalog/data/a_test.dart': "import 'package:multistore_app/features/favorites/domain/x.dart';\n",
+        }),
+        ['test-import-boundary'],
+      );
+    });
+
+    test('approved shared test paths are allowed, others rejected', () {
+      expect(
+        rules({
+          'test/features/catalog/data/a_test.dart':
+              "import '../../../helpers/fake_x.dart';\n"
+              "import '../../../fixtures/catalog_fixtures.dart';\n"
+              "import '../../tool/boundaries.dart';\n"
+              "import 'sibling_test.dart';\n",
+        }),
+        isEmpty,
+      );
+      expect(
+        rules({
+          'test/features/catalog/data/a_test.dart':
+              "import '../../../lib/main.dart';\n",
+        }),
+        ['test-import-boundary'],
+      );
+    });
+
+    test('test/core may wire feature data layers (narrow exception)', () {
+      expect(
+        rules({
+          'test/core/network/auth_interceptor_test.dart': "import 'package:multistore_app/features/auth/data/auth_api.dart';\n",
+        }),
+        isEmpty,
+      );
+      expect(
+        rules({
+          'test/features/auth/data/auth_api_test.dart':
+              "import 'package:multistore_app/features/catalog/data/x.dart';\n",
+        }),
+        ['test-import-boundary'],
+      );
+    });
+  });
 }

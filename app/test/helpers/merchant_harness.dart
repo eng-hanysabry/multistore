@@ -8,7 +8,7 @@ import 'package:multistore_app/core/config/environment.dart';
 import 'package:multistore_app/core/network/providers.dart';
 import 'package:multistore_app/core/routing/app_router.dart';
 import 'package:multistore_app/core/storage/token_storage.dart';
-import 'package:multistore_app/features/auth/application/session_controller.dart';
+import 'package:multistore_app/features/auth/auth.dart';
 
 import 'fake_auth_repository.dart';
 import 'fake_http_adapter.dart';

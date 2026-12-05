@@ -8,9 +8,8 @@ import 'package:multistore_app/core/network/api_client.dart';
 import 'package:multistore_app/core/network/auth_interceptor.dart';
 import 'package:multistore_app/core/network/dio_factory.dart';
 import 'package:multistore_app/core/network/refresh_coordinator.dart';
-import 'package:multistore_app/features/auth/application/session_controller.dart';
+import 'package:multistore_app/features/auth/auth.dart';
 import 'package:multistore_app/features/auth/data/auth_api.dart';
-import 'package:multistore_app/features/auth/domain/auth_models.dart';
 
 import '../../helpers/fake_http_adapter.dart';
 

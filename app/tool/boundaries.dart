@@ -64,11 +64,66 @@ bool _isParallelInfra(String i) =>
 
 /// [files] maps a path relative to the app root (for example `lib/features/catalog/domain/x.dart`)
 /// to its text.
+/// IP-7 M8 Test Import Boundaries for one `test/` file: a feature test may
+/// use its own feature's internals, another feature only through its barrel,
+/// and shared test code only through the approved `helpers/` and `tool/`
+/// paths (the checker libraries are tested through `tool/`).
+void _checkTestImports(String path, List<String> imports, List<Violation> out) {
+  final ownFeature = RegExp(r'^test/features/([^/]+)/')
+      .firstMatch(path)
+      ?.group(1);
+  // Narrow documented exception (IP-7 M8): test/core/ tests the shared core
+  // wiring itself, which legitimately constructs feature data-layer pieces
+  // (for example AuthApi for the refresh path). Feature and helper tests
+  // get no such exception.
+  final inCoreTest = path.startsWith('test/core/');
+  for (final i in imports) {
+    if (i.startsWith('${_pkg}features/')) {
+      final target = i.substring('${_pkg}features/'.length).split('/');
+      final other = target.first;
+      if (other != ownFeature && !inCoreTest) {
+        final isBarrel = target.length == 2 && target[1] == '$other.dart';
+        if (!isBarrel) {
+          out.add(
+            Violation(
+              'test-import-boundary',
+              path,
+              'tests may import another feature only through its barrel: $i',
+            ),
+          );
+        }
+      }
+    } else if (!i.startsWith('package:') && !i.startsWith('dart:')) {
+      // Relative import: same-directory siblings are fine; anything that
+      // climbs must land in the approved shared test directories:
+      // helpers/ (fakes and harnesses), fixtures/ (shared data fixtures)
+      // and tool/ (the checker libraries under test).
+      if (!i.contains('..')) continue;
+      final norm = i.replaceAll(RegExp(r'^(?:\./|\.\./)+'), '');
+      if (!norm.startsWith('helpers/') &&
+          !norm.startsWith('fixtures/') &&
+          !norm.startsWith('tool/')) {
+        out.add(
+          Violation(
+            'test-import-boundary',
+            path,
+            'tests may import shared code only from helpers/, fixtures/ or tool/: $i',
+          ),
+        );
+      }
+    }
+  }
+}
+
 List<Violation> checkBoundaries(Map<String, String> files) {
   final out = <Violation>[];
   files.forEach((path, source) {
-    if (!path.startsWith('lib/')) return;
     final imports = importsOf(source);
+    if (path.startsWith('test/')) {
+      _checkTestImports(path, imports, out);
+      return;
+    }
+    if (!path.startsWith('lib/')) return;
     final inDomain = RegExp(r'^lib/features/[^/]+/domain/').hasMatch(path);
     final inPresentation = RegExp(r'^lib/features/[^/]+/presentation/')
         .hasMatch(path);
