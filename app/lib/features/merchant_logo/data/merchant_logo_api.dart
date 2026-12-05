@@ -53,12 +53,26 @@ class MerchantLogoApi {
   }
 
   /// MerchantLogoController_remove (204). Sends an Idempotency-Key. The
-  /// backend also answers 204 when there is no logo (idempotent).
-  Future<void> remove(String tenantCode, {required String idempotencyKey}) =>
-      _client.deleteNoContent(
-        _path(tenantCode),
-        headers: {_idempotencyHeader: idempotencyKey},
-      );
+  /// backend also answers 204 when there is no logo (idempotent). [cancel]
+  /// aborts the request at the transport (same [OperationCancel] wiring as
+  /// the upload); a cancelled request does NOT prove the server kept the
+  /// logo, so the caller treats it as outcome unknown and keeps the key.
+  Future<void> remove(
+    String tenantCode, {
+    required String idempotencyKey,
+    OperationCancel? cancel,
+  }) {
+    RequestCancel? request;
+    if (cancel != null) {
+      request = RequestCancel();
+      cancel.attach(request.cancel);
+    }
+    return _client.deleteNoContent(
+      _path(tenantCode),
+      headers: {_idempotencyHeader: idempotencyKey},
+      cancel: request,
+    );
+  }
 
   /// PublicBrandingController_serveLogo: GET /t/{tc}/branding/logo?size=...
   /// The session token is attached by the shared client; the backend decides

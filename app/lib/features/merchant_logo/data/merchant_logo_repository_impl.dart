@@ -31,8 +31,11 @@ class MerchantLogoRepositoryImpl implements MerchantLogoRepository {
   );
 
   @override
-  Future<void> remove(String tenantCode, {required String idempotencyKey}) =>
-      _api.remove(tenantCode, idempotencyKey: idempotencyKey);
+  Future<void> remove(
+    String tenantCode, {
+    required String idempotencyKey,
+    OperationCancel? cancel,
+  }) => _api.remove(tenantCode, idempotencyKey: idempotencyKey, cancel: cancel);
 
   @override
   Future<Uint8List> logoBytes(String tenantCode) => _api.logoBytes(tenantCode);

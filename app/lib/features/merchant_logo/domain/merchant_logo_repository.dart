@@ -20,8 +20,14 @@ abstract class MerchantLogoRepository {
     OperationCancel? cancel,
   });
 
-  /// DELETE /t/{tc}/merchant/branding/logo (204, idempotent).
-  Future<void> remove(String tenantCode, {required String idempotencyKey});
+  /// DELETE /t/{tc}/merchant/branding/logo (204, idempotent). [cancel]
+  /// aborts the request at the transport; the outcome is then unknown, so
+  /// the caller keeps the idempotency key for the retry.
+  Future<void> remove(
+    String tenantCode, {
+    required String idempotencyKey,
+    OperationCancel? cancel,
+  });
 
   /// The current logo bytes (display rendition) through the tenant-scoped
   /// public path the backend defines.

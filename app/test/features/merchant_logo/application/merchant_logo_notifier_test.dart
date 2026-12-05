@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:multistore_app/core/branding/branding_revision.dart';
 import 'package:multistore_app/core/network/providers.dart';
 import 'package:multistore_app/features/merchant_branding/merchant_branding.dart';
+import 'package:multistore_app/features/merchant_logo/domain/merchant_logo_repository.dart';
 import 'package:multistore_app/features/merchant_logo/merchant_logo.dart';
 import 'package:multistore_app/features/merchant_media/merchant_media.dart';
 
@@ -16,12 +18,69 @@ import '../../../helpers/merchant_harness.dart';
 
 const _tenants = '/me/merchant/tenants';
 
+/// Scripted repository behind test-controlled gates (M7 R-04). The fake
+/// "transport" never applies the cancellation it is asked for, so the test
+/// decides exactly when a response arrives: the lost-cancellation race in
+/// which a 2xx lands after the provider was rebuilt or disposed.
+class _GatedRepo implements MerchantLogoRepository {
+  int uploadCalls = 0;
+  int removeCalls = 0;
+  int bytesCalls = 0;
+  String? lastUploadKey;
+  String? lastRemoveKey;
+  OperationCancel? lastUploadCancel;
+  OperationCancel? lastRemoveCancel;
+  Completer<StoreLogo>? uploadGate;
+  Completer<void>? removeGate;
+
+  @override
+  Future<StoreLogo> upload(
+    String tenantCode, {
+    required Uint8List bytes,
+    required ImageKind kind,
+    required String idempotencyKey,
+    void Function(int sent, int total)? onProgress,
+    OperationCancel? cancel,
+  }) {
+    uploadCalls++;
+    lastUploadKey = idempotencyKey;
+    lastUploadCancel = cancel;
+    return uploadGate!.future;
+  }
+
+  @override
+  Future<void> remove(
+    String tenantCode, {
+    required String idempotencyKey,
+    OperationCancel? cancel,
+  }) {
+    removeCalls++;
+    lastRemoveKey = idempotencyKey;
+    lastRemoveCancel = cancel;
+    return removeGate!.future;
+  }
+
+  @override
+  Future<Uint8List> logoBytes(String tenantCode) async {
+    bytesCalls++;
+    return tinyPng;
+  }
+}
+
 class _Rig {
-  _Rig({String? role = 'MERCHANT', bool seed = true}) {
+  _Rig({
+    String? role = 'MERCHANT',
+    bool seed = true,
+    MerchantLogoRepository? repo,
+  }) {
     h = MerchantHarness(
       role: role,
       seed: seed,
-      overrides: [productImageSourceProvider.overrideWithValue(source)],
+      overrides: [
+        productImageSourceProvider.overrideWithValue(source),
+        if (repo != null)
+          merchantLogoRepositoryProvider.overrideWithValue(repo),
+      ],
     );
     branding = FakeBrandingBackend();
     logo = FakeLogoBackend(branding);
@@ -382,6 +441,7 @@ void main() {
       expect(withLogo.s.logoBytes, isNotNull);
       withLogo.source.queue.add(PickOutcome.picked(tinyPng));
       await withLogo.n.pick();
+      final before = withLogo.revision;
       withLogo.logo.failNext(
         (m, p) => m == 'POST',
         FakeLogoBackend.error(500, 'STORAGE_FAILURE'),
@@ -391,6 +451,11 @@ void main() {
       expect(withLogo.s.logoId, FakeLogoBackend.logoId(9));
       expect(withLogo.s.logoBytes, isNotNull);
       expect(withLogo.s.pending, isNotNull); // retry without picking again
+      expect(
+        withLogo.revision,
+        before,
+        reason: 'a failed replace refreshes nothing',
+      );
     });
 
     test(
@@ -477,6 +542,8 @@ void main() {
         expect(result.ok, isTrue);
         expect(r.s.logoId, isNull);
         expect(r.s.logoBytes, isNull);
+        expect(r.s.operation, isNull);
+        expect(r.s.actionFailure, isNull);
         expect(r.logo.count('DELETE'), 1);
         expect(
           r.h.container
@@ -497,18 +564,23 @@ void main() {
       expect(r.logo.count('DELETE'), 0);
     });
 
-    test('a failed remove keeps the current logo', () async {
-      r.withRecord(logoId: FakeLogoBackend.logoId(9));
-      await r.open();
-      r.logo.failNext(
-        (m, p) => m == 'DELETE',
-        FakeLogoBackend.error(500, 'STORAGE_FAILURE'),
-      );
-      final failed = await r.n.remove();
-      expect(failed.ok, isFalse);
-      expect(r.s.logoId, FakeLogoBackend.logoId(9));
-      expect(r.s.logoBytes, isNotNull);
-    });
+    test(
+      'a failed remove keeps the current logo and bumps no revision',
+      () async {
+        r.withRecord(logoId: FakeLogoBackend.logoId(9));
+        await r.open();
+        final before = r.revision;
+        r.logo.failNext(
+          (m, p) => m == 'DELETE',
+          FakeLogoBackend.error(500, 'STORAGE_FAILURE'),
+        );
+        final failed = await r.n.remove();
+        expect(failed.ok, isFalse);
+        expect(r.s.logoId, FakeLogoBackend.logoId(9));
+        expect(r.s.logoBytes, isNotNull);
+        expect(r.revision, before, reason: 'a failed remove refreshes nothing');
+      },
+    );
   });
 
   group('revision is bumped only after a confirmed write', () {
@@ -525,6 +597,221 @@ void main() {
       await r.n.submit();
       await r.h.settle();
       expect(r.revision, before);
+    });
+  });
+
+  group('R-04: remove cancellation and stale write results', () {
+    test('remove is cancelled at the TRANSPORT when the provider lifecycle '
+        'changes (session sign-out)', () async {
+      r.withRecord(logoId: FakeLogoBackend.logoId(9));
+      await r.open();
+      CancelToken? seenToken;
+      final previous = r.h.adapter.handler!;
+      r.h.adapter.handler = (o, b) {
+        if (o.method == 'DELETE' &&
+            o.uri.path.endsWith('/merchant/branding/logo')) {
+          seenToken = o.cancelToken;
+        }
+        return previous(o, b);
+      };
+      final gate = Completer<void>();
+      r.logo.failNext(
+        (m, p) => m == 'DELETE',
+        FakeResponse(204, '', gate: gate.future),
+      );
+      final future = r.n.remove();
+      await r.h.settle();
+      expect(r.s.operation, LogoOperation.remove);
+      expect(r.h.adapter.methods, contains('DELETE'));
+      final before = r.revision;
+      // The session ends while the DELETE is in flight: the provider is
+      // disposed, which must abort the request itself, not only drop the
+      // result.
+      await r.h.container.read(sessionControllerProvider.notifier).signOut();
+      await r.h.settle();
+      // The request's own Dio CancelToken proves the cancellation reached
+      // the transport layer.
+      expect(seenToken, isNotNull);
+      expect(seenToken!.isCancelled, isTrue);
+      // The future resolves WITHOUT the gate ever being completed: only a
+      // real transport abort can release it (a state guard alone would
+      // leave it hanging on the response).
+      final result = await future;
+      expect(result.ok, isFalse);
+      expect(result.failure?.kind, MediaFailureKind.cancelled);
+      expect(result.failure?.outcomeUnknown, isTrue);
+      expect(r.revision, before);
+      gate.complete();
+    });
+
+    test(
+      'stale remove: a 204 that lands after dispose never reports success',
+      () async {
+        final repo = _GatedRepo();
+        final rig = _Rig(repo: repo);
+        addTearDown(rig.dispose);
+        rig.withRecord(logoId: FakeLogoBackend.logoId(9));
+        await rig.open();
+        repo.removeGate = Completer<void>();
+        final future = rig.n.remove();
+        await rig.h.settle();
+        expect(repo.removeCalls, 1);
+        final before = rig.revision;
+        // The provider is disposed while the DELETE is unanswered. The
+        // disposal asks for cancellation, but this fake transport ignores
+        // it: the response still arrives (the lost race).
+        rig.h.container.invalidate(merchantLogoProvider('acme'));
+        await rig.h.settle();
+        expect(repo.lastRemoveCancel!.isCancelled, isTrue);
+        repo.removeGate!.complete();
+        final result = await future;
+        await rig.h.settle();
+        // The caller never sees a stale success (so the UI never shows the
+        // success snackbar for it): the completion is reported cancelled.
+        expect(result.ok, isFalse);
+        expect(result.failure?.kind, MediaFailureKind.cancelled);
+        expect(rig.revision, before, reason: 'no refresh from a stale write');
+      },
+    );
+
+    test('stale remove: the late 204 mutates nothing — not the rebuilt state, '
+        'not the revision, not another store', () async {
+      final repo = _GatedRepo();
+      final rig = _Rig(repo: repo);
+      addTearDown(rig.dispose);
+      rig.h.adapter.onGet(
+        _tenants,
+        FakeResponse(200, [
+          tenantJson('acme', 'Acme'),
+          tenantJson('beta', 'Beta'),
+        ]),
+        replace: true,
+      );
+      // The fake branding record is the acme store only.
+      rig.withRecord(logoId: FakeLogoBackend.logoId(9));
+      rig.h.adapter.onGet(
+        '/t/beta/merchant/branding',
+        const FakeResponse(200, ''),
+      );
+      await rig.open();
+      rig.h.container.listen(merchantLogoProvider('beta'), (_, _) {});
+      await rig.h.settle();
+      await rig.h.settle();
+      expect(rig.s.logoId, FakeLogoBackend.logoId(9));
+      expect(rig.s.logoBytes, isNotNull);
+      final acmeRevision = rig.revision;
+      final betaRevision = rig.h.container.read(
+        brandingRevisionProvider('beta'),
+      );
+      repo.removeGate = Completer<void>();
+      final future = rig.n.remove();
+      await rig.h.settle();
+      rig.h.container.invalidate(merchantLogoProvider('acme'));
+      await rig.h.settle();
+      repo.removeGate!.complete();
+      final result = await future;
+      await rig.h.settle();
+      await rig.h.settle();
+      expect(result.ok, isFalse);
+      // The rebuilt acme state still shows the logo from the branding
+      // record: the stale 204 cleared nothing.
+      final acme = rig.h.container.read(merchantLogoProvider('acme'));
+      expect(acme.logoId, FakeLogoBackend.logoId(9));
+      expect(acme.logoBytes, isNotNull);
+      expect(acme.operation, isNull);
+      expect(acme.actionFailure, isNull);
+      // No revision bump for either store.
+      expect(rig.revision, acmeRevision);
+      expect(
+        rig.h.container.read(brandingRevisionProvider('beta')),
+        betaRevision,
+      );
+      // The other store's state is untouched.
+      final beta = rig.h.container.read(merchantLogoProvider('beta'));
+      expect(beta.logoId, isNull);
+      expect(beta.operation, isNull);
+    });
+
+    test('a cancelled remove keeps its idempotency key: the retry of the same '
+        'removal intent reuses it', () async {
+      r.withRecord(logoId: FakeLogoBackend.logoId(9));
+      await r.open();
+      final gate = Completer<void>();
+      r.logo.failNext(
+        (m, p) => m == 'DELETE',
+        FakeResponse(204, '', gate: gate.future),
+      );
+      final first = r.n.remove();
+      await r.h.settle();
+      expect(r.s.operation, LogoOperation.remove);
+      final before = r.revision;
+      // The user cancels while the request is in flight: the outcome is
+      // unknown (the server may have removed the logo already).
+      r.n.cancelOperation();
+      final cancelled = await first;
+      expect(cancelled.ok, isFalse);
+      expect(cancelled.failure?.kind, MediaFailureKind.cancelled);
+      expect(cancelled.failure?.outcomeUnknown, isTrue);
+      // Nothing is claimed: the current logo is still shown.
+      expect(r.s.logoId, FakeLogoBackend.logoId(9));
+      expect(r.s.logoBytes, isNotNull);
+      expect(r.revision, before);
+      gate.complete();
+      // The retry of the SAME removal reuses the SAME idempotency key;
+      // a cancelled attempt must not mint a new intent.
+      final retried = await r.n.remove();
+      await r.h.settle();
+      await r.h.settle();
+      expect(retried.ok, isTrue);
+      final keys = r.logo.seen
+          .where((x) => x.method == 'DELETE')
+          .map((x) => x.key)
+          .toList();
+      expect(keys, hasLength(2));
+      expect(keys.first, isNotNull);
+      expect(keys.first, keys.last);
+      expect(r.s.logoId, isNull);
+      expect(r.revision, before + 1);
+    });
+
+    test('stale submit: a 201 that lands after dispose never reports success '
+        'and applies nothing', () async {
+      final repo = _GatedRepo();
+      final rig = _Rig(repo: repo);
+      addTearDown(rig.dispose);
+      rig.withRecord();
+      await rig.open();
+      rig.source.queue.add(PickOutcome.picked(tinyPng));
+      await rig.n.pick();
+      expect(rig.s.pending, isNotNull);
+      repo.uploadGate = Completer<StoreLogo>();
+      final future = rig.n.submit();
+      await rig.h.settle();
+      expect(repo.uploadCalls, 1);
+      final before = rig.revision;
+      // The provider is disposed while the upload is unanswered; the fake
+      // transport ignores the cancellation, so the 201 still arrives (the
+      // narrow path the epoch guard must close even when Dio cancellation
+      // is real).
+      rig.h.container.invalidate(merchantLogoProvider('acme'));
+      await rig.h.settle();
+      expect(repo.lastUploadCancel!.isCancelled, isTrue);
+      repo.uploadGate!.complete(
+        StoreLogo(id: FakeLogoBackend.logoId(1), contentType: 'image/webp'),
+      );
+      final result = await future;
+      await rig.h.settle();
+      expect(result.ok, isFalse);
+      expect(result.failure?.kind, MediaFailureKind.cancelled);
+      // The stale 201 applied nothing: no logo id, no bytes fetch, no
+      // revision bump, no failure banner on the rebuilt provider.
+      final acme = rig.h.container.read(merchantLogoProvider('acme'));
+      expect(acme.logoId, isNull);
+      expect(acme.logoBytes, isNull);
+      expect(acme.pending, isNull);
+      expect(acme.actionFailure, isNull);
+      expect(rig.revision, before);
+      expect(repo.bytesCalls, 0);
     });
   });
 }

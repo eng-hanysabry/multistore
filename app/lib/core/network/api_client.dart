@@ -145,14 +145,20 @@ class ApiClient {
   /// DELETEs [path]; the body is ignored (the contract answers 204). Throws
   /// an [AppError] via [mapDioException] for transport/HTTP failures.
   /// [headers] adds per-request headers (for example `Idempotency-Key`).
+  /// [cancel] aborts the request at the transport exactly like the other
+  /// verbs: a cancelled request surfaces as an [UnexpectedError] the caller
+  /// tells apart via [RequestCancel.isCancelled]. Cancellation does not
+  /// prove the server did not apply the delete; the outcome is unknown.
   Future<void> deleteNoContent(
     String path, {
     Map<String, String>? headers,
+    RequestCancel? cancel,
   }) async {
     try {
       await _dio.delete<Object?>(
         path,
         options: headers == null ? null : Options(headers: headers),
+        cancelToken: cancel?._token,
       );
     } on DioException catch (e) {
       throw mapDioException(e);

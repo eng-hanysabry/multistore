@@ -110,6 +110,13 @@ class MerchantLogoState {
 /// success is announced before the 201. After a confirmed write the branding
 /// record is reloaded and the M5 per-store revision is bumped, so the public
 /// store view refetches THAT store only; no second cache is created.
+///
+/// Both writes are cancelled at the transport when this provider is rebuilt
+/// or disposed. Cancellation does not prove the server did not apply the
+/// write, so the outcome is treated as unknown: no success is reported, the
+/// idempotency key is kept, and a write whose answer arrives after the
+/// provider went stale applies nothing and reports cancelled instead of
+/// success (M7 R-04).
 class MerchantLogoNotifier extends Notifier<MerchantLogoState> {
   MerchantLogoNotifier(this.tenantCode);
 
@@ -363,8 +370,9 @@ class MerchantLogoNotifier extends Notifier<MerchantLogoState> {
     state = state.copyWith(pending: null, actionFailure: null);
   }
 
-  /// Cancels the upload in flight. The outcome is then unknown, so the
-  /// selected image is kept and the user retries or reloads.
+  /// Cancels the write in flight (upload or remove). The outcome is then
+  /// unknown, so the selected image and the current logo are kept and the
+  /// user retries with the same idempotency key or reloads.
   void cancelOperation() => _cancel?.cancel();
 
   // -------------------------------------------------------------- writes
@@ -430,8 +438,16 @@ class MerchantLogoNotifier extends Notifier<MerchantLogoState> {
         );
         unawaited(_loadBytes(logo.id));
         _afterConfirmedWrite();
+        return const MediaActionResult.success();
       }
-      return const MediaActionResult.success();
+      // The 201 arrived after a rebuild or dispose made this write stale:
+      // the server may have the logo, but it is not THIS provider's
+      // success. Apply nothing and report the stale completion as
+      // cancelled, so no success snackbar and no state or revision change
+      // comes from an operation that no longer belongs here.
+      return const MediaActionResult.failed(
+        MediaFailure(MediaFailureKind.cancelled),
+      );
     } catch (e) {
       return _writeFailed(
         e,
@@ -444,13 +460,19 @@ class MerchantLogoNotifier extends Notifier<MerchantLogoState> {
 
   /// Removes the current logo (the backend answers 204 also when there is
   /// none; the action only exists while a logo is shown). The current logo
-  /// stays on screen until the backend confirms the removal.
+  /// stays on screen until the backend confirms the removal. The request is
+  /// cancelled at the transport when this provider is rebuilt or disposed
+  /// (same [OperationCancel] wiring as the upload): the outcome is then
+  /// UNKNOWN, because the server may have applied the delete, so the
+  /// idempotency key is kept and the same key is reused by the retry.
   Future<MediaActionResult> remove() async {
     if (state.status != MerchantLogoStatus.ready ||
         state.busy ||
         state.logoId == null) {
       return const MediaActionResult.ignored();
     }
+    final cancel = OperationCancel();
+    _cancel = cancel;
     state = state.copyWith(
       operation: LogoOperation.remove,
       actionFailure: null,
@@ -461,8 +483,10 @@ class MerchantLogoNotifier extends Notifier<MerchantLogoState> {
       await _repo.remove(
         tenantCode,
         idempotencyKey: _keys.putIfAbsent(intent, newIdempotencyKey),
+        cancel: cancel,
       );
       _keys.remove(intent);
+      _cancel = null;
       if (_live && mine == _epoch) {
         _appliedLogoId = null;
         _appliedBytes = null;
@@ -474,10 +498,23 @@ class MerchantLogoNotifier extends Notifier<MerchantLogoState> {
           operation: null,
         );
         _afterConfirmedWrite();
+        return const MediaActionResult.success();
       }
-      return const MediaActionResult.success();
+      // The 204 arrived after a rebuild or dispose made this write stale:
+      // the removal may well have happened server-side, but it is not THIS
+      // provider's success. Apply nothing and report the stale completion
+      // as cancelled, so no success snackbar and no state or revision
+      // change comes from an operation that no longer belongs here.
+      return const MediaActionResult.failed(
+        MediaFailure(MediaFailureKind.cancelled),
+      );
     } catch (e) {
-      return _writeFailed(e, intent: intent, mine: mine, cancelled: false);
+      return _writeFailed(
+        e,
+        intent: intent,
+        mine: mine,
+        cancelled: cancel.isCancelled,
+      );
     }
   }
 
