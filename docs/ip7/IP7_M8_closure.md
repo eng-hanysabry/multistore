@@ -52,3 +52,47 @@ G-12 OPEN, G-16 OPEN, G-21 OPEN. STM-22 VERIFIED — Local Evidence Only (IP6_pl
 ## 9. Stop state
 
 Draft PR #7 open, not converted, not merged, branch not deleted. Awaiting her separate authorization for whatever comes next. No IP-8, IP-9, M9 or backend remediation started.
+
+## Post-Closure Hardening Review
+
+Authorized separately after closure (her 6-message brief, 2026-12-05 ~22:08 EET, sections 0-11): two issues from the independent review of PR #7 — the overly broad test/core/** exception and the dependency inventory's lack of an independent baseline check — plus an architectural review of the two M8 barrel changes. PR #7 stayed Draft throughout; no merge authorized.
+
+### Original issue 1: blanket test/core/** bypass
+
+`tool/boundaries.dart` carried `final inCoreTest = path.startsWith('test/core/')`, which skipped the cross-feature internal-import check for every file under test/core/** — any feature internal could be imported from any Core test. That was broader than the documented rationale.
+
+Correction: the blanket bypass is replaced by an exact allowlist, `allowedCoreTestInternalImports` — (test file, import) pairs with per-entry rationale. Inspection of every actual import under app/test/core/** found exactly one legitimate internal cross-feature import, now the sole allowlist entry:
+
+- `test/core/network/auth_interceptor_test.dart` → `package:multistore_app/features/auth/data/auth_api.dart`: the interceptor refresh-path test must build the real AuthApi over FakeHttpAdapter to verify end-to-end token refresh over HTTP; the AuthRepository contract would replace the real HTTP exercise with a fake and lose the integration coverage. (Its other feature import, the auth barrel, was always allowed.)
+
+No whole-directory or whole-feature permission remains; an unlisted internal import from any test/core/** file is a violation; feature and helper tests get no exception (keys are exact test/core paths).
+
+### Original issue 2: inventory trusted without a baseline check
+
+The Dependency Guard compared pubspec.yaml against tool/approved_dependencies.txt, so editing both files could smuggle a package through. Correction: the guard now retrieves the baseline from Git itself — `git show bd17ceab9310298fb49afb96e3b977720b703fff:app/pubspec.yaml` (pinned SHA is a constant in the guard, never inferred from the branch or a mutable file) — and requires the approved inventory to match the baseline package set exactly, in both directions, before the current pubspec is checked against it. Pinned M8 base SHA: **bd17ceab9310298fb49afb96e3b977720b703fff**. Final approved package count: **14** (unchanged; no package added or removed; pubspec.yaml and pubspec.lock untouched). App CI checkout now uses fetch-depth: 0 so the pinned commit is retrievable — the only workflow change.
+
+### Barrel review outcome (Objective C)
+
+All three M8 exports retained; no barrel file changed in hardening.
+
+- auth.dart → auth_models.dart (AuthRole, AuthTokens) and auth_repository.dart (AuthRepository contract): the domain contract and models are the canonical public API surface; the real consumer is test/helpers/fake_auth_repository.dart (FakeAuthRepository implements AuthRepository through the barrel), plus Core/feature tests implementing fakes through it. Removing the export would force internal imports, which Test Import Boundaries forbid.
+- catalog.dart → catalogRepositoryProvider: Riverpod's repository-override injection point is a genuine public feature integration point; the real consumer is test/helpers/test_app.dart (overrideWithValue for cross-feature harnesses such as the favorites tests). The barrel already exposed `PagedState` from the same file at the M8 base, so widening the existing `show` by one symbol is the smallest possible API addition; the alternative (helpers importing presentation/catalog_providers.dart directly) is exactly what the boundary rule forbids.
+
+### New tests and negative fixtures
+
+- test/tool/boundaries_test.dart: 7 hardening fixtures — exact allowlisted import accepted; unapproved internal import from the same Core file rejected; internal import rejected from a different Core file; feature test cannot use the Core exception; cross-feature barrel from a Core test accepted; same-feature internals accepted; helpers/tool imports accepted. (22 tests in the file, all passing.)
+- test/tool/dependency_guard_test.dart: 5 hardening fixtures — the real 14-package inventory matches the pinned baseline read from git; inventory-only addition fails; baseline-package removal fails; version-only change passes; SDK entries parsed as package names. (11 tests in the file, all passing.) Tamper behavior also demonstrated end-to-end against the runner (both directions exit 1 naming the package, the mismatch side, the baseline commit and the remediation).
+
+### Modified files and commits
+
+- b60e4a8 "M8 hardening: scope core test import exceptions": app/tool/boundaries.dart, app/test/tool/boundaries_test.dart.
+- 6afb3e9 "M8 hardening: pin dependency inventory to base": app/tool/dependency_guard.dart, app/tool/check_dependencies.dart, app/test/tool/dependency_guard_test.dart, .github/workflows/app.yml (fetch-depth: 0 only).
+- This addendum is the third hardening commit. No existing M8 commit was amended, rebased or force-pushed. No lib/ file changed; no M8 behavior changed.
+
+### Local validation (hardening head)
+
+format clean; analyze --fatal-warnings --fatal-infos clean; boundary check 245 files 0 violations; dependency guard baseline bd17cea verified, 14 approved / 14 declared / 0 unapproved; ARB parity unchanged (342 keys, 0 mismatches — no ARB file touched). Full suite **1136/1136 pass** (1125 + 11 new hardening tests). Coverage **LH=5884, LF=6371 = 92.36%** (unchanged, ≥ 91.5%).
+
+### CI and stop state
+
+The final App CI run on the hardening head SHA and its run ID are recorded in the hardening report (recording them here would require another commit, which would itself move the head — the same fixed-point pattern as section 4 above). API CI remains absent by path filter. PR #7 remains Draft, open and unmerged; the branch is not deleted. Gates and deferred statuses unchanged. Awaiting her separate authorization.
