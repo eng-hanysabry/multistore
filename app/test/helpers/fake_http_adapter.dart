@@ -36,6 +36,11 @@ class FakeHttpAdapter implements HttpClientAdapter {
     routes.putIfAbsent(path, () => []).add(response);
   }
 
+  void onPatch(String path, FakeResponse response, {bool replace = false}) {
+    if (replace) routes.remove(path);
+    routes.putIfAbsent(path, () => []).add(response);
+  }
+
   /// Headers seen per request (same order as [requests]).
   final headersSeen = <Map<String, dynamic>>[];
 

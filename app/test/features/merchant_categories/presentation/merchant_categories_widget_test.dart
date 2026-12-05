@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../helpers/fake_category_backend.dart';
@@ -393,6 +394,95 @@ void main() {
       final arKeys = key.allMatches(ar).map((m) => m.group(1)).toSet();
       expect(enKeys, isNotEmpty);
       expect(arKeys, enKeys);
+    });
+  });
+
+  group('two-tenant isolation (IP-7 M8)', () {
+    testWidgets('tenant switch: beta lists its own categories, none of acme', (
+      t,
+    ) async {
+      final app = MerchantApp();
+      final acme = FakeCategoryBackend()
+        ..add('Shoes', status: 'PUBLISHED')
+        ..add('Boots');
+      final beta = FakeCategoryBackend(tenantCode: 'beta')
+        ..add('Hats', status: 'PUBLISHED');
+      app.adapter.handler = (o, b) => acme.handle(o, b) ?? beta.handle(o, b);
+      app.adapter.onGet(
+        _tenants,
+        FakeResponse(200, [
+          tenantJson('acme', 'Acme'),
+          tenantJson('beta', 'Beta'),
+        ]),
+      );
+      tall(t);
+      await app.pump(t, location: '/m/acme/categories');
+      expect(find.textContaining('Shoes'), findsOneWidget);
+      expect(find.textContaining('Boots'), findsOneWidget);
+      GoRouter.of(t.element(find.byType(Scaffold).first))
+          .go('/m/beta/categories');
+      await t.pumpAndSettle();
+      expect(find.textContaining('Hats'), findsOneWidget);
+      expect(find.textContaining('Shoes'), findsNothing);
+      expect(find.textContaining('Boots'), findsNothing);
+      expect(beta.count('GET'), 1);
+    });
+
+    testWidgets('a late response for the previous store cannot overwrite the '
+        'current store', (t) async {
+      final app = MerchantApp();
+      final acme = FakeCategoryBackend()..add('Shoes', status: 'PUBLISHED');
+      final beta = FakeCategoryBackend(tenantCode: 'beta')
+        ..add('Hats', status: 'PUBLISHED');
+      final gate = Completer<void>();
+      app.adapter.handler = (o, b) {
+        if (o.method == 'GET' && o.uri.path == acme.base) {
+          return FakeResponse(200, <Map<String, Object?>>[
+            <String, Object?>{
+              'id': 'cat-late',
+              'tenantId': 'tenant-internal',
+              'name': 'Shoes',
+              'status': 'PUBLISHED',
+              'publishedAt': '2026-11-30T08:00:00.000Z',
+              'createdBy': 'user-internal',
+              'createdAt': '2026-11-30T07:00:00.000Z',
+              'updatedAt': '2026-11-30T07:00:00.000Z',
+            },
+          ], gate: gate.future);
+        }
+        return acme.handle(o, b) ?? beta.handle(o, b);
+      };
+      app.adapter.onGet(
+        _tenants,
+        FakeResponse(200, [
+          tenantJson('acme', 'Acme'),
+          tenantJson('beta', 'Beta'),
+        ]),
+      );
+      tall(t);
+      await app.pump(t, location: '/m/acme/categories', settle: false);
+      for (
+        var i = 0;
+        i < 30 && !app.adapter.requests.any((u) => u.path == acme.base);
+        i++
+      ) {
+        await t.pump(const Duration(milliseconds: 20));
+      }
+      expect(
+        app.adapter.requests.any((u) => u.path == acme.base),
+        isTrue,
+        reason: 'the acme categories load is in flight',
+      );
+      GoRouter.of(t.element(find.byType(Scaffold).first))
+          .go('/m/beta/categories');
+      await t.pumpAndSettle();
+      expect(find.textContaining('Hats'), findsOneWidget);
+      gate.complete();
+      for (var i = 0; i < 10; i++) {
+        await t.pump(const Duration(milliseconds: 20));
+      }
+      expect(find.textContaining('Hats'), findsOneWidget);
+      expect(find.textContaining('Shoes'), findsNothing);
     });
   });
 }

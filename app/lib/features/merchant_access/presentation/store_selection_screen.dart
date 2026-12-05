@@ -6,6 +6,7 @@ import 'package:multistore_app/core/routing/app_router.dart';
 import 'package:multistore_app/design_system/components/state_views.dart';
 import 'package:multistore_app/core/network/providers.dart';
 import 'package:multistore_app/design_system/layout/directional.dart';
+import 'package:multistore_app/features/auth/auth.dart';
 import 'package:multistore_app/features/merchant_access/application/merchant_providers.dart';
 import 'package:multistore_app/features/merchant_access/presentation/merchant_access_views.dart';
 import 'package:multistore_app/features/merchant_access/presentation/merchant_error_text.dart';
@@ -14,6 +15,8 @@ import 'package:multistore_app/l10n/generated/app_localizations.dart';
 /// `/m/stores` (IP-7 M1 §6): only the stores the backend listed, with
 /// loading, success, empty, error and retry states. `access=revoked` (or a
 /// 403/404 on reload) shows the membership-loss banner above the list.
+/// IP-7 M8 (F-6): a still-restoring session shows loading, never a
+/// temporary Access Denied.
 class StoreSelectionScreen extends ConsumerWidget {
   const StoreSelectionScreen({super.key, this.accessRevoked = false});
 
@@ -24,6 +27,12 @@ class StoreSelectionScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final session = ref.watch(sessionControllerProvider);
+    if (session.status == SessionStatus.restoring) {
+      return Scaffold(
+        appBar: AppBar(title: Text(l10n.merchantStoresTitle)),
+        body: LoadingView(label: l10n.merchantLoading),
+      );
+    }
     if (session.isCustomer) {
       return MerchantAccessDeniedView(
         onBack: () => context.go(AppRoutes.entry),

@@ -6,6 +6,7 @@ import 'package:multistore_app/core/routing/app_router.dart';
 import 'package:multistore_app/design_system/components/state_views.dart';
 import 'package:multistore_app/design_system/layout/directional.dart';
 import 'package:multistore_app/core/network/providers.dart';
+import 'package:multistore_app/features/auth/auth.dart';
 import 'package:multistore_app/features/merchant_access/merchant_access.dart';
 import 'package:multistore_app/features/merchant_media/merchant_media.dart'
     show lostPickRecoveryProvider;
@@ -19,6 +20,9 @@ import 'package:multistore_app/l10n/generated/app_localizations.dart';
 /// The route parameter never grants access on its own: the store must be in
 /// the list the backend returned. While the list loads (or reloads after a
 /// switch) the shell shows loading and never the previous store.
+///
+/// IP-7 M8 (F-6): a still-restoring session shows loading, never a
+/// temporary Access Denied; only a resolved non-Merchant session is denied.
 class MerchantShellScreen extends ConsumerWidget {
   const MerchantShellScreen({super.key, required this.tenantCode});
 
@@ -80,6 +84,13 @@ class MerchantShellScreen extends ConsumerWidget {
     // Recovery can finish before this shell exists (the app starts at `/`):
     // a notice that is already pending is handled on the first build too.
     if (ref.read(lostPickRecoveryProvider).noticePending) notifyAfterFrame();
+    final session = ref.watch(sessionControllerProvider);
+    if (session.status == SessionStatus.restoring) {
+      return Scaffold(
+        appBar: AppBar(title: Text(l10n.merchantStoresTitle)),
+        body: LoadingView(label: l10n.merchantLoading),
+      );
+    }
     final store = ref.watch(merchantStoreProvider(tenantCode));
     switch (store.status) {
       case MerchantStoreStatus.denied:

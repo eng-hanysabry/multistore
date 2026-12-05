@@ -530,4 +530,55 @@ void main() {
       expect(r.backend.seen.last.body, <String, dynamic>{});
     });
   });
+
+  testWidgets('a late response for the previous store cannot overwrite the '
+      'current store (IP-7 M8)', (t) async {
+    final app = MerchantApp();
+    final acme = FakeContactBackend()
+      ..setStored(phone: _p, whatsapp: _w, email: _e);
+    final beta = FakeContactBackend(tenantCode: 'beta')
+      ..setStored(phone: '55555555');
+    final gate = Completer<void>();
+    app.adapter.handler = (o, b) {
+      if (o.method == 'GET' && o.uri.path == acme.base) {
+        return FakeResponse(200, <String, Object?>{
+          'phone': _p,
+          'whatsapp': _w,
+          'email': _e,
+        }, gate: gate.future);
+      }
+      return acme.handle(o, b) ?? beta.handle(o, b);
+    };
+    app.adapter.onGet(
+      _tenants,
+      FakeResponse(200, [
+        tenantJson('acme', 'Acme'),
+        tenantJson('beta', 'Beta'),
+      ]),
+    );
+    tall(t);
+    await app.pump(t, location: _route, settle: false);
+    for (
+      var i = 0;
+      i < 30 && !app.adapter.requests.any((u) => u.path == acme.base);
+      i++
+    ) {
+      await t.pump(const Duration(milliseconds: 20));
+    }
+    expect(
+      app.adapter.requests.any((u) => u.path == acme.base),
+      isTrue,
+      reason: 'the acme contact load is in flight',
+    );
+    GoRouter.of(t.element(find.byType(Scaffold).first)).go('/m/beta/contact');
+    await t.pumpAndSettle();
+    expect(_text(t, 'phoneField'), '55555555');
+    gate.complete();
+    for (var i = 0; i < 10; i++) {
+      await t.pump(const Duration(milliseconds: 20));
+    }
+    expect(_text(t, 'phoneField'), '55555555');
+    expect(_text(t, 'whatsappField'), '');
+    expect(_text(t, 'emailField'), '');
+  });
 }
