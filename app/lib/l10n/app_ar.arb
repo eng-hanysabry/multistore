@@ -7,6 +7,13 @@
   "storeEntryButton": "افتح المتجر",
   "storeEntryInvalid": "أدخل كود المتجر",
   "storeHomeTitle": "متجر {tenantCode}",
+  "@storeHomeTitle": {
+    "placeholders": {
+      "tenantCode": {
+        "type": "String"
+      }
+    }
+  },
   "categoriesTitle": "الأقسام",
   "categoriesEmpty": "لا توجد أقسام بعد",
   "productsTitle": "المنتجات",
@@ -24,6 +31,13 @@
   "errorTimeout": "انتهت مهلة الطلب. حاول مرة أخرى.",
   "rateLimitedTitle": "طلبات كثيرة جدًا",
   "rateLimitedWait": "يمكنك إعادة المحاولة بعد {seconds} ثانية",
+  "@rateLimitedWait": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
   "retry": "إعادة المحاولة",
   "back": "رجوع",
   "imageUnavailable": "الصورة غير متاحة",
@@ -42,10 +56,24 @@
   "authRegisterSuccess": "إذا كان هذا البريد يمكن تسجيله، فقد أرسلنا رمز التحقق.",
   "authVerifyTitle": "تفعيل البريد الإلكتروني",
   "authVerifyMessage": "أدخلي الرمز المكوّن من 6 أرقام المرسل إلى {email}.",
+  "@authVerifyMessage": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
   "authVerifyButton": "تفعيل",
   "authVerifySuccess": "تم تفعيل البريد. أهلًا بك!",
   "authResendButton": "إعادة إرسال الرمز",
   "authResendCooldown": "يمكنك إعادة الإرسال بعد {seconds} ثانية",
+  "@authResendCooldown": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
   "authResetRequestTitle": "إعادة تعيين كلمة المرور",
   "authResetRequestButton": "إرسال رمز إعادة التعيين",
   "authResetRequestSuccess": "إذا كان هذا البريد مسجلًا، فقد أرسلنا رمز إعادة التعيين.",

@@ -167,6 +167,43 @@ void main() {
     expect(find.text('No favorites yet'), findsOneWidget);
   });
 
+  testWidgets('Arabic: direction, content and remove stay correct (IP-7 M8)', (
+    tester,
+  ) async {
+    final repo = FakeFavoritesRepository()
+      ..firstPage = const CatalogPage(
+        items: [
+          FavoriteEntry(
+            productId: 'p1',
+            createdAt: 'c',
+            name: 'Green Tea',
+            priceAmount: '12.500',
+            priceCurrency: 'EGP',
+          ),
+        ],
+        nextCursor: null,
+      );
+    final storage = await customerStorage();
+    await tester.pumpWidget(
+      buildTestApp(
+        initialLocation: '/t/s1/favorites',
+        locale: const Locale('ar'),
+        tokenStorage: storage,
+        extraOverrides: [favoritesRepositoryProvider.overrideWithValue(repo)],
+      ),
+    );
+    await tester.pumpAndSettle();
+    final dir = Directionality.of(
+      tester.element(find.byKey(const Key('favoriteItem_p1'))),
+    );
+    expect(dir, TextDirection.rtl);
+    expect(find.text('Green Tea'), findsOneWidget);
+    // The remove affordance stays reachable and functional in RTL.
+    await tester.tap(find.byKey(const Key('favoriteButton_p1')));
+    await tester.pumpAndSettle();
+    expect(repo.removed, ['p1']);
+  });
+
   testWidgets('remove failure keeps the item and shows an error', (
     tester,
   ) async {
