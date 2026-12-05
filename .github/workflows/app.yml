@@ -15,6 +15,10 @@ jobs:
         working-directory: app
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Full history so the dependency guard can read the pinned M8
+          # baseline (git show bd17cea...:app/pubspec.yaml).
+          fetch-depth: 0
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

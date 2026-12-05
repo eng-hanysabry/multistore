@@ -6,6 +6,11 @@
 // an intentional update of `tool/approved_dependencies.txt`; editing the
 // inventory to smuggle a package in is exactly what review must catch.
 
+/// The exact original M8 base commit the approved inventory is pinned to.
+/// This value is part of the guard itself: it must never be inferred from
+/// the current branch or read from a mutable file.
+const pinnedBaselineCommit = 'bd17ceab9310298fb49afb96e3b977720b703fff';
+
 /// Declared package names in [pubspecYaml]: the union of `dependencies`,
 /// `dev_dependencies` and `dependency_overrides` entries (SDK packages such
 /// as flutter/flutter_test included). Section-scoped, indentation-based and
@@ -45,4 +50,36 @@ List<String> checkDependencies(String pubspecYaml, String inventory) {
       .where((name) => !approved.contains(name))
       .toList()
     ..sort();
+}
+
+/// Baseline-integrity result (IP-7 M8 hardening): both directions of the
+/// difference between the approved inventory and the package set declared
+/// in app/pubspec.yaml at [pinnedBaselineCommit].
+class InventoryMismatch {
+  const InventoryMismatch(this.notInBaseline, this.missingFromInventory);
+
+  /// In the inventory but not in the pinned baseline: an unauthorized
+  /// inventory-only addition, which must never authorize a package.
+  final List<String> notInBaseline;
+
+  /// In the pinned baseline but missing from the inventory: a silent
+  /// removal, which would drop baseline packages from the guard.
+  final List<String> missingFromInventory;
+
+  bool get isClean => notInBaseline.isEmpty && missingFromInventory.isEmpty;
+}
+
+/// Compares the approved inventory against the package names declared in
+/// the pinned baseline pubspec (retrieved from Git itself by the runner).
+/// The comparison is by package name only; version strings are ignored.
+InventoryMismatch checkInventoryAgainstBaseline(
+  String baselinePubspecYaml,
+  String inventory,
+) {
+  final baseline = declaredPackages(baselinePubspecYaml);
+  final approved = approvedPackages(inventory);
+  return InventoryMismatch(
+    approved.where((name) => !baseline.contains(name)).toList()..sort(),
+    baseline.where((name) => !approved.contains(name)).toList()..sort(),
+  );
 }
