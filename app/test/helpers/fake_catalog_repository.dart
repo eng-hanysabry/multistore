@@ -1,5 +1,5 @@
 import 'package:multistore_app/core/error/app_error.dart';
-import 'package:multistore_app/features/catalog/domain/catalog_models.dart';
+import 'package:multistore_app/features/catalog/catalog.dart';
 
 import '../fixtures/catalog_fixtures.dart';
 

@@ -127,6 +127,7 @@ Planned sequencing: one backend batch after M1/M2 covering branding + contact_de
 - Rate limiting: honor Retry-After; no client retry loops; no background jobs; search debounce keeps the app well under the provisional 60/60 s budget.
 - No Drive URLs, storage keys or media-key construction client-side; `imageUrl` rendered as given.
 - All security gates remain OPEN (G-12, G-16, G-21 explicitly); STM-22 remains NOT VERIFIED and must not be considered PASS because IP-6 started; DI-1 remains Deferred. This plan changes no gate state.
+- Correction (2026-12-05, M8 reconciliation): STM-22 is VERIFIED - Local Evidence Only per docs/evidence/ip6/IP6_minibatch_evidence.md (19 tests: 13 unit + 6 RLS, approved). The NOT VERIFIED wording above is the earlier point-in-time record. This is not production verification and closes no gate; G-16 stays OPEN.
 - Boundaries: local execution only; no staging/commit/push/PR; no `api/`, schema, migration or contract changes; no real Supabase/Google Drive/OAuth/credentials; no production API or credentials; no Vercel work.
 
 ## 11. Acceptance summary

@@ -2,9 +2,8 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:multistore_app/features/auth/application/session_controller.dart';
+import 'package:multistore_app/features/auth/auth.dart';
 import 'package:multistore_app/core/network/providers.dart';
-import 'package:multistore_app/features/auth/domain/auth_models.dart';
 import 'package:multistore_app/features/merchant_access/application/merchant_providers.dart';
 
 import '../../helpers/fake_http_adapter.dart';
@@ -351,6 +350,81 @@ void main() {
         await t.pumpAndSettle();
         expect(find.text('OldStore'), findsNothing);
         expect(a.container.read(merchantTenantsProvider).tenants, isEmpty);
+      },
+    );
+  });
+
+  group('session expiry during feature operations (IP-7 M8)', () {
+    const branding = '/t/acme/merchant/branding';
+    const record = <String, Object?>{
+      'displayName': 'Acme',
+      'primaryColor': '#112233',
+      'secondaryColor': null,
+      'logoMediaId': null,
+      'updatedAt': '2026-12-01T10:00:00.000Z',
+    };
+
+    testWidgets('screen load hits 401: refresh succeeds, content shows', (
+      t,
+    ) async {
+      final a = MerchantApp();
+      a.adapter.onPost(
+        '/auth/refresh',
+        FakeResponse(200, const AuthTokensFixture().merchantJson),
+      );
+      a.adapter.onGet(_path, _list([('acme', 'Acme')]));
+      a.adapter.onGet(
+        branding,
+        const FakeResponse(401, {'code': 'TOKEN_INVALID'}),
+      );
+      a.adapter.onGet(branding, const FakeResponse(200, record));
+      tall(t);
+      await a.pump(t, location: '/m/acme/branding');
+      expect(a.hits('/auth/refresh'), 1);
+      final field =
+          t.widget(find.byKey(const Key('brandingNameField'))) as TextField;
+      expect(field.controller!.text, 'Acme');
+      expect(
+        a.container.read(sessionControllerProvider).isMerchant,
+        isTrue,
+        reason: 'a recovered session stays a Merchant session',
+      );
+    });
+
+    testWidgets(
+      'save hits 401 and refresh fails: session cleared, back to login',
+      (t) async {
+        final a = MerchantApp();
+        a.adapter.onGet(_path, _list([('acme', 'Acme')]));
+        a.adapter.onGet(branding, const FakeResponse(200, record));
+        a.adapter.onPatch(
+          branding,
+          const FakeResponse(401, {'code': 'TOKEN_INVALID'}),
+        );
+        a.adapter.onPost(
+          '/auth/refresh',
+          const FakeResponse(401, {'code': 'TOKEN_INVALID'}),
+        );
+        tall(t);
+        await a.pump(t, location: '/m/acme/branding');
+        await t.enterText(find.byKey(const Key('brandingNameField')), 'New');
+        await t.pump();
+        await t.tap(find.byKey(const Key('brandingSaveButton')));
+        await t.pumpAndSettle();
+        expect(
+          a.container.read(sessionControllerProvider).status,
+          SessionStatus.guest,
+        );
+        expect(a.storage.session, isNull);
+        expect(a.location, startsWith('/m/login'));
+        var patches = 0;
+        for (var i = 0; i < a.adapter.requests.length; i++) {
+          if (a.adapter.requests[i].path == branding &&
+              a.adapter.methods[i] == 'PATCH') {
+            patches++;
+          }
+        }
+        expect(patches, 1, reason: 'no blind retry once the session is gone');
       },
     );
   });

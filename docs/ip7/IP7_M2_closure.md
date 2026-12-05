@@ -70,3 +70,5 @@ F-1 (MEDIUM) is fixed in 4005efc and verified by 13 regression tests.
 ## 7. Local state of this document
 
 Local doc update only. A patch was prepared. Not committed, not pushed.
+
+Clarification (2026-12-05, M8 reconciliation): the statement above was true when written; the document was subsequently committed in 18f7cf01f19df7bb6bfad2acf2953b627658b524 (2026-12-01, verified via git history) and is on main.

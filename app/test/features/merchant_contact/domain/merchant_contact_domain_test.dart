@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:multistore_app/features/branding/domain/contact_links.dart'
-    as public;
+import 'package:multistore_app/features/branding/branding.dart' as public;
 import 'package:multistore_app/features/merchant_contact/domain/contact_failure.dart';
 import 'package:multistore_app/features/merchant_contact/domain/merchant_contact.dart';
 import 'package:multistore_app/core/error/app_error.dart';

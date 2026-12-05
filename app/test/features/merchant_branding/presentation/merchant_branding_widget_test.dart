@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../helpers/fake_branding_backend.dart';
@@ -277,5 +278,95 @@ void main() {
     await _save(t);
     await t.pumpAndSettle();
     expect(find.byKey(const Key('brandingSaveButton')), findsNothing);
+  });
+
+  group('two-tenant isolation (IP-7 M8)', () {
+    testWidgets('tenant switch: beta shows its own state, none of acme', (
+      t,
+    ) async {
+      final app = MerchantApp();
+      final acme = FakeBrandingBackend()
+        ..setRecord(
+          name: 'Acme Store',
+          primary: '#112233',
+          secondary: '#AABBCC',
+        );
+      final beta = FakeBrandingBackend(tenantCode: 'beta'); // no record yet
+      app.adapter.handler = (o, b) => acme.handle(o, b) ?? beta.handle(o, b);
+      app.adapter.onGet(
+        _tenants,
+        FakeResponse(200, [
+          tenantJson('acme', 'Acme'),
+          tenantJson('beta', 'Beta'),
+        ]),
+      );
+      tall(t);
+      await app.pump(t, location: '/m/acme/branding');
+      expect(_text(t, 'brandingNameField'), 'Acme Store');
+      expect(_text(t, 'brandingPrimaryField'), '#112233');
+      GoRouter.of(t.element(find.byType(Scaffold).first))
+          .go('/m/beta/branding');
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('brandingNoRecord')), findsOneWidget);
+      expect(_text(t, 'brandingNameField'), '');
+      expect(_text(t, 'brandingPrimaryField'), '');
+      expect(_text(t, 'brandingSecondaryField'), '');
+      expect(find.text('Acme Store'), findsNothing);
+      expect(beta.count('GET'), 1);
+    });
+
+    testWidgets('a late response for the previous store cannot overwrite the '
+        'current store', (t) async {
+      final app = MerchantApp();
+      final acme = FakeBrandingBackend()
+        ..setRecord(name: 'Acme Store', primary: '#112233');
+      final beta = FakeBrandingBackend(tenantCode: 'beta')
+        ..setRecord(name: 'Beta Store', primary: '#445566');
+      final gate = Completer<void>();
+      app.adapter.handler = (o, b) {
+        if (o.method == 'GET' && o.uri.path == acme.base) {
+          return FakeResponse(200, <String, Object?>{
+            'displayName': 'Acme Store',
+            'primaryColor': '#112233',
+            'secondaryColor': null,
+            'logoMediaId': null,
+            'updatedAt': '2026-12-01T10:00:00.000Z',
+          }, gate: gate.future);
+        }
+        return acme.handle(o, b) ?? beta.handle(o, b);
+      };
+      app.adapter.onGet(
+        _tenants,
+        FakeResponse(200, [
+          tenantJson('acme', 'Acme'),
+          tenantJson('beta', 'Beta'),
+        ]),
+      );
+      tall(t);
+      await app.pump(t, location: '/m/acme/branding', settle: false);
+      for (
+        var i = 0;
+        i < 30 && !app.adapter.requests.any((u) => u.path == acme.base);
+        i++
+      ) {
+        await t.pump(const Duration(milliseconds: 20));
+      }
+      expect(
+        app.adapter.requests.any((u) => u.path == acme.base),
+        isTrue,
+        reason: 'the acme branding load is in flight',
+      );
+      GoRouter.of(t.element(find.byType(Scaffold).first))
+          .go('/m/beta/branding');
+      await t.pumpAndSettle();
+      expect(_text(t, 'brandingNameField'), 'Beta Store');
+      gate.complete();
+      for (var i = 0; i < 10; i++) {
+        await t.pump(const Duration(milliseconds: 20));
+      }
+      expect(_text(t, 'brandingNameField'), 'Beta Store');
+      expect(_text(t, 'brandingPrimaryField'), '#445566');
+      expect(find.text('Acme Store'), findsNothing);
+    });
   });
 }

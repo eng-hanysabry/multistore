@@ -62,13 +62,84 @@ bool _isParallelInfra(String i) =>
     i.startsWith('${_pkg}core/network/auth_interceptor.dart') ||
     i.startsWith('${_pkg}core/network/refresh_coordinator.dart');
 
+/// Exact Core-test internal-import exceptions (IP-7 M8 hardening). Core
+/// tests exercise the shared core wiring itself, which can legitimately
+/// require constructing a feature's data-layer piece — but only the exact
+/// (test file, import) pairs listed here, each with its reason. No
+/// directory-wide bypass: an unlisted internal import from any
+/// test/core/** file is a violation, and feature or helper tests get no
+/// exception at all (the keys are exact test/core file paths).
+const allowedCoreTestInternalImports = <String, Set<String>>{
+  'test/core/network/auth_interceptor_test.dart': {
+    // The interceptor refresh-path test must build the real AuthApi over
+    // FakeHttpAdapter to verify end-to-end token refresh over HTTP; going
+    // through the AuthRepository contract would replace the real HTTP
+    // exercise with a fake and lose the integration coverage.
+    'package:multistore_app/features/auth/data/auth_api.dart',
+  },
+};
+
 /// [files] maps a path relative to the app root (for example `lib/features/catalog/domain/x.dart`)
 /// to its text.
+/// IP-7 M8 Test Import Boundaries for one `test/` file: a feature test may
+/// use its own feature's internals, another feature only through its barrel,
+/// and shared test code only through the approved `helpers/` and `tool/`
+/// paths (the checker libraries are tested through `tool/`). A Core test
+/// may additionally use one of the exact allowlisted internal imports in
+/// [allowedCoreTestInternalImports].
+void _checkTestImports(String path, List<String> imports, List<Violation> out) {
+  final ownFeature = RegExp(r'^test/features/([^/]+)/')
+      .firstMatch(path)
+      ?.group(1);
+  for (final i in imports) {
+    if (i.startsWith('${_pkg}features/')) {
+      final target = i.substring('${_pkg}features/'.length).split('/');
+      final other = target.first;
+      if (other != ownFeature) {
+        final isBarrel = target.length == 2 && target[1] == '$other.dart';
+        final isAllowlisted =
+            allowedCoreTestInternalImports[path]?.contains(i) ?? false;
+        if (!isBarrel && !isAllowlisted) {
+          out.add(
+            Violation(
+              'test-import-boundary',
+              path,
+              'tests may import another feature only through its barrel: $i',
+            ),
+          );
+        }
+      }
+    } else if (!i.startsWith('package:') && !i.startsWith('dart:')) {
+      // Relative import: same-directory siblings are fine; anything that
+      // climbs must land in the approved shared test directories:
+      // helpers/ (fakes and harnesses), fixtures/ (shared data fixtures)
+      // and tool/ (the checker libraries under test).
+      if (!i.contains('..')) continue;
+      final norm = i.replaceAll(RegExp(r'^(?:\./|\.\./)+'), '');
+      if (!norm.startsWith('helpers/') &&
+          !norm.startsWith('fixtures/') &&
+          !norm.startsWith('tool/')) {
+        out.add(
+          Violation(
+            'test-import-boundary',
+            path,
+            'tests may import shared code only from helpers/, fixtures/ or tool/: $i',
+          ),
+        );
+      }
+    }
+  }
+}
+
 List<Violation> checkBoundaries(Map<String, String> files) {
   final out = <Violation>[];
   files.forEach((path, source) {
-    if (!path.startsWith('lib/')) return;
     final imports = importsOf(source);
+    if (path.startsWith('test/')) {
+      _checkTestImports(path, imports, out);
+      return;
+    }
+    if (!path.startsWith('lib/')) return;
     final inDomain = RegExp(r'^lib/features/[^/]+/domain/').hasMatch(path);
     final inPresentation = RegExp(r'^lib/features/[^/]+/presentation/')
         .hasMatch(path);

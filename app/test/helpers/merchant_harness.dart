@@ -8,7 +8,7 @@ import 'package:multistore_app/core/config/environment.dart';
 import 'package:multistore_app/core/network/providers.dart';
 import 'package:multistore_app/core/routing/app_router.dart';
 import 'package:multistore_app/core/storage/token_storage.dart';
-import 'package:multistore_app/features/auth/application/session_controller.dart';
+import 'package:multistore_app/features/auth/auth.dart';
 
 import 'fake_auth_repository.dart';
 import 'fake_http_adapter.dart';
@@ -128,4 +128,33 @@ class MerchantApp {
       .value
       .uri
       .toString();
+
+  /// IP-7 M8 (F-6): pumps the app with session restoration blocked on a
+  /// gate the caller completes. While the returned gate is incomplete the
+  /// session is still restoring; completing it lets restoration resolve.
+  /// Deterministic: no sleeps, the test owns the exact resolution moment.
+  Future<Completer<void>> pumpGated(
+    WidgetTester tester, {
+    String location = '/m',
+    Locale? locale,
+    List<Override> overrides = const [],
+  }) async {
+    final gate = Completer<void>();
+    storage.readGate = gate.future;
+    await tester.pumpWidget(
+      buildTestApp(
+        initialLocation: location,
+        locale: locale,
+        tokenStorage: storage,
+        authRepo: auth,
+        extraOverrides: overrides,
+      ),
+    );
+    container = ProviderScope.containerOf(
+      tester.element(find.byType(Navigator).first),
+      listen: false,
+    );
+    container.read(dioProvider).httpClientAdapter = adapter;
+    return gate;
+  }
 }

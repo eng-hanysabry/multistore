@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:multistore_app/core/error/app_error.dart';
-import 'package:multistore_app/features/auth/application/session_controller.dart';
+import 'package:multistore_app/features/auth/auth.dart';
 import 'package:multistore_app/features/merchant_access/application/merchant_providers.dart';
 
 import '../../../helpers/fake_http_adapter.dart';
