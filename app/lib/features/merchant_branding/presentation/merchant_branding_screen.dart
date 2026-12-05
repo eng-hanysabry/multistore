@@ -11,6 +11,7 @@ import 'package:multistore_app/features/merchant_branding/application/merchant_b
 import 'package:multistore_app/features/merchant_branding/domain/branding_failure.dart';
 import 'package:multistore_app/features/merchant_branding/domain/merchant_branding.dart';
 import 'package:multistore_app/features/merchant_branding/presentation/branding_texts.dart';
+import 'package:multistore_app/features/merchant_logo/merchant_logo.dart';
 import 'package:multistore_app/l10n/generated/app_localizations.dart';
 
 /// Picker choices (a UI aid only: the merchant may type any `#RRGGBB`).
@@ -228,6 +229,9 @@ class _BrandingFormState extends ConsumerState<_BrandingForm> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        // IP-7 M7: the store logo lives on the Branding screen.
+        MerchantLogoSection(tenantCode: widget.tenantCode),
+        const SizedBox(height: 16),
         if (state.branding == null)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),

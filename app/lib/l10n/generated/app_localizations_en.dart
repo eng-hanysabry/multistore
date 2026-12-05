@@ -1113,4 +1113,59 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get merchantContactReload => 'Reload';
+
+  @override
+  String get merchantMediaErrorBrandingRequired =>
+      'Save your store branding first, then add a logo.';
+
+  @override
+  String get merchantLogoTitle => 'Store logo';
+
+  @override
+  String get merchantLogoNeedsBranding =>
+      'Save your store branding below first, then you can add a logo.';
+
+  @override
+  String get merchantLogoEmpty => 'No logo yet.';
+
+  @override
+  String get merchantLogoPendingTitle => 'New logo (not uploaded yet)';
+
+  @override
+  String get merchantLogoPendingReplaceTitle =>
+      'Replacement logo (not uploaded yet)';
+
+  @override
+  String get merchantLogoAdd => 'Add logo';
+
+  @override
+  String get merchantLogoReplace => 'Replace logo';
+
+  @override
+  String get merchantLogoUpload => 'Upload logo';
+
+  @override
+  String get merchantLogoUploading => 'Uploading logo...';
+
+  @override
+  String get merchantLogoRemoving => 'Removing logo...';
+
+  @override
+  String get merchantLogoRemove => 'Remove logo';
+
+  @override
+  String get merchantLogoRemoveConfirmTitle => 'Remove the logo?';
+
+  @override
+  String get merchantLogoRemoveConfirmMessage =>
+      'The store will have no logo until you upload a new one.';
+
+  @override
+  String get merchantLogoUploaded => 'Logo uploaded.';
+
+  @override
+  String get merchantLogoRemoved => 'Logo removed.';
+
+  @override
+  String get merchantLogoImageLabel => 'Current store logo';
 }

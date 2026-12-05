@@ -1097,4 +1097,58 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get merchantContactReload => 'إعادة التحميل';
+
+  @override
+  String get merchantMediaErrorBrandingRequired =>
+      'احفظ هوية المتجر أولاً، ثم أضف الشعار.';
+
+  @override
+  String get merchantLogoTitle => 'شعار المتجر';
+
+  @override
+  String get merchantLogoNeedsBranding =>
+      'احفظ هوية المتجر أدناه أولاً، ثم يمكنك إضافة الشعار.';
+
+  @override
+  String get merchantLogoEmpty => 'لا يوجد شعار بعد.';
+
+  @override
+  String get merchantLogoPendingTitle => 'شعار جديد (لم يُرفع بعد)';
+
+  @override
+  String get merchantLogoPendingReplaceTitle => 'شعار بديل (لم يُرفع بعد)';
+
+  @override
+  String get merchantLogoAdd => 'إضافة شعار';
+
+  @override
+  String get merchantLogoReplace => 'استبدال الشعار';
+
+  @override
+  String get merchantLogoUpload => 'رفع الشعار';
+
+  @override
+  String get merchantLogoUploading => 'جارٍ رفع الشعار...';
+
+  @override
+  String get merchantLogoRemoving => 'جارٍ إزالة الشعار...';
+
+  @override
+  String get merchantLogoRemove => 'إزالة الشعار';
+
+  @override
+  String get merchantLogoRemoveConfirmTitle => 'إزالة الشعار؟';
+
+  @override
+  String get merchantLogoRemoveConfirmMessage =>
+      'سيبقى المتجر بلا شعار حتى ترفع شعاراً جديداً.';
+
+  @override
+  String get merchantLogoUploaded => 'تم رفع الشعار.';
+
+  @override
+  String get merchantLogoRemoved => 'تمت إزالة الشعار.';
+
+  @override
+  String get merchantLogoImageLabel => 'شعار المتجر الحالي';
 }
