@@ -2,6 +2,7 @@ import { TenantTransactionRunner } from '../../../common/tenancy/tenant-transact
 import { TenantContext } from '../../../common/tenancy/tenant-context';
 import { ContactDetails } from '../../../common/validation/field-policies';
 import { BrandingError } from '../domain/branding-errors';
+import { MerchantLogoLifecycle } from '../domain/branding-logo-lifecycle';
 import { BrandingRepository, BrandingRow } from '../domain/branding-repository';
 import {
   BrandingInput,
@@ -10,6 +11,7 @@ import {
   assertBrandingInput,
   assertContactDetailsInput,
   assertLogoMediaId,
+  resolveLogoUpdate,
 } from '../domain/branding-rules';
 
 export interface PublicScope {
@@ -52,12 +54,18 @@ export interface ServedLogo {
  * RLS so only ACTIVE tenants' rows are visible; merchant writes run under MERCHANT RLS
  * scoped to the resolved URL tenant. PATCH replaces the full record, so replays are
  * naturally idempotent (A-18 semantics for a full-state update).
+ *
+ * DI-2: the logo field is the one exception to "full replace". It has three states -
+ * absent (keep the current logo), explicit null (remove it) and an id (assign it) - and
+ * the two states that change the logo are executed by the merchant logo lifecycle, in the
+ * same transaction as the branding fields, never by a direct column write here.
  */
 export class BrandingService {
   constructor(
     private readonly runner: TenantTransactionRunner,
     private readonly repo: BrandingRepository,
     private readonly storage: LogoStorage,
+    private readonly logos: MerchantLogoLifecycle,
   ) {}
 
   private publicCtx(scope: PublicScope): TenantContext {
@@ -123,25 +131,38 @@ export class BrandingService {
 
   async updateBranding(scope: MerchantScope, input: BrandingInput): Promise<MerchantBranding> {
     assertBrandingInput(input);
-    return this.runner.run(this.merchantCtx(scope), async (tx) => {
-      if (input.logoMediaId) {
-        assertLogoMediaId(input.logoMediaId);
-        const media = await this.repo.findMediaById(tx, input.logoMediaId);
-        // Under MERCHANT RLS only this tenant's rows are visible; kind must be a logo.
-        if (!media || media.kind !== 'STORE_LOGO' || media.status !== 'ACTIVE')
-          throw new BrandingError('VALIDATION');
-      }
+    const logo = resolveLogoUpdate(input.logoMediaId);
+    // A malformed id is rejected before a transaction opens (STM-21); existence, kind,
+    // state and tenant ownership are checked inside the transaction, under the pointer lock.
+    if (logo.kind === 'assign') assertLogoMediaId(logo.mediaId);
+    const written = await this.runner.run(this.merchantCtx(scope), async (tx) => {
+      // Branding fields first: the upsert takes the store_branding row lock that every logo
+      // mutation serializes on, and it creates the row a store needs before it can have a
+      // logo. It never writes logo_media_id, so an omitted field cannot disturb the logo.
       await this.repo.upsert(tx, {
         tenantId: scope.tenantId,
         displayName: input.displayName,
         primaryColor: input.primaryColor,
         secondaryColor: input.secondaryColor ?? null,
-        logoMediaId: input.logoMediaId ?? null,
       });
+      let removedStorageKeys: readonly string[] = [];
+      if (logo.kind === 'assign') {
+        const assignment = await this.logos.assignLogoWithinTransaction(tx, logo.mediaId);
+        // Unknown, another tenant's, wrong-kind or inactive media: one VALIDATION answer, so
+        // the rejection never reveals another tenant's media and the transaction rolls back.
+        if (!assignment.assigned) throw new BrandingError('VALIDATION');
+        removedStorageKeys = assignment.removedStorageKeys;
+      } else if (logo.kind === 'remove') {
+        removedStorageKeys = await this.logos.removeLogoWithinTransaction(tx);
+      }
       const row = await this.repo.findForMerchant(tx);
       if (!row) throw new BrandingError('INVALID_STATE');
-      return this.toMerchant(row);
+      return { branding: this.toMerchant(row), removedStorageKeys };
     });
+    // The replaced logo's objects are deleted only after the commit; a failed delete is
+    // kept as an ORPHANED row by the lifecycle (DI-1: no automated cleanup).
+    await this.logos.deleteLogoObjects(scope, written.removedStorageKeys);
+    return written.branding;
   }
 
   async getMerchantContact(scope: MerchantScope): Promise<ContactDetails> {

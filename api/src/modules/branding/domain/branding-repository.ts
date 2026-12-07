@@ -29,7 +29,13 @@ export interface BrandingRepository {
   findForMerchant(tx: TxHandle): Promise<BrandingRow | null>;
   /** Merchant read of their own tenant's contact_details. */
   findContactForMerchant(tx: TxHandle): Promise<unknown | null>;
-  upsert(tx: TxHandle, row: Omit<BrandingRow, 'updatedAt'>): Promise<void>;
+  /**
+   * Writes the branding fields only (DI-2). `logo_media_id` is deliberately outside this
+   * signature and this statement: the logo pointer is owned by the merchant logo lifecycle
+   * (upload, removal and the branding PATCH through `MerchantLogoLifecycle`), so no caller
+   * can move it without the coordination and cleanup that path provides.
+   */
+  upsert(tx: TxHandle, row: Omit<BrandingRow, 'updatedAt' | 'logoMediaId'>): Promise<void>;
   updateContactDetails(tx: TxHandle, details: unknown): Promise<void>;
   /** Media row by id under the current RLS context (cross-tenant rows are invisible). */
   findMediaById(tx: TxHandle, mediaId: string): Promise<LogoMediaRow | null>;

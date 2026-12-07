@@ -53,6 +53,9 @@ const storageProviderOf = (cfg: AppConfig): StorageProvider => {
       inject: [PrismaService, APP_CONFIG],
     },
   ],
+  // DI-2: the branding module consumes this instance as its merchant logo lifecycle, so
+  // there is one implementation of the logo mutation path and one storage provider.
+  exports: [MediaService],
 })
 // eslint-disable-next-line @typescript-eslint/no-extraneous-class -- Nest module marker
 export class MediaModule {}

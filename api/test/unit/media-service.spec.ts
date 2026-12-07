@@ -83,15 +83,8 @@ class FakeRepo implements MediaRepository {
   async deleteById(_tx: TxHandle, id: string): Promise<boolean> {
     return this.rows.delete(id);
   }
-  /** How many times each pointer read was used (M7-R-01/R-02: mutations must lock). */
-  logoPointerReads = 0;
+  /** How many times the locked pointer read was used (M7-R-01/R-02, DI-2: mutations lock). */
   lockedLogoPointerReads = 0;
-  async logoPointer(): Promise<{ branding: boolean; mediaId: string | null }> {
-    this.logoPointerReads += 1;
-    return this.branding
-      ? { branding: true, mediaId: this.branding.logoMediaId }
-      : { branding: false, mediaId: null };
-  }
   async lockLogoPointer(): Promise<{ branding: boolean; mediaId: string | null }> {
     this.lockedLogoPointerReads += 1;
     return this.branding
@@ -607,12 +600,12 @@ describe('IP-7 B4: store logo upload, replace and delete', () => {
     expect(b.replayed).toBe(true);
   });
 
-  it('both logo mutations read the pointer under the lock, never unlocked (M7-R-01/R-02)', async () => {
+  it('both logo mutations read the pointer under the lock (M7-R-01/R-02, DI-2)', async () => {
     const { service, repo } = setup();
     await service.uploadLogo(scope, file);
     await service.removeLogo(scope);
+    // The unlocked pointer read no longer exists on the port; every mutation takes the lock.
     expect(repo.lockedLogoPointerReads).toBe(2);
-    expect(repo.logoPointerReads).toBe(0);
   });
 
   it('a replay is answered before image processing and before any storage write (M7-R-06)', async () => {
@@ -646,5 +639,115 @@ describe('IP-7 B4: store logo upload, replace and delete', () => {
     const b = await service.removeLogo(scope, 'r-3');
     expect(a.status).toBe(204);
     expect(b.replayed).toBe(true); // the retry replays, it does not remove the newer logo
+  });
+});
+
+describe('DI-2: the logo operations the branding PATCH runs inside its own transaction', () => {
+  const logoRows = (repo: FakeRepo): MediaRecord[] =>
+    [...repo.rows.values()].filter((r) => r.kind === 'STORE_LOGO' && r.status === 'ACTIVE');
+
+  const insertLogoRow = async (
+    repo: FakeRepo,
+    id: string,
+    status: MediaStatus = 'ACTIVE',
+  ): Promise<void> => {
+    const variants = {
+      original: { key: `media/${TENANT}/${id}/original/g`, widthPx: 10, heightPx: 10, byteSize: 1 },
+      thumb: { key: `media/${TENANT}/${id}/thumb/g`, widthPx: 5, heightPx: 5, byteSize: 1 },
+      display: { key: `media/${TENANT}/${id}/display/g`, widthPx: 10, heightPx: 10, byteSize: 1 },
+    };
+    await repo.insert({} as TxHandle, {
+      id,
+      productId: null,
+      kind: 'STORE_LOGO',
+      status,
+      driveFileKey: variants.original.key,
+      originalFilename: null,
+      contentType: 'image/webp',
+      byteSize: 1,
+      widthPx: 10,
+      heightPx: 10,
+      variants,
+      uploadedBy: USER,
+    });
+  };
+
+  const OTHER_LOGO = '77777777-7777-4777-8777-777777777777';
+  const UNKNOWN_LOGO = '99999999-9999-4999-8999-999999999999';
+
+  it('assigning an ACTIVE logo of this tenant moves the pointer and returns the replaced objects', async () => {
+    const { service, repo, storage } = setup();
+    await service.uploadLogo(scope, file);
+    await insertLogoRow(repo, OTHER_LOGO);
+    const outcome = await service.assignLogoWithinTransaction({} as TxHandle, OTHER_LOGO);
+    expect(outcome.assigned).toBe(true);
+    expect(repo.branding?.logoMediaId).toBe(OTHER_LOGO);
+    expect(logoRows(repo).map((r) => r.id)).toEqual([OTHER_LOGO]); // the previous row is gone
+    expect(outcome.removedStorageKeys).toHaveLength(3);
+    // Nothing leaves storage before the caller commits; the cleanup is the post-commit step.
+    expect(storage.keys()).toHaveLength(3);
+    await service.deleteLogoObjects(scope, outcome.removedStorageKeys);
+    expect(storage.keys()).toHaveLength(0);
+  });
+
+  it('refuses an unknown, wrong-kind or inactive id and leaves the pointer and rows alone', async () => {
+    const { service, repo } = setup();
+    const first = await service.uploadLogo(scope, file);
+    const inactive = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+    await insertLogoRow(repo, inactive, 'FAILED');
+    for (const id of [UNKNOWN_LOGO, inactive]) {
+      expect(await service.assignLogoWithinTransaction({} as TxHandle, id)).toEqual({
+        assigned: false,
+        removedStorageKeys: [],
+      });
+    }
+    expect(repo.branding?.logoMediaId).toBe(first.body.id);
+    expect(logoRows(repo).map((r) => r.id)).toEqual([first.body.id]);
+  });
+
+  it('a product image id is not assignable as a logo', async () => {
+    const { service, repo } = setup();
+    await service.uploadLogo(scope, file);
+    const product = await service.upload(scope, PRODUCT, file);
+    expect(
+      await service.assignLogoWithinTransaction({} as TxHandle, product.body.id),
+    ).toEqual({ assigned: false, removedStorageKeys: [] });
+    expect(logoRows(repo)).toHaveLength(1);
+  });
+
+  it('assigning the id that is already current is a no-op: nothing deleted, no duplicate work', async () => {
+    const { service, repo, storage } = setup();
+    const first = await service.uploadLogo(scope, file);
+    const outcome = await service.assignLogoWithinTransaction({} as TxHandle, first.body.id);
+    expect(outcome).toEqual({ assigned: true, removedStorageKeys: [] });
+    expect(repo.branding?.logoMediaId).toBe(first.body.id);
+    expect(logoRows(repo)).toHaveLength(1);
+    expect(storage.keys()).toHaveLength(3);
+  });
+
+  it('a tenant with no branding row cannot be assigned a logo', async () => {
+    const { service, repo } = setup();
+    repo.branding = null;
+    expect(
+      await service.assignLogoWithinTransaction({} as TxHandle, UNKNOWN_LOGO),
+    ).toEqual({ assigned: false, removedStorageKeys: [] });
+  });
+
+  it('removing inside the transaction clears the pointer and returns the objects for post-commit cleanup', async () => {
+    const { service, repo, storage } = setup();
+    await service.uploadLogo(scope, file);
+    const keys = await service.removeLogoWithinTransaction({} as TxHandle);
+    expect(keys).toHaveLength(3);
+    expect(repo.branding?.logoMediaId).toBeNull();
+    expect(logoRows(repo)).toHaveLength(0);
+    expect(storage.keys()).toHaveLength(3); // nothing deleted before the caller commits
+    await service.deleteLogoObjects(scope, keys);
+    expect(storage.keys()).toHaveLength(0);
+  });
+
+  it('removing with no logo returns nothing and changes nothing', async () => {
+    const { service, repo } = setup();
+    expect(await service.removeLogoWithinTransaction({} as TxHandle)).toEqual([]);
+    expect(repo.branding?.logoMediaId).toBeNull();
   });
 });

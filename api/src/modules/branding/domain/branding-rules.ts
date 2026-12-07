@@ -69,3 +69,24 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 export function assertLogoMediaId(id: string): void {
   if (!UUID_RE.test(id)) throw new BrandingError('VALIDATION');
 }
+
+/**
+ * DI-2: the three distinct states a branding PATCH can express for the logo.
+ * `preserve` (field absent), `remove` (explicit null) and `assign` (a candidate id).
+ */
+export type LogoUpdate =
+  | { readonly kind: 'preserve' }
+  | { readonly kind: 'remove' }
+  | { readonly kind: 'assign'; readonly mediaId: string };
+
+/**
+ * DI-2: maps the DTO value to exactly one of the three states. This is the only place the
+ * logo field is interpreted: `undefined` means the field was absent, `null` is the explicit
+ * removal instruction, and a string is an assignment candidate that is validated later.
+ * No `??` fallback may collapse the first two states into one.
+ */
+export function resolveLogoUpdate(value: string | null | undefined): LogoUpdate {
+  if (value === undefined) return { kind: 'preserve' };
+  if (value === null) return { kind: 'remove' };
+  return { kind: 'assign', mediaId: value };
+}
