@@ -83,7 +83,17 @@ class FakeRepo implements MediaRepository {
   async deleteById(_tx: TxHandle, id: string): Promise<boolean> {
     return this.rows.delete(id);
   }
+  /** How many times each pointer read was used (M7-R-01/R-02: mutations must lock). */
+  logoPointerReads = 0;
+  lockedLogoPointerReads = 0;
   async logoPointer(): Promise<{ branding: boolean; mediaId: string | null }> {
+    this.logoPointerReads += 1;
+    return this.branding
+      ? { branding: true, mediaId: this.branding.logoMediaId }
+      : { branding: false, mediaId: null };
+  }
+  async lockLogoPointer(): Promise<{ branding: boolean; mediaId: string | null }> {
+    this.lockedLogoPointerReads += 1;
     return this.branding
       ? { branding: true, mediaId: this.branding.logoMediaId }
       : { branding: false, mediaId: null };
@@ -140,7 +150,9 @@ class FakeIdempotency implements MediaIdempotencyRepository {
 class FailingStorage extends LocalStorageDouble {
   failOnStoreKeys: string[] = [];
   failOnDeleteKeys: string[] = [];
+  storeCount = 0;
   override async store(input: { key: string; bytes: Uint8Array; contentType: string }) {
+    this.storeCount += 1;
     if (this.failOnStoreKeys.some((k) => input.key.includes(k))) throw new Error('store failed');
     return super.store(input);
   }
@@ -183,7 +195,9 @@ const processedImage = (bytes = 1000): ProcessedImage => ({
 
 class FakeProcessor implements ImageProcessor {
   next: ProcessedImage = processedImage();
+  calls = 0;
   async process(): Promise<ProcessedImage> {
+    this.calls += 1;
     return this.next;
   }
 }
@@ -591,5 +605,46 @@ describe('IP-7 B4: store logo upload, replace and delete', () => {
     const b = await service.removeLogo(scope, 'd-1');
     expect(a.replayed).toBe(false);
     expect(b.replayed).toBe(true);
+  });
+
+  it('both logo mutations read the pointer under the lock, never unlocked (M7-R-01/R-02)', async () => {
+    const { service, repo } = setup();
+    await service.uploadLogo(scope, file);
+    await service.removeLogo(scope);
+    expect(repo.lockedLogoPointerReads).toBe(2);
+    expect(repo.logoPointerReads).toBe(0);
+  });
+
+  it('a replay is answered before image processing and before any storage write (M7-R-06)', async () => {
+    const { service, processor, storage } = setup();
+    const first = await service.uploadLogo(scope, file, 'r-1');
+    const keysAfterFirst = storage.keys().length;
+    const storesAfterFirst = storage.storeCount;
+    const b = await service.uploadLogo(scope, file, 'r-1');
+    expect(b.replayed).toBe(true);
+    expect(b.body).toEqual(first.body);
+    expect(processor.calls).toBe(1); // no second sharp pass
+    expect(storage.storeCount).toBe(storesAfterFirst); // no second storage write
+    expect(storage.keys()).toHaveLength(keysAfterFirst);
+  });
+
+  it('a replay still answers 201 when storage would now fail (M7-R-06)', async () => {
+    const { service, storage } = setup();
+    const first = await service.uploadLogo(scope, file, 'r-2');
+    storage.failOnStoreKeys = ['/original/'];
+    const b = await service.uploadLogo(scope, file, 'r-2');
+    expect(b.replayed).toBe(true);
+    expect(b.status).toBe(201);
+    expect(b.body).toEqual(first.body);
+  });
+
+  it('a replay does not depend on the logo still being removable (delete replays its own result)', async () => {
+    const { service } = setup();
+    await service.uploadLogo(scope, file);
+    const a = await service.removeLogo(scope, 'r-3');
+    await service.uploadLogo(scope, file); // a newer logo now exists
+    const b = await service.removeLogo(scope, 'r-3');
+    expect(a.status).toBe(204);
+    expect(b.replayed).toBe(true); // the retry replays, it does not remove the newer logo
   });
 });

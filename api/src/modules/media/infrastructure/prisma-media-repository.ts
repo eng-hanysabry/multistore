@@ -123,6 +123,21 @@ export class PrismaMediaRepository implements MediaRepository {
     return r ? { branding: true, mediaId: r.logo_media_id } : { branding: false, mediaId: null };
   }
 
+  /**
+   * Same read with FOR UPDATE (M7-R-01/R-02): the row lock is the serialization point for
+   * one tenant's logo mutations, and it is held only for the database work of the
+   * transaction — image processing and storage calls stay outside it. RLS still applies
+   * to the locked read, so the lock can never reach another tenant's row.
+   */
+  async lockLogoPointer(tx: TxHandle): Promise<{ branding: boolean; mediaId: string | null }> {
+    const rows = await txOf(tx).$queryRaw<{ logo_media_id: string | null }[]>`
+      SELECT logo_media_id::text FROM store_branding
+      WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+      FOR UPDATE`;
+    const r = rows[0];
+    return r ? { branding: true, mediaId: r.logo_media_id } : { branding: false, mediaId: null };
+  }
+
   async setLogoPointer(tx: TxHandle, mediaId: string | null): Promise<boolean> {
     const n = await txOf(tx).$executeRaw`
       UPDATE store_branding SET logo_media_id = ${mediaId}::uuid, updated_at = now()

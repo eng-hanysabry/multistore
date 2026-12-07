@@ -69,8 +69,19 @@ export interface MediaRepository {
   /**
    * IP-7 B4: the current tenant's branding pointer. `branding` is false when the tenant
    * has no store_branding row yet (a logo needs one: name and colors are required fields).
+   *
+   * Unlocked read: use it only where the value cannot race a concurrent logo mutation.
+   * Every logo mutation takes lockLogoPointer instead.
    */
   logoPointer(tx: TxHandle): Promise<{ branding: boolean; mediaId: string | null }>;
+  /**
+   * M7-R-01/R-02 (IP-7 backend media lifecycle): the same pointer, read under a row lock
+   * held until the transaction ends. This is the linearization point for logo mutations:
+   * concurrent uploads and removals of one tenant's logo serialize here, so each one
+   * reads the pointer that the previous committed operation left behind and no operation
+   * can act on a stale pointer. No branding row means no lock and BRANDING_REQUIRED.
+   */
+  lockLogoPointer(tx: TxHandle): Promise<{ branding: boolean; mediaId: string | null }>;
   /**
    * IP-7 B4: sets or clears store_branding.logo_media_id for the current tenant only
    * (RLS plus the composite foreign key keep it inside the tenant). False when the tenant
