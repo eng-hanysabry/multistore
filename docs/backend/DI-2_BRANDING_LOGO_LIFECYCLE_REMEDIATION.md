@@ -103,12 +103,17 @@ removal paths already use:
 
 | Operation | Contract |
 |---|---|
-| `assignLogoWithinTransaction(tx, scope, mediaId)` | caller's transaction: lock the pointer, validate the target, set the pointer, delete the previous `STORE_LOGO` row, return the previous row's storage keys (empty when the id is already current) |
-| `removeLogoWithinTransaction(tx, scope)` | caller's transaction: lock the pointer, clear it, delete the current `STORE_LOGO` row, return its storage keys |
+| `assignLogoWithinTransaction(tx, mediaId)` | caller's transaction: lock the pointer, validate the target, set the pointer, delete the previous `STORE_LOGO` row, return the previous row's storage keys (empty when the id is already current) |
+| `removeLogoWithinTransaction(tx)` | caller's transaction: lock the pointer, clear it, delete the current `STORE_LOGO` row, return its storage keys |
 | `deleteLogoObjects(scope, keys)` | after the caller commits: delete the objects, record an `ORPHANED` row when a delete fails (unchanged DI-1 behaviour) |
 
 `uploadLogo` and `removeLogo` are refactored onto the same internal pointer-swap helper, so
 there is one implementation of "move the pointer and delete what it used to name".
+
+The merchant scope is not a parameter of the two in-transaction operations: they run inside the
+caller's transaction, which already carries the merchant RLS context, so `tenantId` and `userId`
+come from that context (`api/src/modules/media/application/media-service.ts:476` and `:487`).
+Only `deleteLogoObjects` takes the scope explicitly, because it runs after the commit.
 
 The branding module declares only the port it needs
 (`api/src/modules/branding/domain/branding-logo-lifecycle.ts`); `MediaService` satisfies it
@@ -284,6 +289,8 @@ the pre-DI-2 behaviour, not a new inconsistency.
 | Steps | `npm ci`, `format:check`, `lint`, `typecheck`, `build`, `lint:migrations`, `contract:check`, then `test:all` (unit + isolation + RLS with the coverage gate) |
 | Test result | 49 suites, 623 tests, all passing |
 | DI-2 suites | `test/rls/branding-http.rls.spec.ts` PASS; `test/rls/branding-logo-concurrency.rls.spec.ts` PASS |
+| Reviewed head | `bb258f25b8c298284b0a617c6571c6075aef5d30` |
+| Head runs | `47859477396` (`api`) and `47859477270` (`app`), both **success**, on the reviewed head; `api` used the same PostgreSQL 16 service |
 
 The three interleavings therefore executed against a real PostgreSQL 16 service, with two
 independent Prisma clients per scenario and the deterministic coordination described in
@@ -297,6 +304,14 @@ fixture assumed the seeded logo row survived an explicit null, which the correct
 now deletes. Both were fixed in `51c1afc`; the concurrency suite passed on both runs, and no
 production code changed between them.
 
-This commit is documentation only, and `api.yml` filters on `api/**`, `contracts/**` and its own
-path, so it does not re-trigger the workflow. The tested code SHA is `51c1afc`; any later
-commits on the branch are documentation.
+The documentation-only commit on this head did trigger the workflows, and both passed on it.
+`api.yml` and `app.yml` filter on `api/**`, `contracts/**`, `app/**` and their own paths, and
+GitHub evaluates those filters over the files the pull request changes, not over the pushed
+commit alone. A documentation-only push to this branch therefore still runs both workflows:
+run `47859477396` (`api`, PostgreSQL 16) and run `47859477270` (`app`) executed on
+`bb258f2` and both succeeded. This was verified during the independent read-only review, from
+the run records on that SHA, not assumed from the commit message.
+
+The tested code SHA is `51c1afc`, the last commit that changes code or tests. `bb258f2` adds
+documentation only and carries its own green `api` run, so the reviewed head is covered by a
+CI run on the same PostgreSQL 16 service.
