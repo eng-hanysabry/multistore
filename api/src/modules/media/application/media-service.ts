@@ -129,6 +129,45 @@ export class MediaService {
     }
   }
 
+  /** Idempotency-Key shape (G.7): 1 to 128 characters. */
+  private assertKey(key: string): void {
+    if (key.length < 1 || key.length > 128) throw new MediaError('VALIDATION');
+  }
+
+  /**
+   * Deterministic request fingerprint (10.7): the action plus the payload fields that
+   * give the request its meaning. For uploads the payload carries the SHA-256 of the
+   * file bytes, never the bytes themselves.
+   */
+  private fingerprint(action: string, payload: unknown): string {
+    return sha256(`${action}\n${JSON.stringify(payload)}`);
+  }
+
+  /**
+   * Replay pre-check (M7-R-06): a request whose identity is already recorded is answered
+   * from the stored result BEFORE any image processing or storage side effect, so a retry
+   * neither redoes the work nor turns a storage failure into a 500 for an operation that
+   * already succeeded. It runs after the guard chain and the cheap request checks, and it
+   * is only a fast path: the authoritative claim is still the unique-constraint insert
+   * inside the write transaction, so two concurrent duplicates cannot both execute.
+   */
+  private async replayOf<T>(
+    scope: MerchantScope,
+    action: string,
+    key: string | undefined,
+    payload: unknown,
+  ): Promise<MutationResult<T> | null> {
+    if (key === undefined) return null;
+    this.assertKey(key);
+    const requestHash = this.fingerprint(action, payload);
+    return this.runner.run(this.ctx(scope), async (tx) => {
+      const found = await this.idempotency.find(tx, action, key);
+      if (!found) return null;
+      if (found.requestHash !== requestHash) throw new MediaError('IDEMPOTENCY_CONFLICT');
+      return { status: found.responseStatus, body: found.responseBody as T, replayed: true };
+    });
+  }
+
   private async idempotent<T>(
     scope: MerchantScope,
     action: string,
@@ -137,8 +176,8 @@ export class MediaService {
     work: (tx: TxHandle) => Promise<MutationResult<T>>,
   ): Promise<MutationResult<T>> {
     if (key === undefined) return this.runner.run(this.ctx(scope), work);
-    if (key.length < 1 || key.length > 128) throw new MediaError('VALIDATION');
-    const requestHash = sha256(`${action}\n${JSON.stringify(payload)}`);
+    this.assertKey(key);
+    const requestHash = this.fingerprint(action, payload);
     const lookup = async (tx: TxHandle): Promise<MutationResult<T> | undefined> => {
       const found = await this.idempotency.find(tx, action, key);
       if (!found) return undefined;
@@ -349,6 +388,9 @@ export class MediaService {
     file: UploadedFile,
     key?: string,
   ): Promise<MutationResult<MediaView>> {
+    const payload = { bytes: sha256(file.bytes) };
+    const replay = await this.replayOf<MediaView>(scope, 'media.logo.upload', key, payload);
+    if (replay) return replay;
     const processed = await this.processBounded(file.bytes);
     const assetId = this.ids();
     const variants = this.keyedVariants(scope.tenantId, assetId, processed, this.ids());
@@ -360,9 +402,9 @@ export class MediaService {
         scope,
         'media.logo.upload',
         key,
-        { bytes: sha256(file.bytes) },
+        payload,
         async (tx) => {
-          const pointer = await this.media.logoPointer(tx);
+          const pointer = await this.media.lockLogoPointer(tx);
           if (!pointer.branding) throw new MediaError('BRANDING_REQUIRED');
           await this.media.insert(tx, {
             id: assetId,
@@ -413,9 +455,11 @@ export class MediaService {
    * touched (only the kind STORE_LOGO row the pointer names). No logo: 204, no change.
    */
   async removeLogo(scope: MerchantScope, key?: string): Promise<MutationResult<null>> {
+    const replay = await this.replayOf<null>(scope, 'media.logo.delete', key, {});
+    if (replay) return replay;
     let removed: string[] = [];
     const result = await this.idempotent(scope, 'media.logo.delete', key, {}, async (tx) => {
-      const pointer = await this.media.logoPointer(tx);
+      const pointer = await this.media.lockLogoPointer(tx);
       if (pointer.mediaId === null) return { status: 204, body: null, replayed: false };
       const record = await this.media.findById(tx, pointer.mediaId);
       await this.media.setLogoPointer(tx, null);
