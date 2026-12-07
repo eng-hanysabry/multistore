@@ -50,6 +50,20 @@ const su = async <T>(fn: (c: ReturnType<typeof superClient>) => Promise<T>): Pro
 };
 
 const http = () => request(app.getHttpServer() as never);
+
+/**
+ * DI-2: the seeded logo fixture row, created on demand. An explicit null now removes the
+ * logo media row itself (the coordinated lifecycle), so a test that needs the fixture after
+ * a removal has to re-create it instead of relying on it surviving a cleared pointer.
+ */
+const ensureLogoMediaRow = async (): Promise<void> => {
+  await su(async (c) =>
+    c.query(
+      "INSERT INTO media_assets (id, tenant_id, product_id, kind, status, content_type, uploaded_by) VALUES ($1,$2,NULL,'STORE_LOGO','ACTIVE','image/webp',$3) ON CONFLICT (id) DO NOTHING",
+      [LOGO_MEDIA, TENANT_A, USER_M_A],
+    ),
+  );
+};
 const asA = () => ({ Authorization: `Bearer ${merchantA}` });
 const asB = () => ({ Authorization: `Bearer ${merchantB}` });
 const asC = () => ({ Authorization: `Bearer ${customer}` });
@@ -445,6 +459,7 @@ describe('public logo (D2)', () => {
   });
 
   it('404s for logo bytes not present in storage (no silent fallback)', async () => {
+    await ensureLogoMediaRow();
     await http()
       .patch('/t/brand-a/merchant/branding')
       .set(asA())
@@ -522,8 +537,9 @@ describe('DI-2 three-state logo semantics on PATCH /merchant/branding', () => {
     return keys;
   };
 
-  const storedKeys = async (tenant = TENANT_A): Promise<string[]> =>
-    (await logoRows(tenant)).flatMap(keysOfRow);
+  const storedKeys = async (tenant = TENANT_A): Promise<string[]> => [
+    ...new Set((await logoRows(tenant)).flatMap(keysOfRow)),
+  ];
 
   /** Clears every logo this suite created, in an order the foreign key allows. */
   const resetLogos = async (): Promise<void> => {
