@@ -398,42 +398,36 @@ export class MediaService {
     let previousKeys: string[] = [];
     let result: MutationResult<MediaView>;
     try {
-      result = await this.idempotent(
-        scope,
-        'media.logo.upload',
-        key,
-        payload,
-        async (tx) => {
-          const pointer = await this.media.lockLogoPointer(tx);
-          if (!pointer.branding) throw new MediaError('BRANDING_REQUIRED');
-          await this.media.insert(tx, {
-            id: assetId,
-            productId: null,
-            kind: 'STORE_LOGO',
-            status: 'ACTIVE',
-            driveFileKey: variants.original.key,
-            // The client filename is never stored for logos and never used as a key.
-            originalFilename: null,
-            contentType: WEBP_CONTENT_TYPE,
-            byteSize: variants.original.byteSize,
-            widthPx: processed.widthPx,
-            heightPx: processed.heightPx,
-            variants,
-            uploadedBy: scope.userId,
-          });
-          if (!(await this.media.setLogoPointer(tx, assetId)))
-            throw new MediaError('BRANDING_REQUIRED');
-          if (pointer.mediaId !== null) {
-            const previous = await this.media.findById(tx, pointer.mediaId);
-            if (previous && previous.kind === 'STORE_LOGO') {
-              previousKeys = keysOf(previous);
-              await this.media.deleteById(tx, previous.id);
-            }
+      result = await this.idempotent(scope, 'media.logo.upload', key, payload, async (tx) => {
+        const pointer = await this.media.lockLogoPointer(tx);
+        if (!pointer.branding) throw new MediaError('BRANDING_REQUIRED');
+        await this.media.insert(tx, {
+          id: assetId,
+          productId: null,
+          kind: 'STORE_LOGO',
+          status: 'ACTIVE',
+          driveFileKey: variants.original.key,
+          // The client filename is never stored for logos and never used as a key.
+          originalFilename: null,
+          contentType: WEBP_CONTENT_TYPE,
+          byteSize: variants.original.byteSize,
+          widthPx: processed.widthPx,
+          heightPx: processed.heightPx,
+          variants,
+          uploadedBy: scope.userId,
+        });
+        if (!(await this.media.setLogoPointer(tx, assetId)))
+          throw new MediaError('BRANDING_REQUIRED');
+        if (pointer.mediaId !== null) {
+          const previous = await this.media.findById(tx, pointer.mediaId);
+          if (previous && previous.kind === 'STORE_LOGO') {
+            previousKeys = keysOf(previous);
+            await this.media.deleteById(tx, previous.id);
           }
-          const record = await this.media.findById(tx, assetId);
-          return { status: 201, body: toView(record as MediaRecord), replayed: false };
-        },
-      );
+        }
+        const record = await this.media.findById(tx, assetId);
+        return { status: 201, body: toView(record as MediaRecord), replayed: false };
+      });
     } catch (e) {
       await this.compensate(scope, null, Object.values(variants), 'STORE_LOGO');
       throw e;
