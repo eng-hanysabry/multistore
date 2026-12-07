@@ -239,4 +239,39 @@ the pre-DI-2 behaviour, not a new inconsistency.
 
 ## 13. Evidence
 
-Filled in during Stages 7-9. Until then this section records only what has actually run.
+### 13.1 Environment
+
+| Item | Value |
+|---|---|
+| Node.js (local) | 24.23.0 (the repository's engines floor). The image default Node 22 cannot load `@nestjs/*` under jest; that is a pre-existing environment limit, not a code failure. |
+| PostgreSQL (local) | **None.** This machine has PostgreSQL 14 client binaries only (no `postgres`, `initdb` or `pg_ctl`), so no local PostgreSQL evidence exists for the concurrency scenarios. |
+| Storage (local) | in-memory controllable double for the service-level tests; the real shared in-memory double for the HTTP suite. |
+
+### 13.2 Local checks (all on the branch head)
+
+| Command | Result |
+|---|---|
+| `npm run format:check` | exit 0 |
+| `npm run lint` | exit 0 |
+| `npm run typecheck` | exit 0 |
+| `npm run build` | exit 0 |
+| `npm run lint:migrations` | exit 0 |
+| `npm run contract:check` | exit 0 (after regenerating `contracts/openapi.json`) |
+| `npm test` (jest project `unit`) | 28 suites, 316 tests, all passing |
+| `npm run test:all` | **Not run locally**: it includes the `rls` project, which needs a PostgreSQL server this machine does not have. |
+
+### 13.3 Evidence categories actually achieved
+
+| Category | Status |
+|---|---|
+| Unit (three-state decision, rejected ids, same-id no-op, post-commit cleanup, DTO state preservation) | Executed locally, passing |
+| Mock-based integration (branding service over the lifecycle port, fake repositories) | Executed locally, passing |
+| Static analysis (no direct `logo_media_id` write outside the lifecycle; the unlocked pointer read is gone) | Executed: `grep` over `api/src` plus the type signatures that make the write impossible |
+| Real PostgreSQL integration (branding PATCH semantics, final pointer/row/object state) | **Not run locally.** Runs in Backend CI (`rls` project, PostgreSQL 16 service). |
+| Real PostgreSQL concurrency (the three interleavings) | **Not run locally and not claimed as reproduced.** Runs in Backend CI; the run ID, tested SHA and result are recorded in the Draft PR and in section 13.4 after that run. |
+| CI PostgreSQL evidence | Recorded after the Backend workflow runs on the final head (section 13.4). |
+
+### 13.4 CI run
+
+Filled in from the actual workflow run on the final head. No CI result is claimed before it
+exists.

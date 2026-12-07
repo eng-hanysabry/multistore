@@ -8,7 +8,9 @@
 | Related merge | `3cb839c` (PR #8, `wip/backend-media-lifecycle-integrity`) |
 | Classification | Legacy API / Media Lifecycle Consistency / Concurrency Protection |
 | Register entry | `docs/DEFERRED_ISSUES.md` (DI-2) |
-| Fix authorized | **No** |
+| Fix authorized | **Yes — 7 Dec 2026** (DI-2 remediation authorization) |
+| Remediation | Implemented on `wip/di2-branding-logo-lifecycle`; see `docs/backend/DI-2_BRANDING_LOGO_LIFECYCLE_REMEDIATION.md` |
+| Status after remediation | **IMPLEMENTED — PENDING INDEPENDENT REVIEW AND MERGE** (not merged, not reviewed, no gate closed) |
 
 Evidence tags used in this document, as in the rest of `docs/`:
 
@@ -153,3 +155,21 @@ Two single-request cases need no concurrency at all: a branding update that sets
 3. Does remediation include the unlocked `logoPointer` read still exposed on the media repository port? (Section 3.5.)
 
 Final state: OPEN — DOCUMENTED — PENDING SEPARATE REMEDIATION AUTHORIZATION.
+
+## 6. Remediation (7 Dec 2026) — recorded after this investigation
+
+This record is kept as the original finding and is not rewritten. The remediation it asked for
+is implemented on `wip/di2-branding-logo-lifecycle`, based on `main` at `3cb839c`:
+
+- The three states are now distinct: an omitted `logoMediaId` preserves the logo, an explicit
+  `null` removes it through the merchant logo lifecycle, and a uuid is assigned only after the
+  lifecycle validates it as an `ACTIVE` `STORE_LOGO` of this tenant under the pointer row lock.
+- `PrismaBrandingRepository.upsert` no longer accepts or writes `logo_media_id`, so the bypass
+  described in section 2 and 3.5 is closed.
+- The unlocked `MediaRepository.logoPointer` read named in 3.5 is removed from the port.
+- The three interleavings in 3.6 are covered by `api/test/rls/branding-logo-concurrency.rls.spec.ts`
+  (two independent clients, held row lock, storage double) and the semantics by
+  `api/test/rls/branding-http.rls.spec.ts`. Both run in the `rls` jest project, which Backend CI
+  executes against its PostgreSQL service; the CI evidence is recorded in the remediation document.
+
+Design, evidence and remaining limitations: `docs/backend/DI-2_BRANDING_LOGO_LIFECYCLE_REMEDIATION.md`.
