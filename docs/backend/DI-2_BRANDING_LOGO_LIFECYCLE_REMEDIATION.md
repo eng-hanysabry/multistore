@@ -271,7 +271,32 @@ the pre-DI-2 behaviour, not a new inconsistency.
 | Real PostgreSQL concurrency (the three interleavings) | **Not run locally and not claimed as reproduced.** Runs in Backend CI; the run ID, tested SHA and result are recorded in the Draft PR and in section 13.4 after that run. |
 | CI PostgreSQL evidence | Recorded after the Backend workflow runs on the final head (section 13.4). |
 
-### 13.4 CI run
+### 13.4 CI run (Backend workflow)
 
-Filled in from the actual workflow run on the final head. No CI result is claimed before it
-exists.
+| Item | Value |
+|---|---|
+| Workflow | `api` (`.github/workflows/api.yml`) |
+| Run ID | `47858993641` |
+| Event / branch | `pull_request` / `wip/di2-branding-logo-lifecycle` |
+| Tested commit SHA | `51c1afc1c9b4f105079752c66bd8ac7440b1edf1` |
+| PostgreSQL | 16 (the workflow's `postgres:16` service, health-checked with `pg_isready`) |
+| Result | **success** |
+| Steps | `npm ci`, `format:check`, `lint`, `typecheck`, `build`, `lint:migrations`, `contract:check`, then `test:all` (unit + isolation + RLS with the coverage gate) |
+| Test result | 49 suites, 623 tests, all passing |
+| DI-2 suites | `test/rls/branding-http.rls.spec.ts` PASS; `test/rls/branding-logo-concurrency.rls.spec.ts` PASS |
+
+The three interleavings therefore executed against a real PostgreSQL 16 service, with two
+independent Prisma clients per scenario and the deterministic coordination described in
+section 10. That is **CI PostgreSQL concurrency evidence**, not local evidence: the local
+machine has no PostgreSQL server, and no local PostgreSQL claim is made anywhere in this
+document.
+
+An earlier run on the previous head (`47858465895`, SHA `f9275e6`) failed on two assertions in
+the test code only: the object-key helper counted the original key twice, and an existing
+fixture assumed the seeded logo row survived an explicit null, which the corrected lifecycle
+now deletes. Both were fixed in `51c1afc`; the concurrency suite passed on both runs, and no
+production code changed between them.
+
+This commit is documentation only, and `api.yml` filters on `api/**`, `contracts/**` and its own
+path, so it does not re-trigger the workflow. The tested code SHA is `51c1afc`; any later
+commits on the branch are documentation.
