@@ -3,7 +3,7 @@
 **Milestone:** M7 backend remediation of `M7-R-01`, `M7-R-02`, `M7-R-06`; investigation of `M7-R-03`.
 **Branch:** `wip/backend-media-lifecycle-integrity`, based on `main` at `eeb0a9f6d9fe731497b41bfabf880050a4ce9008` (the M8 merge commit).
 **Authorization:** implementation, tests, documentation and one Draft PR. No merge, no production, no live Supabase, no production storage.
-**Status:** design (Stage 2). Evidence sections are filled in Stage 8 with the actual command results.
+**Status:** implemented and verified locally against PostgreSQL 17.5 (see section 16). CI evidence is recorded once the workflow has run on the pushed head.
 
 ---
 
@@ -186,3 +186,40 @@ New suite `api/test/rls/merchant-logo-concurrency.rls.spec.ts` (jest project `rl
 - Local evidence is PostgreSQL 17.5; Backend CI runs PostgreSQL 16. Both are reported separately; neither is production evidence.
 - Orphaned objects after a hard process crash are still only recoverable manually (`DI-1` deferred, unchanged).
 - Rollback: revert the branch; no schema or data change is involved.
+
+## 16. Validation evidence
+
+### 16.1 Local environment
+
+| Item | Value |
+|---|---|
+| PostgreSQL | 17.5 (isolated cluster, throwaway data directory, test-only roles from the RLS harness) |
+| Node.js | 24.9.0 (the repository's engines floor; the image default Node 22 cannot load @nestjs/core under jest, an environment limitation rather than a code failure) |
+| Storage | in-memory controllable double (no provider, no network, no production bucket) |
+| Commands | the repository's own scripts: format:check, lint, typecheck, build, lint:migrations, contract:check, test:all |
+
+### 16.2 Results
+
+| Check | Result |
+|---|---|
+| npm run format:check | exit 0 |
+| npm run lint | exit 0 |
+| npm run typecheck | exit 0 |
+| npm run build | exit 0 |
+| npm run lint:migrations | exit 0 |
+| npm run contract:check | exit 0 |
+| npm run test:all | 47 suites, 582 tests, all passing, coverage above the 80% gate |
+| merchant-logo-concurrency.rls.spec.ts | 18 concurrency tests passing on PostgreSQL 17.5 |
+
+The new suite is in the rls jest project, which test:all runs, so Backend CI executes it against its PostgreSQL 16 service. The CI run ID, tested SHA and conclusion are recorded in the Draft PR.
+
+### 16.3 M7 debt status
+
+| Risk | Status | Evidence level |
+|---|---|---|
+| M7-R-01 | FIXED - LOCAL POSTGRESQL INTEGRATION EVIDENCE | real PostgreSQL 17.5, two independent clients |
+| M7-R-02 | FIXED - LOCAL POSTGRESQL INTEGRATION EVIDENCE | real PostgreSQL 17.5, held row lock interleaving |
+| M7-R-06 | FIXED - LOCAL POSTGRESQL INTEGRATION EVIDENCE | real PostgreSQL 17.5 plus unit evidence |
+| M7-R-03 | FIXED (defect reproduced, then prevented by the same lock) - LOCAL POSTGRESQL INTEGRATION EVIDENCE | duplicate provider deletions gone |
+
+CI-level evidence is not claimed here; production verification is not claimed anywhere in this document.
