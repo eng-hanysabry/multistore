@@ -709,9 +709,10 @@ describe('DI-2: the logo operations the branding PATCH runs inside its own trans
     const { service, repo } = setup();
     await service.uploadLogo(scope, file);
     const product = await service.upload(scope, PRODUCT, file);
-    expect(
-      await service.assignLogoWithinTransaction({} as TxHandle, product.body.id),
-    ).toEqual({ assigned: false, removedStorageKeys: [] });
+    expect(await service.assignLogoWithinTransaction({} as TxHandle, product.body.id)).toEqual({
+      assigned: false,
+      removedStorageKeys: [],
+    });
     expect(logoRows(repo)).toHaveLength(1);
   });
 
@@ -728,9 +729,10 @@ describe('DI-2: the logo operations the branding PATCH runs inside its own trans
   it('a tenant with no branding row cannot be assigned a logo', async () => {
     const { service, repo } = setup();
     repo.branding = null;
-    expect(
-      await service.assignLogoWithinTransaction({} as TxHandle, UNKNOWN_LOGO),
-    ).toEqual({ assigned: false, removedStorageKeys: [] });
+    expect(await service.assignLogoWithinTransaction({} as TxHandle, UNKNOWN_LOGO)).toEqual({
+      assigned: false,
+      removedStorageKeys: [],
+    });
   });
 
   it('removing inside the transaction clears the pointer and returns the objects for post-commit cleanup', async () => {
