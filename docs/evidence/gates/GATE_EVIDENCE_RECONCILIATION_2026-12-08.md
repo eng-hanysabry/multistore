@@ -46,11 +46,13 @@ The principles applied throughout:
 | Baseline subject | `Merge pull request #12 from eng-hanysabry/ci/required-checks-path-gating` | VERIFIED — REPOSITORY |
 | Commits after the baseline on `main` | none | VERIFIED — REPOSITORY |
 | Working tree of the inspection clone | clean, detached at the baseline | VERIFIED — REPOSITORY |
-| Authorized branch `docs/gate-evidence-reconciliation` on the remote | does not exist | VERIFIED — REPOSITORY |
-| Open pull request from that branch | none | VERIFIED — REPOSITORY |
+| Authorized branch `docs/gate-evidence-reconciliation` on the remote | did not exist at the pre-creation check on 2026-12-08, before this work began. The branch was created afterwards and now carries this file. | VERIFIED — REPOSITORY (pre-creation check) |
+| Open pull request from that branch | none at the pre-creation check. Pull request #13 was created from it afterwards and is still Draft. | VERIFIED — REPOSITORY (pre-creation check) |
 | Remote branches at the baseline | `main`, `docs/di2-post-merge-record`, `gh-pages`, `wip/backend-legacy-branding-debt`, `wip/backend-media-lifecycle-integrity`, `wip/ip7-m3` … `wip/ip7-m8-integration-regression` (11 plus `HEAD`) | VERIFIED — REPOSITORY |
 
 Every stop condition in her section 14 was checked before any content was written: the baseline matched, the branch name was free, no matching Draft pull request existed, and the inspection checkout was clean and isolated.
+
+The two rows above that read "did not exist" or "none" record the state at that pre-creation check, which is what the stop conditions require. They are not statements about the current state: the branch now exists and pull request #13 is open and Draft.
 
 ### 1.3 How the baseline was inspected
 
@@ -134,7 +136,7 @@ G-16 must remain in its current official state, which is **OPEN**. Nothing in th
 
 **Why the number moved.** Commit `b3846a7ac953a23242c2999903b9d5b15f5bb011` ("test(api): prove contact GET and full-replacement PATCH semantics (tests only)", 2026-12-03 16:59:18 +0200) added five unit cases, in the describe block `contact_details full-replacement contract (IP-7 M6 documentation tests)`. Those five cover the IP-7 M6 `contact_details` full-replacement contract. 13 plus 5 gives 18 unit cases, and 18 plus 6 RLS cases gives 24.
 
-**What the 24 are, and what they are not.** Not all 24 are STM-22-specific tests. Of the 18 unit cases, 13 are the IP-6 STM-22 validator set and 5 are the IP-7 M6 contact-contract cases: the M6 cases exercise the same `field-policies.ts` validators that STM-22 depends on, but they are not STM-22 security tests. The 6 RLS cases are the STM-22 API boundary. The STM-22 set, as originally counted, is therefore 19 cases inside a current inventory of 24 across the two files. The five M6 cases are not additional STM-22 security coverage, and this document does not present them as such.
+**What the 24 are, and what they are not.** Not all 24 are STM-22-specific tests, and the 13 + 5 split is a statement of provenance, not of purpose. Of the 18 unit cases, 13 originated in IP-6 and 5 originated in IP-7 M6 `contact_details`: the M6 cases exercise the same `field-policies.ts` validators that STM-22 depends on, but they are not STM-22 security tests. Saying that 13 originated in IP-6 states where they came from; it does not claim that all 13 are specifically XSS tests, and several of them assert ordinary field behaviour such as length boundaries, colour format and null handling rather than an XSS payload. The 6 RLS cases are the STM-22 API boundary. The STM-22 set, as originally counted, is therefore 19 cases inside a current inventory of 24 across the two files. The five M6 cases are not additional STM-22 security coverage, and this document does not present them as such.
 
 Recount method: `grep -cE '^\s*(it|test)(\.each)?\s*\('` on each file at the baseline, cross-checked against the full list of `describe`/`it` lines, with a search for `.skip`, `.only` and `.todo` (none present in any of the three files). No `it.each` or `test.each` table expansion exists in these files, so the case count equals the `it(` count.
 
@@ -243,13 +245,13 @@ Consequence, stated precisely: both STM-22 suites are inside the projects that t
 
 These three are the only runs recorded against the baseline SHA.
 
-**What this CI evidence proves.** At the baseline commit, the `api` job ran, and the step that executes `jest --runInBand --coverage` across the `unit` and `rls` projects concluded successfully. Because Jest exits non-zero on any failing test, and because the coverage gate (global thresholds 80/80/80/70 in `api/jest.config.js`) is enforced by the same command, the step's success proves that no test in either project failed and that the coverage thresholds held in that run.
+**What this CI evidence proves.** At the baseline commit, the `api` job ran, and the step that executes `jest --runInBand --coverage` across the `unit` and `rls` projects concluded successfully. Because Jest exits non-zero on any failing test, and because the coverage gate (global thresholds 80/80/80/70 in `api/jest.config.js`) is enforced by the same command, the step's success proves that no test in either project failed and that the coverage thresholds held in that run. How that evidence is recorded in the proposed register row, and why the row still reads `Executed: No`, is set out in 6.4.
 
 **What it does not prove.** It does not produce a per-test record. It cannot show, from the accessible evidence, that each of the 24 named cases across the two files was individually collected and individually passed, only that the aggregate run in those two projects passed. It is not evidence about any test outside those two projects.
 
 ### 3.6 Whether the relevant CI test step is individually visible and successful
 
-Yes. The run's job record lists the step by name (`Unit, isolation and RLS tests with coverage gate`, step 12 of 25) with conclusion `success`. Classification: VERIFIED — CI at step granularity.
+Yes. The run's job record lists the step by name (`Unit, isolation and RLS tests with coverage gate`, step 12 of the job's 16 steps) with conclusion `success`. Classification: VERIFIED — CI at step granularity.
 
 ### 3.7 Whether individual per-test results are available
 
@@ -257,7 +259,7 @@ No. Three independent reasons, all checked at the baseline:
 
 1. Run logs are not accessible: `GET /repos/eng-hanysabry/multistore/actions/runs/48060364609/logs` returns HTTP **403** to an unauthenticated read, and the same for run `48062573256`. No credential was used to change that.
 2. Even with the log, the command runs without `--verbose`, so Jest's default reporter prints a per-suite `PASS`/`FAIL` line and the aggregate `Tests:` count, not a line per test case. Failure detail only appears for failing tests, and there were none.
-3. The repository's own saved CI logs confirm the granularity that is available. `docs/evidence/ci_logs/api_main_45643767866.txt` (run `45643767866`, 2026-11-25, an earlier commit, not the baseline) contains no `PASS` or `✓` lines at all and records only `Test Suites: 4 passed, 4 total` and `Tests: 49 passed, 49 total`.
+3. The repository's own saved CI logs confirm the granularity that is available. `docs/evidence/ci_logs/api_main_45643767866.txt` (run `45643767866`, 2026-11-25, an earlier commit, not the baseline) contains four suite-level `PASS` lines, at log lines 339 to 342: `matrix.rls.spec.ts`, `redact.spec.ts`, `migration-lints.spec.ts` and `import-boundaries.spec.ts`. What it does not contain is a line per test case. It also records the aggregate `Test Suites: 4 passed, 4 total` and `Tests: 49 passed, 49 total`. Suite-level PASS is the granularity the log carries; the per-test lines are what is missing.
 
 Classification: per-test pass for the named STM-22 cases is **NOT VERIFIED**. Job-level and step-level success is VERIFIED — CI.
 
@@ -424,7 +426,7 @@ Three documents state 19 tests (13 unit plus 6 RLS): `docs/evidence/ip6/IP6_mini
 
 ### 6.1 The current register format, as inspected
 
-Section 23 (spec lines 1947 to 2020) has three parts and one totals line:
+Section 23 (spec lines 1947 to 2015, the last line of the file) has three parts and one totals line:
 
 - Preamble: four separate facts per entry, **Specified**, **Implemented**, **Executed** and **Passed**, defined in 8.6; entries are "the status as of 25 Nov 2026"; the Evidence column is empty because there is none.
 - Totals line: "**Totals as of v4.8:** Specified: all entries below. Implemented: 0. Executed: 0. Passed: 0."
@@ -462,7 +464,9 @@ Her decision of 2026-12-08 (Telegram message 79671324, section 2.2) settles the 
 
 **The App run is not API evidence.** App run `48060364545` succeeded, and it says nothing about the API RLS tests. It is listed because it belongs to the CI record at the same commit, and it must not be read as corroboration that the STM-22 suites passed.
 
-**Why `Passed: No` even though the step succeeded.** Section 23.3 rule 2 asks for a recorded result per executed test, and rule 5 ties gate closure to this register. The only accessible result is aggregate. The CI facts are not lost; they are stated in the cell.
+**Why `Passed: No`, and what the rationale rests on.** This is a conservative interpretation chosen on 2026-12-08, not a literal requirement of the register. Section 23.3 rule 2 says that `Executed` is marked when a test "has run against real infrastructure and the result is recorded", and on a literal reading a green `rls` run against real PostgreSQL would support `Executed: Yes`. This row does not claim otherwise. It records the narrower position, and the reasoning rests on the granularity limitation set out in 6.2: the only recorded result is aggregate, at job and step level, while section 23.3 rule 5 ties gate closure to `Passed` in this register. Recording `No` keeps the register from asserting more than the accessible evidence supports and leaves the stronger reading available to her. The CI facts are not lost: section 3.5 states exactly what the aggregate run proves, and the cell repeats the run identifiers.
+
+The three distinctions this row depends on, stated together: the aggregate API job and its RLS test-and-coverage step did run and pass on the relevant `main` commit; the available evidence has no per-test granularity; and `Executed: No` is a register classification, not a claim that the job never ran.
 
 ### 6.5 The alternative that was considered and not adopted
 
@@ -615,12 +619,14 @@ Consequences, stated from the rules themselves:
 
 This file lives at `docs/evidence/gates/GATE_EVIDENCE_RECONCILIATION_2026-12-08.md`, which matches neither `^(api/|contracts/|.github/workflows/api.yml$)` nor the app equivalent. That was recorded here as a prediction from the workflow rules before the pull request existed. It is now observed:
 
-| Workflow | Run ID | Event | Job `changes` | Real job |
-|---|---|---|---|---|
-| `api` | `48098070407` | `pull_request` | `success` | `api` **skipped** |
-| `app` | `48098070417` | `pull_request` | `success` | `app` **skipped** |
+| Commit | Workflow | Run ID | Event | Run created | Job `changes` | Real job |
+|---|---|---|---|---|---|---|
+| `447d4494b006e4c7c3ce826b200bf1e88aa6b757` | `api` | `48098070407` | `pull_request` | 2026-12-08T15:48:25Z | `success`, started 15:48:28Z | `api` **skipped** |
+| `447d4494b006e4c7c3ce826b200bf1e88aa6b757` | `app` | `48098070417` | `pull_request` | 2026-12-08T15:48:25Z | `success`, started 15:48:28Z | `app` **skipped** |
+| `3fa4f6ffd397c6dd8fd90ebbea34b93a46a016ec` | `api` | `48100739934` | `pull_request` | 2026-12-08T16:01:32Z | `success`, started 16:01:36Z | `api` **skipped** |
+| `3fa4f6ffd397c6dd8fd90ebbea34b93a46a016ec` | `app` | `48100740022` | `pull_request` | 2026-12-08T16:01:32Z | `success`, started 16:01:36Z | `app` **skipped** |
 
-Classification: VERIFIED — CI at check level. The commit under test is `447d4494b006e4c7c3ce826b200bf1e88aa6b757`, the pull request was created 2026-12-08T15:48:17Z, and both runs were created 2026-12-08T15:48:28Z.
+Classification: VERIFIED — CI at check level. The pull request was created 2026-12-08T15:48:17Z. The first pair of runs belongs to commit `447d4494b006e4c7c3ce826b200bf1e88aa6b757` and was created at 15:48:25Z, with the `changes` job starting at 15:48:28Z. The second pair belongs to commit `3fa4f6ffd397c6dd8fd90ebbea34b93a46a016ec` and was created at 16:01:32Z, with the `changes` job starting at 16:01:36Z. The creation time of a run is not the start time of its `changes` job, and neither is a test result.
 
 **Skipped is neither execution nor success.** The `api` and `app` jobs did not run, so neither suite ran, and neither job's outcome says anything about the tests. A skipped required check counts as satisfied for GitHub's mergeability, which is exactly the residual risk described in 8.3, and it is not a test result.
 
@@ -658,7 +664,7 @@ CONFLICTING EVIDENCE. The remediation document and the merge commit are the more
 | PR #9 is open, Draft, head `wip/backend-legacy-branding-debt`, base `main`, created 2026-12-07T14:08:29Z, never merged | GitHub pull request record | VERIFIED — CI (public API) |
 | The branch tip is `5357db4521b429979fa27604421308740d37cb60` | remote ref list | VERIFIED — REPOSITORY |
 | Both DI-2 documents are on `main`, not only on the branch | `docs/backend/BACKEND_LEGACY_BRANDING_DEBT.md` (175 lines) and `docs/backend/DI-2_BRANDING_LOGO_LIFECYCLE_REMEDIATION.md` exist at the baseline | VERIFIED — REPOSITORY |
-| The branch version of `BACKEND_LEGACY_BRANDING_DEBT.md` is older than `main`'s | `git diff` branch to baseline: +21/−1; the single line present only on the branch is `| Fix authorized | **No** |`, which `main` has since replaced | VERIFIED — REPOSITORY |
+| The branch version of `BACKEND_LEGACY_BRANDING_DEBT.md` is older than `main`'s | `git diff --numstat` from the baseline to the branch: 1 insertion, 21 deletions (`+1/−21`), so `main` is 21 lines ahead; the single line present only on the branch is `| Fix authorized | **No** |`, which `main` has since replaced | VERIFIED — REPOSITORY |
 | The remediation document does not exist on the branch at all | `git cat-file` on the branch path fails | VERIFIED — REPOSITORY |
 
 So PR #9 is fully superseded: nothing exists only on that branch that `main` lacks, apart from one superseded table row. Its closure and the branch deletion are GitHub writes that this authorization excludes, and neither was performed.
@@ -667,7 +673,7 @@ So PR #9 is fully superseded: nothing exists only on that branch that `main` lac
 
 `docs/ip7/IP7_plan.md`, section 2:
 
-- Line 30: "D7/D8/D9/D11: no dashboard summary API, no reordering, no main image, no stock, no SKU, no bulk operations, no server-side search or paging." This is the Part 1 decision register numbering (decisions 7 to 11).
+- Line 31: "D7/D8/D9/D11: no dashboard summary API, no reordering, no main image, no stock, no SKU, no bulk operations, no server-side search or paging." This is the Part 1 decision register numbering (decisions 7 to 11).
 - Line 35: "… D7 Customer Profile DEFERRED."
 
 The canonical D7 is Customer Profile, recorded in `docs/ip6/IP6_plan.md:86` ("D7 Customer Profile | Deferred. No `/me` or profile endpoints or profile UI now.") and restated in the IP-7 closures. The collision is naming only, and it means D7 must not be counted twice. CONFLICTING EVIDENCE (naming). Neither line was edited, and no D7 work was started.
@@ -842,7 +848,7 @@ Every check was run against the branch that carries this file, compared with the
 | 5 | No file outside `docs/**` changed | `git diff --name-only fade5c69..HEAD \| grep -vE '^docs/'` | 0 lines |
 | 6 | No gate or debt status was changed | the diff contains only this new file; no register, closure, plan or debt file appears in it | confirmed |
 | 7 | No code, test, workflow, contract, migration, configuration, lockfile or deployment file changed | same path check: `api/**`, `app/**`, `contracts/**`, `.github/**`, `ops/**` all absent from the diff | confirmed |
-| 8 | The proposed section 23 entries are clearly marked NOT APPLIED | section 6 title and section 6.8 | confirmed, 5 occurrences of "NOT APPLIED" in the file |
+| 8 | The proposed section 23 entries are clearly marked NOT APPLIED | section 6 title and section 6.8 | confirmed, 6 occurrences of "NOT APPLIED" in the file |
 | 9 | STM-22 retains `VERIFIED — LOCAL EVIDENCE ONLY` | section 5.1 and section 11 item 3 | confirmed, exact string present |
 | 10 | Every per-test result not supported by accessible evidence remains NOT VERIFIED | sections 3.7, 4.5, 10 | confirmed |
 | 11 | No unsupported claim of gate closure or reviewer approval | sections 6.8, 11 items 1 to 5 | confirmed: no gate marked PASSED, no reviewer named |
@@ -851,9 +857,11 @@ Every check was run against the branch that carries this file, compared with the
 
 No deployment workflow was run or triggered, and no production or external environment check was performed.
 
-**On this pull request's own CI.** The only change is one file under `docs/`. Both workflows ran their `changes` job successfully and skipped the real job: `api` run `48098070407` and `app` run `48098070417`, both `pull_request`, with the `api` and `app` jobs `skipped`. Section 8.4 records the detail. A skipped job is not a test execution result, and it is not evidence that either suite ran.
+**On this pull request's own CI.** The only change is one file under `docs/`. Both workflows ran their `changes` job successfully and skipped the real job, on both commits: `api` run `48098070407` and `app` run `48098070417` on `447d4494`, then `api` run `48100739934` and `app` run `48100740022` on `3fa4f6ff`, all `pull_request`, with the `api` and `app` jobs `skipped`. Section 8.4 records the detail, including the run creation times. A skipped job is not a test execution result, and it is not evidence that either suite ran.
 
 **Refinement commit (second commit on the same branch, 2026-12-08).** After her refinement authorization (Telegram 79671324 and 79671339), the same single file was updated again and committed to the same branch. Preflight before editing: branch `docs/gate-evidence-reconciliation` at `447d4494b006e4c7c3ce826b200bf1e88aa6b757`, based on `fade5c690f48bda09c5b82c1e7afc6d530ac99f2`, one commit ahead of it, working tree clean, pull request #13 still Draft and targeting `main`. Validation after editing: the diff of the refinement commit contains this one file only, no other path is modified, staged or included, and no gate, debt or STM-22 status changed.
+
+**Review-fix commit (third commit on the same branch, 2026-12-08).** After the independent review and her authorization (Telegram 79862444 and 79862446), the same single file was updated once more to apply findings F-01 to F-11. Preflight before editing: branch `docs/gate-evidence-reconciliation` at `3fa4f6ffd397c6dd8fd90ebbea34b93a46a016ec`, based on `fade5c690f48bda09c5b82c1e7afc6d530ac99f2`, working tree clean, pull request #13 open, Draft, targeting `main`, not merged. Validation after editing: the diff of this commit contains this one file only, and no gate, debt or STM-22 status changed.
 
 ---
 
