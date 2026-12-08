@@ -4,11 +4,40 @@ on:
     branches: [main]
     paths: ['api/**', 'contracts/**', '.github/workflows/api.yml']
   pull_request:
-    paths: ['api/**', 'contracts/**', '.github/workflows/api.yml']
 permissions:
   contents: read
 jobs:
+  changes:
+    # Detection only makes sense for pull requests; on push the scope is already
+    # filtered by push.paths, so this job is skipped and the api job runs.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    outputs:
+      relevant: ${{ steps.filter.outputs.relevant }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Detect changes in the api scope
+        id: filter
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --prune origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}"
+          git rev-parse --verify --quiet "refs/remotes/origin/${BASE_REF}" > /dev/null
+          changed="$(git diff --name-only "refs/remotes/origin/${BASE_REF}...HEAD")"
+          if printf '%s\n' "$changed" | grep -Eq '^(api/|contracts/|\.github/workflows/api\.yml$)'; then
+            echo 'relevant=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'relevant=false' >> "$GITHUB_OUTPUT"
+          fi
   api:
+    needs: changes
+    # Fail-closed: the real check runs whenever detection did not succeed
+    # (failed, cancelled or skipped) and only a successful "no relevant
+    # changes" result may skip it. always() removes the implicit success().
+    if: ${{ always() && (needs.changes.outputs.relevant == 'true' || needs.changes.result != 'success') }}
     runs-on: ubuntu-latest
     defaults:
       run:
