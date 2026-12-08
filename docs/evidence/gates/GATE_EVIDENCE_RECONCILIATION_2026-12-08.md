@@ -122,15 +122,19 @@ G-16 must remain in its current official state, which is **OPEN**. Nothing in th
 
 ### 3.2 What the reported tests actually cover, after recounting
 
-The prior investigation reported 19 tests in total: 13 unit plus 6 API/RLS. **The recount at the baseline does not support that number.** The unit file grew after the IP-6 record was written.
+#### Current inventory, recounted from the files at the baseline
 
-| Suite | File | Jest project | Cases at the baseline | Cases when the IP-6 record was written |
-|---|---|---|---|---|
-| Unit | `api/test/unit/field-policies.spec.ts` | `unit` | **18** | 13 (commit `d333f3b`, 2026-11-29) |
-| API/RLS | `api/test/rls/stm22.rls.spec.ts` | `rls` | **6** | 6 |
-| **Total in STM-22 scope** | | | **24** | 19 |
+| File | Jest project | Test cases at the baseline |
+|---|---|---|
+| `api/test/unit/field-policies.spec.ts` | `unit` | **18** |
+| `api/test/rls/stm22.rls.spec.ts` | `rls` | **6** |
+| **Total across the two identified files** | | **24** |
 
-The five additional unit cases arrived in commit `b3846a7ac953a23242c2999903b9d5b15f5bb011` ("test(api): prove contact GET and full-replacement PATCH semantics (tests only)", 2026-12-03 16:59:18 +0200), in the describe block named `contact_details full-replacement contract (IP-7 M6 documentation tests)`. They exercise the same `field-policies.ts` validators that STM-22 depends on, but their stated purpose is the IP-7 M6 contact contract, not the STM-22 XSS boundary. Both facts are recorded; neither is resolved here.
+**The historical count of 19 is stale.** It is 13 unit plus 6 API/RLS, which was accurate when the IP-6 evidence was written at commit `d333f3b` (2026-11-29), and it stays readable here as the historical record. The current inventory is 24 across the same two files.
+
+**Why the number moved.** Commit `b3846a7ac953a23242c2999903b9d5b15f5bb011` ("test(api): prove contact GET and full-replacement PATCH semantics (tests only)", 2026-12-03 16:59:18 +0200) added five unit cases, in the describe block `contact_details full-replacement contract (IP-7 M6 documentation tests)`. Those five cover the IP-7 M6 `contact_details` full-replacement contract. 13 plus 5 gives 18 unit cases, and 18 plus 6 RLS cases gives 24.
+
+**What the 24 are, and what they are not.** Not all 24 are STM-22-specific tests. Of the 18 unit cases, 13 are the IP-6 STM-22 validator set and 5 are the IP-7 M6 contact-contract cases: the M6 cases exercise the same `field-policies.ts` validators that STM-22 depends on, but they are not STM-22 security tests. The 6 RLS cases are the STM-22 API boundary. The STM-22 set, as originally counted, is therefore 19 cases inside a current inventory of 24 across the two files. The five M6 cases are not additional STM-22 security coverage, and this document does not present them as such.
 
 Recount method: `grep -cE '^\s*(it|test)(\.each)?\s*\('` on each file at the baseline, cross-checked against the full list of `describe`/`it` lines, with a search for `.skip`, `.only` and `.todo` (none present in any of the three files). No `it.each` or `test.each` table expansion exists in these files, so the case count equals the `it(` count.
 
@@ -172,7 +176,7 @@ Cases 1 to 13 are the IP-6 STM-22 set. Cases 14 to 18 are the five added by `b38
 
 These six run over real HTTP against real PostgreSQL with RLS on. The file's own header states the intent: payloads are stored byte-identical as inert plain text and returned as JSON data, never executable HTML; malformed ids never reach SQL; unknown body fields and over-length values are rejected (5.4, 8.6, 8.8 STM-22; D6).
 
-#### What the 24 cases cover, in scope terms
+#### What the cases cover, in scope terms
 
 - Inert storage of script payloads in merchant-editable text, asserted in the stored row and in the public response.
 - Output as JSON data rather than HTML, on the API boundary.
@@ -241,7 +245,7 @@ These three are the only runs recorded against the baseline SHA.
 
 **What this CI evidence proves.** At the baseline commit, the `api` job ran, and the step that executes `jest --runInBand --coverage` across the `unit` and `rls` projects concluded successfully. Because Jest exits non-zero on any failing test, and because the coverage gate (global thresholds 80/80/80/70 in `api/jest.config.js`) is enforced by the same command, the step's success proves that no test in either project failed and that the coverage thresholds held in that run.
 
-**What it does not prove.** It does not produce a per-test record. It cannot show, from the accessible evidence, that each of the 24 named cases was individually collected and individually passed, only that the aggregate run in those two projects passed. It is not evidence about any test outside those two projects.
+**What it does not prove.** It does not produce a per-test record. It cannot show, from the accessible evidence, that each of the 24 named cases across the two files was individually collected and individually passed, only that the aggregate run in those two projects passed. It is not evidence about any test outside those two projects.
 
 ### 3.6 Whether the relevant CI test step is individually visible and successful
 
@@ -263,7 +267,7 @@ Classification: per-test pass for the named STM-22 cases is **NOT VERIFIED**. Jo
 |---|---|
 | A section 23 register entry recording this test evidence | NOT VERIFIED: no such entry exists. Section 23.1 still shows STM-22 as Implemented: No, Executed: No, Passed: No, Evidence: None. A proposal is in section 6 of this file and is not applied. |
 | A named reviewer sign-off for the intended G-16 evidence review | NOT VERIFIED: none is recorded anywhere in the repository, and none is invented here. |
-| Per-test CI results for the 24 named cases | NOT VERIFIED: see 3.7. |
+| Per-test CI results for the 24 named cases across the two files | NOT VERIFIED: see 3.7. |
 | A client-side or DOM rendering test for the output boundary | NOT FOUND IN REPO as a DOM test. See 3.10 for what does exist, and for why the boundary is narrower than "DOM". |
 | Whether the `rls` project executed the STM-22 suite specifically in run `48060364609` | NOT VERIFIED: the project ran (step success), the specific suite's collection is not recorded in accessible evidence. |
 | Current branch-protection enforcement of the `api` and `app` checks | NOT VERIFIED: `/branches/main/protection` returns HTTP 401 unauthenticated. |
@@ -446,19 +450,25 @@ Two changes, offered for her decision and not applied:
 
 If she prefers no new section, the same information can be carried entirely inside the `Evidence` cell using the tokens, which keeps the section 23 shape identical.
 
-### 6.4 Proposed row for STM-22 (recommended option, conservative)
+### 6.4 The decided form of the STM-22 row
+
+Her decision of 2026-12-08 (Telegram message 79671324, section 2.2) settles the reading: `Executed: No`, `Passed: No`, with the run identifiers in the Evidence field.
 
 | ID | Threat | Level | Specified | Implemented | Executed | Passed | Evidence |
 |---|---|---|---|---|---|---|---|
-| STM-22 | XSS | API + Unit | Yes | Yes | No | No | `REPO:` `api/test/unit/field-policies.spec.ts` (18 cases) and `api/test/rls/stm22.rls.spec.ts` (6 cases) exist at `fade5c690f48bda09c5b82c1e7afc6d530ac99f2`. `CI-STEP:` run `48060364609`, workflow `api`, job `api`, step 12 `Unit, isolation and RLS tests with coverage gate`, event `push`, 2026-12-08T12:30:39Z, GitHub-hosted ubuntu-latest with postgres:16, conclusion success, proving no failure in projects `unit` and `rls`. `PER-TEST:` not available (logs 403; command runs without `--verbose`; saved logs are aggregate-only). `REVIEWER:` none recorded. Classification of the underlying evidence remains VERIFIED — LOCAL EVIDENCE ONLY. |
+| STM-22 | XSS | API + Unit | Yes | Yes | No | No | `REPO:` `api/test/unit/field-policies.spec.ts` (18 cases) and `api/test/rls/stm22.rls.spec.ts` (6 cases) exist at `fade5c690f48bda09c5b82c1e7afc6d530ac99f2`. `CI-STEP:` API run `48060364609`, workflow `api`, job `api`, step 12 `Unit, isolation and RLS tests with coverage gate`, event `push`, 2026-12-08T12:30:39Z, GitHub-hosted ubuntu-latest with postgres:16, conclusion success. `CI-JOB:` App run `48060364545`, job `app`, event `push`, 2026-12-08T12:30:39Z, conclusion success. `PER-TEST:` not available (logs 403; the command runs without `--verbose`; the saved logs are aggregate-only). `REVIEWER:` none recorded. Classification of the underlying evidence remains VERIFIED — LOCAL EVIDENCE ONLY. |
 
-Rationale for `Executed: No` and `Passed: No` in this option: section 23.3 rule 2 asks for a recorded result per executed test, and the only accessible result is aggregate. Recording `No` with the run identifiers in the Evidence cell keeps the register honest and leaves the upgrade decision with her. The CI facts are not lost; they are stated in the cell.
+**How to read `Executed: No`.** It does not mean the CI job never ran. The aggregate API job did run and succeed at the baseline, and so did its test-and-coverage step. What the register is not claiming is independently verified per-test execution: no per-test result is accessible, so no individual case is recorded as executed and passed. Recording `No` with the run identifiers beside it keeps that distinction visible instead of collapsing it.
 
-### 6.5 Proposed row for STM-22 (alternative option, job-level reading)
+**The App run is not API evidence.** App run `48060364545` succeeded, and it says nothing about the API RLS tests. It is listed because it belongs to the CI record at the same commit, and it must not be read as corroboration that the STM-22 suites passed.
 
-If she prefers the job-level reading, the same row would read `Executed: Yes`, `Passed: Yes (job level only)`, with the same Evidence cell plus an explicit sentence: "Per-test results for the 24 named cases are NOT VERIFIED; this row claims job-level execution only."
+**Why `Passed: No` even though the step succeeded.** Section 23.3 rule 2 asks for a recorded result per executed test, and rule 5 ties gate closure to this register. The only accessible result is aggregate. The CI facts are not lost; they are stated in the cell.
 
-Both options are recorded so the choice is hers. This document does not select one. Neither option changes G-16, which stays OPEN, and neither changes the STM-22 classification.
+### 6.5 The alternative that was considered and not adopted
+
+Before her decision, the job-level reading was recorded as an alternative: `Executed: Yes`, `Passed: Yes (job level only)`, with the same Evidence cell plus the sentence "Per-test results for the 24 named cases are NOT VERIFIED; this row claims job-level execution only."
+
+That alternative is not adopted. It stays here so the reasoning behind the decision remains readable. Neither reading changes G-16, which stays OPEN, and neither changes the STM-22 classification.
 
 ### 6.6 Proposed rows for STM-24 (partial implementation)
 
@@ -603,9 +613,18 @@ Consequences, stated from the rules themselves:
 
 ### 8.4 C. What this pull request itself does
 
-This file lives at `docs/evidence/gates/GATE_EVIDENCE_RECONCILIATION_2026-12-08.md`, which matches neither `^(api/|contracts/|.github/workflows/api.yml$)` nor the app equivalent. From the rules in 8.3, the expected outcome for the pull request is: `changes` job runs and reports `relevant=false` for both workflows, and both the `api` and `app` jobs are skipped.
+This file lives at `docs/evidence/gates/GATE_EVIDENCE_RECONCILIATION_2026-12-08.md`, which matches neither `^(api/|contracts/|.github/workflows/api.yml$)` nor the app equivalent. That was recorded here as a prediction from the workflow rules before the pull request existed. It is now observed:
 
-That is a prediction from the workflow definitions (VERIFIED — REPOSITORY), not a CI observation, because the pull request did not exist when this file was written. The actual check outcomes for this pull request are recorded in the accompanying report to her, and if they differ from this prediction the report says so. If either suite does run, its result will be reported at step granularity and will still not be presented as a per-test record.
+| Workflow | Run ID | Event | Job `changes` | Real job |
+|---|---|---|---|---|
+| `api` | `48098070407` | `pull_request` | `success` | `api` **skipped** |
+| `app` | `48098070417` | `pull_request` | `success` | `app` **skipped** |
+
+Classification: VERIFIED — CI at check level. The commit under test is `447d4494b006e4c7c3ce826b200bf1e88aa6b757`, the pull request was created 2026-12-08T15:48:17Z, and both runs were created 2026-12-08T15:48:28Z.
+
+**Skipped is neither execution nor success.** The `api` and `app` jobs did not run, so neither suite ran, and neither job's outcome says anything about the tests. A skipped required check counts as satisfied for GitHub's mergeability, which is exactly the residual risk described in 8.3, and it is not a test result.
+
+**Change detection succeeding is not a test run.** Both `changes` jobs concluded `success`, which means the detection step computed `relevant=false` correctly for a docs-only change. That is a fact about path matching, not about the API or App suites, and it is not evidence that any test ran or passed.
 
 ### 8.5 D. Restrictions honoured
 
@@ -832,7 +851,9 @@ Every check was run against the branch that carries this file, compared with the
 
 No deployment workflow was run or triggered, and no production or external environment check was performed.
 
-**On this pull request's own CI.** The only change is one file under `docs/`. From the workflow rules in section 8.3, both `api` and `app` should report `relevant=false` and both real jobs should be skipped. Those outcomes, and any check that does run, are recorded in the accompanying report to her. A skipped `api` or `app` job is not a test execution result, and it is not presented as evidence that either suite ran.
+**On this pull request's own CI.** The only change is one file under `docs/`. Both workflows ran their `changes` job successfully and skipped the real job: `api` run `48098070407` and `app` run `48098070417`, both `pull_request`, with the `api` and `app` jobs `skipped`. Section 8.4 records the detail. A skipped job is not a test execution result, and it is not evidence that either suite ran.
+
+**Refinement commit (second commit on the same branch, 2026-12-08).** After her refinement authorization (Telegram 79671324 and 79671339), the same single file was updated again and committed to the same branch. Preflight before editing: branch `docs/gate-evidence-reconciliation` at `447d4494b006e4c7c3ce826b200bf1e88aa6b757`, based on `fade5c690f48bda09c5b82c1e7afc6d530ac99f2`, one commit ahead of it, working tree clean, pull request #13 still Draft and targeting `main`. Validation after editing: the diff of the refinement commit contains this one file only, no other path is modified, staged or included, and no gate, debt or STM-22 status changed.
 
 ---
 
