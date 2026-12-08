@@ -801,7 +801,7 @@ The prior review is supporting context, not evidence. Every material claim was r
 | IP-9 "load check on Render Free" stale against 10.6a | Confirmed | Confirmed. |
 | M9 not defined anywhere | Confirmed: the only occurrence is `IP7_M8_closure.md:54`, and the IP-7 plan ends at M8 | Confirmed as NOT FOUND IN REPO; no scope invented. |
 | "No client-side/DOM rendering test identified" | No DOM test, and the client has no HTML surface; three app-level `javascript:` link tests do exist | Refined, with file paths and line numbers. |
-| D7 has two meanings inside `IP7_plan.md` | Confirmed: line 30 (Part 1 decisions) and line 35 (Customer Profile) | Confirmed. |
+| D7 has two meanings inside `IP7_plan.md` | Confirmed: line 31 (Part 1 decisions) and line 35 (Customer Profile) | Confirmed. |
 
 The prior review's recommendations, rankings and proposed next authorizations are hers to weigh. This document does not adopt them.
 
