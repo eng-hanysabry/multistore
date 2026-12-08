@@ -628,6 +628,8 @@ This file lives at `docs/evidence/gates/GATE_EVIDENCE_RECONCILIATION_2026-12-08.
 
 Classification: VERIFIED — CI at check level. The pull request was created 2026-12-08T15:48:17Z. The first pair of runs belongs to commit `447d4494b006e4c7c3ce826b200bf1e88aa6b757` and was created at 15:48:25Z, with the `changes` job starting at 15:48:28Z. The second pair belongs to commit `3fa4f6ffd397c6dd8fd90ebbea34b93a46a016ec` and was created at 16:01:32Z, with the `changes` job starting at 16:01:36Z. The creation time of a run is not the start time of its `changes` job, and neither is a test result.
 
+**Scope of this table.** It is a bounded record of the first two pull request commit revisions, `447d4494b006e4c7c3ce826b200bf1e88aa6b757` and `3fa4f6ffd397c6dd8fd90ebbea34b93a46a016ec`. It is not an exhaustive run history for every later documentation commit on this branch. The runs for the two later revisions were checked separately, in the final read-only audit of 2026-12-08, and are not rows in this table: `cb8dfe0e0831d736b1f33b05149138ca23c2dba8` had `api` run `48108385024` and `app` run `48108385101`, and `947c46c0957c6a5b0940661cae41a5b7aa7046a1` had `api` run `48108908998` and `app` run `48108908950`. All four were `pull_request` runs on their own head commit, each concluded `success` at run level because its `changes` job concluded `success`, and each of the four real jobs is `skipped`. No API or App test executed on those documentation-only revisions, and a skipped job is not a test pass.
+
 **Skipped is neither execution nor success.** The `api` and `app` jobs did not run, so neither suite ran, and neither job's outcome says anything about the tests. A skipped required check counts as satisfied for GitHub's mergeability, which is exactly the residual risk described in 8.3, and it is not a test result.
 
 **Change detection succeeding is not a test run.** Both `changes` jobs concluded `success`, which means the detection step computed `relevant=false` correctly for a docs-only change. That is a fact about path matching, not about the API or App suites, and it is not evidence that any test ran or passed.
@@ -848,7 +850,7 @@ Every check was run against the branch that carries this file, compared with the
 | 5 | No file outside `docs/**` changed | `git diff --name-only fade5c69..HEAD \| grep -vE '^docs/'` | 0 lines |
 | 6 | No gate or debt status was changed | the diff contains only this new file; no register, closure, plan or debt file appears in it | confirmed |
 | 7 | No code, test, workflow, contract, migration, configuration, lockfile or deployment file changed | same path check: `api/**`, `app/**`, `contracts/**`, `.github/**`, `ops/**` all absent from the diff | confirmed |
-| 8 | The proposed section 23 entries are clearly marked NOT APPLIED | section 6 title and section 6.8 | confirmed, 6 occurrences of "NOT APPLIED" in the file |
+| 8 | The proposed section 23 entries are clearly marked NOT APPLIED | section 6 title and section 6.8 | confirmed, 6 lines containing NOT APPLIED (7 literal occurrences) in the file |
 | 9 | STM-22 retains `VERIFIED — LOCAL EVIDENCE ONLY` | section 5.1 and section 11 item 3 | confirmed, exact string present |
 | 10 | Every per-test result not supported by accessible evidence remains NOT VERIFIED | sections 3.7, 4.5, 10 | confirmed |
 | 11 | No unsupported claim of gate closure or reviewer approval | sections 6.8, 11 items 1 to 5 | confirmed: no gate marked PASSED, no reviewer named |
