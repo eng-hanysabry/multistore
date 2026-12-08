@@ -75,15 +75,22 @@ export class PrismaBrandingRepository implements BrandingRepository {
     return rows[0]?.contact_details ?? null;
   }
 
-  async upsert(tx: TxHandle, row: Omit<BrandingRow, 'updatedAt'>): Promise<void> {
+  /**
+   * Branding fields only (DI-2): `logo_media_id` is never in this statement, so this legacy
+   * path cannot move, clear or overwrite the merchant logo. A first insert leaves the column
+   * at its default (null: a store has no logo until the lifecycle assigns one), and an
+   * update leaves whatever the lifecycle last committed. The logo pointer is written only by
+   * the merchant logo lifecycle (`MediaService` upload, removal and branding assignment),
+   * under the `store_branding` row lock.
+   */
+  async upsert(tx: TxHandle, row: Omit<BrandingRow, 'updatedAt' | 'logoMediaId'>): Promise<void> {
     await txOf(tx).$executeRaw`
-      INSERT INTO store_branding (tenant_id, display_name, primary_color, secondary_color, logo_media_id, updated_at)
-      VALUES (${row.tenantId}::uuid, ${row.displayName}, ${row.primaryColor}, ${row.secondaryColor}, ${row.logoMediaId}::uuid, now())
+      INSERT INTO store_branding (tenant_id, display_name, primary_color, secondary_color, updated_at)
+      VALUES (${row.tenantId}::uuid, ${row.displayName}, ${row.primaryColor}, ${row.secondaryColor}, now())
       ON CONFLICT (tenant_id) DO UPDATE SET
         display_name = EXCLUDED.display_name,
         primary_color = EXCLUDED.primary_color,
         secondary_color = EXCLUDED.secondary_color,
-        logo_media_id = EXCLUDED.logo_media_id,
         updated_at = now()`;
   }
 

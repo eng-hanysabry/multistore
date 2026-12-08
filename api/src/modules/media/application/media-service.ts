@@ -62,6 +62,16 @@ export interface MutationResult<T> {
   readonly replayed: boolean;
 }
 
+/**
+ * DI-2: outcome of assigning an existing logo inside a caller's transaction. The branding
+ * module declares the same shape as its own port, so the two modules meet through a
+ * structural contract and neither imports the other's types.
+ */
+export interface LogoAssignment {
+  readonly assigned: boolean;
+  readonly removedStorageKeys: readonly string[];
+}
+
 export interface ServedImage {
   readonly bytes: Uint8Array;
   readonly contentType: string;
@@ -416,15 +426,7 @@ export class MediaService {
           variants,
           uploadedBy: scope.userId,
         });
-        if (!(await this.media.setLogoPointer(tx, assetId)))
-          throw new MediaError('BRANDING_REQUIRED');
-        if (pointer.mediaId !== null) {
-          const previous = await this.media.findById(tx, pointer.mediaId);
-          if (previous && previous.kind === 'STORE_LOGO') {
-            previousKeys = keysOf(previous);
-            await this.media.deleteById(tx, previous.id);
-          }
-        }
+        previousKeys = [...(await this.swapPointer(tx, pointer, assetId))];
         const record = await this.media.findById(tx, assetId);
         return { status: 201, body: toView(record as MediaRecord), replayed: false };
       });
@@ -455,16 +457,72 @@ export class MediaService {
     const result = await this.idempotent(scope, 'media.logo.delete', key, {}, async (tx) => {
       const pointer = await this.media.lockLogoPointer(tx);
       if (pointer.mediaId === null) return { status: 204, body: null, replayed: false };
-      const record = await this.media.findById(tx, pointer.mediaId);
-      await this.media.setLogoPointer(tx, null);
-      if (record && record.kind === 'STORE_LOGO') {
-        removed = keysOf(record);
-        await this.media.deleteById(tx, record.id);
-      }
+      removed = [...(await this.clearPointer(tx, pointer.mediaId))];
       return { status: 204, body: null, replayed: false };
     });
     if (!result.replayed) await this.deleteObjects(scope, removed);
     return result;
+  }
+
+  /**
+   * DI-2: assign an existing logo inside the caller's transaction (the branding PATCH).
+   * This is the branding module's entry into the same lifecycle as upload and removal: the
+   * pointer is read under the row lock that serializes every logo mutation, the target is
+   * validated as an ACTIVE STORE_LOGO this tenant can see (RLS makes another tenant's row
+   * invisible, so it is rejected exactly like an unknown id), and the previous row is
+   * deleted in the same transaction. An id that is already current is a no-op: nothing is
+   * deleted and no object is re-uploaded or removed.
+   */
+  async assignLogoWithinTransaction(tx: TxHandle, mediaId: string): Promise<LogoAssignment> {
+    const pointer = await this.media.lockLogoPointer(tx);
+    if (!pointer.branding) return { assigned: false, removedStorageKeys: [] };
+    if (pointer.mediaId === mediaId) return { assigned: true, removedStorageKeys: [] };
+    const record = await this.media.findById(tx, mediaId);
+    if (!record || record.kind !== 'STORE_LOGO' || record.status !== 'ACTIVE')
+      return { assigned: false, removedStorageKeys: [] };
+    return { assigned: true, removedStorageKeys: await this.swapPointer(tx, pointer, mediaId) };
+  }
+
+  /** DI-2: clear the logo inside the caller's transaction (the branding PATCH with null). */
+  async removeLogoWithinTransaction(tx: TxHandle): Promise<readonly string[]> {
+    const pointer = await this.media.lockLogoPointer(tx);
+    if (pointer.mediaId === null) return [];
+    return this.clearPointer(tx, pointer.mediaId);
+  }
+
+  /** DI-2: post-commit object cleanup for a logo the branding PATCH replaced or removed. */
+  async deleteLogoObjects(scope: MerchantScope, keys: readonly string[]): Promise<void> {
+    await this.deleteObjects(scope, keys);
+  }
+
+  /**
+   * The one place that moves the logo pointer and deletes the row it used to name. Every
+   * caller holds the pointer row lock from `lockLogoPointer`, so the row read here cannot be
+   * replaced or removed by a concurrent logo mutation before this transaction commits.
+   */
+  private async swapPointer(
+    tx: TxHandle,
+    pointer: { branding: boolean; mediaId: string | null },
+    newMediaId: string,
+  ): Promise<readonly string[]> {
+    if (!(await this.media.setLogoPointer(tx, newMediaId)))
+      throw new MediaError('BRANDING_REQUIRED');
+    if (pointer.mediaId === null || pointer.mediaId === newMediaId) return [];
+    const previous = await this.media.findById(tx, pointer.mediaId);
+    if (!previous || previous.kind !== 'STORE_LOGO') return [];
+    const keys = keysOf(previous);
+    await this.media.deleteById(tx, previous.id);
+    return keys;
+  }
+
+  /** The one place that clears the logo pointer and deletes the row it named. */
+  private async clearPointer(tx: TxHandle, currentMediaId: string): Promise<readonly string[]> {
+    const record = await this.media.findById(tx, currentMediaId);
+    await this.media.setLogoPointer(tx, null);
+    if (!record || record.kind !== 'STORE_LOGO') return [];
+    const keys = keysOf(record);
+    await this.media.deleteById(tx, record.id);
+    return keys;
   }
 
   /** Post-commit external cleanup for logos: a failed delete is preserved as ORPHANED. */

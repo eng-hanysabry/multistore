@@ -1459,7 +1459,15 @@
       },
       "UpdateBrandingDto": {
         "type": "object",
-        "properties": {}
+        "properties": {
+          "logoMediaId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Merchant store logo, three states. Omit the field to keep the current logo; send null to remove the current logo through the merchant logo lifecycle (its media row and stored objects are deleted); send the id of an ACTIVE store logo of this store to assign it, after the server verifies it exists, belongs to this store and is usable. An invalid, unknown or other store's id is rejected and leaves the current logo unchanged.",
+            "example": "8f1b1d2a-2b3c-4d5e-8f90-0123456789ab"
+          }
+        }
       },
       "UpdateContactDto": {
         "type": "object",

@@ -67,19 +67,16 @@ export interface MediaRepository {
   setStatus(tx: TxHandle, id: string, status: MediaStatus): Promise<boolean>;
   deleteById(tx: TxHandle, id: string): Promise<boolean>;
   /**
-   * IP-7 B4: the current tenant's branding pointer. `branding` is false when the tenant
-   * has no store_branding row yet (a logo needs one: name and colors are required fields).
+   * M7-R-01/R-02 (IP-7 backend media lifecycle): the current tenant's branding pointer,
+   * read under a row lock held until the transaction ends. This is the linearization point
+   * for logo mutations: concurrent uploads, removals and branding PATCHes of one tenant's
+   * logo serialize here, so each one reads the pointer that the previous committed
+   * operation left behind and no operation can act on a stale pointer. No branding row
+   * means no lock and BRANDING_REQUIRED.
    *
-   * Unlocked read: use it only where the value cannot race a concurrent logo mutation.
-   * Every logo mutation takes lockLogoPointer instead.
-   */
-  logoPointer(tx: TxHandle): Promise<{ branding: boolean; mediaId: string | null }>;
-  /**
-   * M7-R-01/R-02 (IP-7 backend media lifecycle): the same pointer, read under a row lock
-   * held until the transaction ends. This is the linearization point for logo mutations:
-   * concurrent uploads and removals of one tenant's logo serialize here, so each one
-   * reads the pointer that the previous committed operation left behind and no operation
-   * can act on a stale pointer. No branding row means no lock and BRANDING_REQUIRED.
+   * DI-2: this is the only pointer read on the port. The unlocked `logoPointer` read was
+   * removed because every mutation-influencing read must take the lock, and pure reads
+   * (public profile, logo serving, merchant branding) go through the branding repository.
    */
   lockLogoPointer(tx: TxHandle): Promise<{ branding: boolean; mediaId: string | null }>;
   /**

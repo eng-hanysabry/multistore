@@ -5,6 +5,8 @@ import { PrismaService } from '../../infrastructure/prisma/prisma.service';
 import { PrismaTenantTransactionRunner } from '../../infrastructure/prisma/tenant-transaction-runner';
 import { BrandingService } from './application/branding-service';
 import { PrismaBrandingRepository } from './infrastructure/prisma-branding-repository';
+import { MediaService } from '../media/application/media-service';
+import { MediaModule } from '../media/media.module';
 import { StorageProvider } from '../media/domain/storage-provider';
 import { sharedLocalStorageDouble } from '../media/infrastructure/local-storage-double';
 import {
@@ -21,6 +23,11 @@ import { MerchantBrandingController } from './presentation/merchant-branding.con
  * and not duplicated here (6.3, 6.7). StorageProvider selection mirrors the media
  * module's explicit configuration (Step 8, B6): local double by default, Drive only
  * when fully configured; logo bytes are served through the backend only (8.3).
+ *
+ * DI-2: the module imports MediaModule and passes its MediaService in as the merchant logo
+ * lifecycle, so a branding PATCH changes the logo through the same coordinated path as
+ * upload and removal instead of writing the pointer itself. Media never imports branding,
+ * so the dependency is one-way.
  */
 const storageProviderOf = (cfg: AppConfig): StorageProvider => {
   if (cfg.storageProvider === 'drive') {
@@ -31,17 +38,19 @@ const storageProviderOf = (cfg: AppConfig): StorageProvider => {
 };
 
 @Module({
+  imports: [MediaModule],
   controllers: [PublicBrandingController, MerchantBrandingController],
   providers: [
     {
       provide: BrandingService,
-      useFactory: (db: PrismaService, cfg: AppConfig) =>
+      useFactory: (db: PrismaService, cfg: AppConfig, logos: MediaService) =>
         new BrandingService(
           new PrismaTenantTransactionRunner(db),
           new PrismaBrandingRepository(),
           storageProviderOf(cfg),
+          logos,
         ),
-      inject: [PrismaService, APP_CONFIG],
+      inject: [PrismaService, APP_CONFIG, MediaService],
     },
   ],
 })

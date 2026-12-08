@@ -1,9 +1,11 @@
 import { INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import request from 'supertest';
+import sharp from 'sharp';
 import { AppModule } from '../../src/app.module';
 import { configureApp } from '../../src/common/http/configure-app';
 import { JwtAccessTokenSigner } from '../../src/modules/auth/infrastructure/jwt-access-token-signer';
+import { sharedLocalStorageDouble } from '../../src/modules/media/infrastructure/local-storage-double';
 import {
   applyMigration,
   appDatabaseUrl,
@@ -48,6 +50,20 @@ const su = async <T>(fn: (c: ReturnType<typeof superClient>) => Promise<T>): Pro
 };
 
 const http = () => request(app.getHttpServer() as never);
+
+/**
+ * DI-2: the seeded logo fixture row, created on demand. An explicit null now removes the
+ * logo media row itself (the coordinated lifecycle), so a test that needs the fixture after
+ * a removal has to re-create it instead of relying on it surviving a cleared pointer.
+ */
+const ensureLogoMediaRow = async (): Promise<void> => {
+  await su(async (c) =>
+    c.query(
+      "INSERT INTO media_assets (id, tenant_id, product_id, kind, status, content_type, uploaded_by) VALUES ($1,$2,NULL,'STORE_LOGO','ACTIVE','image/webp',$3) ON CONFLICT (id) DO NOTHING",
+      [LOGO_MEDIA, TENANT_A, USER_M_A],
+    ),
+  );
+};
 const asA = () => ({ Authorization: `Bearer ${merchantA}` });
 const asB = () => ({ Authorization: `Bearer ${merchantB}` });
 const asC = () => ({ Authorization: `Bearer ${customer}` });
@@ -443,6 +459,7 @@ describe('public logo (D2)', () => {
   });
 
   it('404s for logo bytes not present in storage (no silent fallback)', async () => {
+    await ensureLogoMediaRow();
     await http()
       .patch('/t/brand-a/merchant/branding')
       .set(asA())
@@ -459,5 +476,255 @@ describe('public logo (D2)', () => {
       ),
     );
     await http().get('/t/brand-susp/branding/logo').expect(404);
+  });
+});
+
+/**
+ * DI-2 over real HTTP and real PostgreSQL: the branding PATCH must keep the three logo
+ * states apart and must change the logo only through the merchant logo lifecycle. The
+ * storage provider here is the real shared in-memory double the running app uses, so the
+ * object side effects are observable: a removed logo's keys must stop resolving.
+ */
+describe('DI-2 three-state logo semantics on PATCH /merchant/branding', () => {
+  const storage = sharedLocalStorageDouble();
+
+  const png = (): Promise<Buffer> =>
+    sharp({ create: { width: 64, height: 64, channels: 3, background: { r: 20, g: 90, b: 160 } } })
+      .png()
+      .toBuffer();
+
+  const brandingPatch = (body: unknown, who = asA(), code = 'brand-a') =>
+    http()
+      .patch(`/t/${code}/merchant/branding`)
+      .set(who)
+      .send(body as object);
+
+  /** One PNG for the whole suite, so uploadLogo stays synchronous for supertest's chain. */
+  let pngBytes: Buffer = Buffer.alloc(0);
+
+  const uploadLogo = (who = asA(), code = 'brand-a') =>
+    http()
+      .post(`/t/${code}/merchant/branding/logo`)
+      .set(who)
+      .attach('file', pngBytes, { filename: 'logo.png', contentType: 'image/png' });
+
+  const pointer = async (tenant = TENANT_A): Promise<string | null> =>
+    (
+      (
+        await su(async (c) =>
+          c.query('SELECT logo_media_id::text AS p FROM store_branding WHERE tenant_id = $1', [
+            tenant,
+          ]),
+        )
+      ).rows[0] as { p: string | null } | undefined
+    )?.p ?? null;
+
+  const logoRows = async (tenant = TENANT_A): Promise<Record<string, unknown>[]> =>
+    (
+      await su(async (c) =>
+        c.query(
+          "SELECT id::text, status, drive_file_key, variants FROM media_assets WHERE tenant_id = $1 AND kind = 'STORE_LOGO'",
+          [tenant],
+        ),
+      )
+    ).rows as Record<string, unknown>[];
+
+  const keysOfRow = (row: Record<string, unknown>): string[] => {
+    const keys: string[] = [];
+    if (typeof row['drive_file_key'] === 'string') keys.push(row['drive_file_key']);
+    const variants = row['variants'] as Record<string, { key?: string }> | null;
+    if (variants) for (const v of Object.values(variants)) if (v?.key) keys.push(v.key);
+    return keys;
+  };
+
+  const storedKeys = async (tenant = TENANT_A): Promise<string[]> => [
+    ...new Set((await logoRows(tenant)).flatMap(keysOfRow)),
+  ];
+
+  /** Clears every logo this suite created, in an order the foreign key allows. */
+  const resetLogos = async (): Promise<void> => {
+    const keys = [
+      ...(await storedKeys(TENANT_A)),
+      ...(await storedKeys(TENANT_B)),
+      ...(await storedKeys(TENANT_DRAFT)),
+    ];
+    for (const k of keys) await storage.delete(k).catch(() => undefined);
+    await su(async (c) => {
+      await c.query('UPDATE store_branding SET logo_media_id = NULL');
+      await c.query("DELETE FROM media_assets WHERE kind = 'STORE_LOGO'");
+    });
+  };
+
+  const insertLogoRow = async (id: string, status = 'ACTIVE', tenant = TENANT_A): Promise<void> => {
+    await su(async (c) =>
+      c.query(
+        "INSERT INTO media_assets (id, tenant_id, product_id, kind, status, content_type, uploaded_by) VALUES ($1,$2,NULL,'STORE_LOGO',$3,'image/webp',$4)",
+        [id, tenant, status, USER_M_A],
+      ),
+    );
+  };
+
+  beforeAll(async () => {
+    pngBytes = await png();
+    await resetLogos();
+  });
+
+  beforeEach(async () => {
+    await resetLogos();
+  });
+
+  it('omitting logoMediaId preserves the uploaded logo, its media row and its objects', async () => {
+    await brandingPatch({ displayName: 'Alpha', primaryColor: '#a1B2c3' }).expect(200);
+    const uploaded = await uploadLogo().expect(201);
+    const logoId = uploaded.body.id as string;
+    const keys = await storedKeys();
+    expect(keys).toHaveLength(3);
+
+    const res = await brandingPatch({
+      displayName: 'Alpha renamed',
+      primaryColor: '#0f0f0f',
+    }).expect(200);
+    expect(res.body.logoMediaId).toBe(logoId);
+    expect(await pointer()).toBe(logoId);
+    expect((await logoRows()).map((r) => r['id'])).toEqual([logoId]);
+    for (const k of keys) expect(await storage.retrieve(k)).not.toBeNull();
+  });
+
+  it('explicit null removes the logo through the lifecycle: pointer, media row and objects', async () => {
+    await brandingPatch({ displayName: 'Alpha', primaryColor: '#a1B2c3' }).expect(200);
+    const uploaded = await uploadLogo().expect(201);
+    const keys = await storedKeys();
+
+    const res = await brandingPatch({
+      displayName: 'Alpha',
+      primaryColor: '#a1B2c3',
+      logoMediaId: null,
+    }).expect(200);
+    expect(res.body.logoMediaId).toBeNull();
+    expect(await pointer()).toBeNull();
+    expect(await logoRows()).toHaveLength(0); // the media row is deleted, not orphaned
+    for (const k of keys) expect(await storage.retrieve(k)).toBeNull();
+    expect(uploaded.body.id).toBeTruthy();
+    await http().get('/t/brand-a/branding/logo').expect(404);
+  });
+
+  it('a valid id of this store is assigned and the previous logo row and objects are deleted', async () => {
+    await brandingPatch({ displayName: 'Alpha', primaryColor: '#a1B2c3' }).expect(200);
+    const first = await uploadLogo().expect(201);
+    const firstKeys = await storedKeys();
+    const secondId = seedId(5390);
+    await insertLogoRow(secondId);
+
+    const res = await brandingPatch({
+      displayName: 'Alpha',
+      primaryColor: '#a1B2c3',
+      logoMediaId: secondId,
+    }).expect(200);
+    expect(res.body.logoMediaId).toBe(secondId);
+    expect(await pointer()).toBe(secondId);
+    expect((await logoRows()).map((r) => r['id'])).toEqual([secondId]);
+    for (const k of firstKeys) expect(await storage.retrieve(k)).toBeNull();
+    expect(first.body.id).not.toBe(secondId);
+  });
+
+  it('the id that is already current is a no-op: the row and its objects stay', async () => {
+    await brandingPatch({ displayName: 'Alpha', primaryColor: '#a1B2c3' }).expect(200);
+    const uploaded = await uploadLogo().expect(201);
+    const logoId = uploaded.body.id as string;
+    const keys = await storedKeys();
+
+    const res = await brandingPatch({
+      displayName: 'Alpha',
+      primaryColor: '#a1B2c3',
+      logoMediaId: logoId,
+    }).expect(200);
+    expect(res.body.logoMediaId).toBe(logoId);
+    expect(await pointer()).toBe(logoId);
+    expect((await logoRows()).map((r) => r['id'])).toEqual([logoId]);
+    for (const k of keys) expect(await storage.retrieve(k)).not.toBeNull();
+  });
+
+  it('rejects a malformed id with 400 and leaves the current logo untouched', async () => {
+    await brandingPatch({ displayName: 'Alpha', primaryColor: '#a1B2c3' }).expect(200);
+    const uploaded = await uploadLogo().expect(201);
+    const logoId = uploaded.body.id as string;
+    const keys = await storedKeys();
+    for (const bad of ['not-a-uuid', '1111', 'null', '00000000-0000-0000-0000-00000000000z']) {
+      const res = await brandingPatch({
+        displayName: 'Alpha',
+        primaryColor: '#a1B2c3',
+        logoMediaId: bad,
+      }).expect(400);
+      expect(res.body.code).toBe('VALIDATION');
+    }
+    expect(await pointer()).toBe(logoId);
+    expect((await logoRows()).map((r) => r['id'])).toEqual([logoId]);
+    for (const k of keys) expect(await storage.retrieve(k)).not.toBeNull();
+  });
+
+  it('rejects an unknown, wrong-kind or inactive id and keeps the current logo', async () => {
+    await brandingPatch({ displayName: 'Alpha', primaryColor: '#a1B2c3' }).expect(200);
+    const uploaded = await uploadLogo().expect(201);
+    const logoId = uploaded.body.id as string;
+    const inactive = seedId(5391);
+    await insertLogoRow(inactive, 'FAILED');
+    const cases = [seedId(5392), PRODUCT_MEDIA, inactive]; // unknown, wrong kind, inactive
+    for (const id of cases) {
+      const res = await brandingPatch({
+        displayName: 'Alpha',
+        primaryColor: '#a1B2c3',
+        logoMediaId: id,
+      }).expect(400);
+      expect(res.body.code).toBe('VALIDATION');
+    }
+    expect(await pointer()).toBe(logoId);
+    expect((await logoRows()).map((r) => r['id']).sort()).toEqual([inactive, logoId].sort());
+  });
+
+  it("rejects another tenant's logo id without changing either tenant", async () => {
+    await brandingPatch({ displayName: 'Alpha', primaryColor: '#a1B2c3' }).expect(200);
+    const aLogo = await uploadLogo().expect(201);
+    await brandingPatch({ displayName: 'Beta', primaryColor: '#445566' }, asB(), 'brand-b').expect(
+      200,
+    );
+    const bLogo = await uploadLogo(asB(), 'brand-b').expect(201);
+
+    const res = await brandingPatch({
+      displayName: 'Alpha',
+      primaryColor: '#a1B2c3',
+      logoMediaId: bLogo.body.id,
+    }).expect(400);
+    expect(res.body.code).toBe('VALIDATION');
+    // No media metadata from the other tenant is echoed back.
+    expect(JSON.stringify(res.body)).not.toContain(bLogo.body.id as string);
+    expect(await pointer(TENANT_A)).toBe(aLogo.body.id);
+    expect(await pointer(TENANT_B)).toBe(bLogo.body.id);
+    expect((await logoRows(TENANT_A)).map((r) => r['id'])).toEqual([aLogo.body.id]);
+    expect((await logoRows(TENANT_B)).map((r) => r['id'])).toEqual([bLogo.body.id]);
+  });
+
+  it('a rejected id does not partially apply the other branding fields', async () => {
+    await brandingPatch({ displayName: 'Original', primaryColor: '#a1B2c3' }).expect(200);
+    await brandingPatch({
+      displayName: 'Should not persist',
+      primaryColor: '#123456',
+      logoMediaId: seedId(5393),
+    }).expect(400);
+    const row = (
+      await su(async (c) =>
+        c.query('SELECT display_name, primary_color FROM store_branding WHERE tenant_id = $1', [
+          TENANT_A,
+        ]),
+      )
+    ).rows[0] as { display_name: string; primary_color: string };
+    expect(row.display_name).toBe('Original');
+    expect(row.primary_color).toBe('#a1B2c3');
+  });
+
+  it('keeps the branding response shape', async () => {
+    const res = await brandingPatch({ displayName: 'Alpha', primaryColor: '#a1B2c3' }).expect(200);
+    expect(Object.keys(res.body as object).sort()).toEqual(
+      ['displayName', 'logoMediaId', 'primaryColor', 'secondaryColor', 'updatedAt'].sort(),
+    );
   });
 });
