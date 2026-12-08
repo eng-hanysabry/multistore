@@ -276,42 +276,92 @@ the pre-DI-2 behaviour, not a new inconsistency.
 | Real PostgreSQL concurrency (the three interleavings) | **Not run locally and not claimed as reproduced.** Runs in Backend CI; the run ID, tested SHA and result are recorded in the Draft PR and in section 13.4 after that run. |
 | CI PostgreSQL evidence | Recorded after the Backend workflow runs on the final head (section 13.4). |
 
-### 13.4 CI run (Backend workflow)
+### 13.4 Final merge record and CI evidence
+
+This section records the final state of DI-2 after PR #10 was merged. Pre-merge and post-merge CI
+results are listed separately and are never presented as runs on the same commit.
+
+#### 13.4.1 Merge record
 
 | Item | Value |
 |---|---|
-| Workflow | `api` (`.github/workflows/api.yml`) |
-| Run ID | `47858993641` |
-| Event / branch | `pull_request` / `wip/di2-branding-logo-lifecycle` |
-| Tested commit SHA | `51c1afc1c9b4f105079752c66bd8ac7440b1edf1` |
-| PostgreSQL | 16 (the workflow's `postgres:16` service, health-checked with `pg_isready`) |
-| Result | **success** |
-| Steps | `npm ci`, `format:check`, `lint`, `typecheck`, `build`, `lint:migrations`, `contract:check`, then `test:all` (unit + isolation + RLS with the coverage gate) |
-| Test result | 49 suites, 623 tests, all passing |
-| DI-2 suites | `test/rls/branding-http.rls.spec.ts` PASS; `test/rls/branding-logo-concurrency.rls.spec.ts` PASS |
-| Reviewed head | `bb258f25b8c298284b0a617c6571c6075aef5d30` |
-| Head runs | `47859477396` (`api`) and `47859477270` (`app`), both **success**, on the reviewed head; `api` used the same PostgreSQL 16 service |
+| Pull request | `#10` — `wip/di2-branding-logo-lifecycle` → `main` |
+| Final reviewed head (the head that was merged) | `0ba246d63a8865d97586fbdeffc1f63d52cf50ae` |
+| Merge method | **Create a merge commit** (no squash, no rebase, no force push) |
+| Merge commit on `main` | `a2fc2132ddfe6d76f2e7836280cebe81efd30ce6` |
+| Parents of the merge commit | `3cb839cfe38d0763a92e10e61437ad691c9ae4ba` (`main` before the merge) and `0ba246d63a8865d97586fbdeffc1f63d52cf50ae` |
+| Merge commit tree | `75d0eb8bc1bf2abff58fbaed26658300b8f86c9c`, identical to the reviewed head's tree, so the merge adds no content of its own |
+| Merged at / by | `2026-12-08T10:44:49Z`, `eng-hanysabry` |
+| Result | PR #10 is merged, and `main` points at the merge commit `a2fc213` |
+
+#### 13.4.2 CI before the merge (on the merged head `0ba246d`)
+
+| Workflow | Run ID | SHA | Event | Result |
+|---|---|---|---|---|
+| `api` (`.github/workflows/api.yml`) | `47866752340` | `0ba246d63a8865d97586fbdeffc1f63d52cf50ae` | `pull_request` | **success** |
+| `app` (`.github/workflows/app.yml`) | `47866752016` | `0ba246d63a8865d97586fbdeffc1f63d52cf50ae` | `pull_request` | **success** |
+
+These two runs belong to the head that was merged. They are not runs on the merge commit.
+
+The `api` workflow ran its full step sequence against its `postgres:16` service (health-checked
+with `pg_isready`): `npm ci`, `format:check`, `lint`, `typecheck`, `build`, `lint:migrations`,
+`contract:check`, then the step `Unit, isolation and RLS tests with coverage gate`
+(`npm run test:all`).
+
+#### 13.4.3 CI after the merge (on the merge commit `a2fc213`)
+
+| Workflow | Run ID | SHA | Event | Result |
+|---|---|---|---|---|
+| `api` | `48042852817` | `a2fc2132ddfe6d76f2e7836280cebe81efd30ce6` | `push` to `main` | **success** |
+| `app` | `48042852735` | `a2fc2132ddfe6d76f2e7836280cebe81efd30ce6` | `push` to `main` | **success** |
+
+No other workflow ran on `a2fc213`; these are the only two runs on that commit.
+
+#### 13.4.4 Status retained as NOT VERIFIED
+
+The items below stay **NOT VERIFIED**. CI success in general is not evidence for any of them.
+
+| Item | Status | Why |
+|---|---|---|
+| Independent full-suite rerun — 49 suites / 623 tests | **NOT VERIFIED** | No complete independent evidence confirms that this suite was re-run against the final revision; the detailed CI logs are access-restricted and the attempt to read them returned HTTP 403. |
+| Individual test-level verification — `branding-http.rls.spec.ts` | **NOT VERIFIED** | No record proves that each of the two tests passed separately on the final HEAD. CI did not run Jest with `--verbose` and produced no per-test log. |
+| Local reproduction — PostgreSQL 16 + Node 24 | **NOT VERIFIED** | No independent local rerun exists. CI passing on PostgreSQL 16 does not by itself prove that a local rerun took place. |
+
+What can be recorded is the CI step that runs the unit, isolation and RLS tests, and its success
+at job level. That is not a per-test record and is not presented as one.
+
+#### 13.4.5 Debt and gate identifiers (unchanged)
+
+- **DI-2** remains the single primary identifier for this debt.
+- **BL-R-01** remains an alias for DI-2, not a separate debt and not a duplicate record.
+- **DI-1** remains separate and deferred.
+- **D7** is unchanged.
+- Gates keep their current state: **G-12 OPEN**, **G-16 OPEN**, **G-21 OPEN**,
+  **STM-22 VERIFIED — LOCAL EVIDENCE ONLY**.
+- No debt or gate is closed, reopened or re-classified by this update.
+
+#### 13.4.6 Earlier heads on this branch (history, not the final record)
+
+Earlier heads carried their own runs. They are recorded here as history:
+
+| Run ID | Workflow | SHA | Result |
+|---|---|---|---|
+| `47858993641` | `api` | `51c1afc1c9b4f105079752c66bd8ac7440b1edf1` | success |
+| `47859477396` | `api` | `bb258f25b8c298284b0a617c6571c6075aef5d30` | success |
+| `47859477270` | `app` | `bb258f25b8c298284b0a617c6571c6075aef5d30` | success |
+| `47858465895` | `api` | `f9275e6` | failure, test code only |
+
+`51c1afc` is the last commit that changes code or tests. `bb258f2` adds documentation only and
+carried its own green `api` and `app` runs: both workflows filter on `api/**`, `contracts/**`,
+`app/**` and their own paths, evaluated over the files the pull request changes, so a
+documentation-only commit on a branch that also changes code still triggers them.
+
+Run `47858465895` failed on two assertions in test code only: the object-key helper counted the
+original key twice, and an existing fixture assumed the seeded logo row survived an explicit
+null, which the corrected lifecycle now deletes. Both were corrected in `51c1afc`, and no
+production code changed between the two.
 
 The three interleavings therefore executed against a real PostgreSQL 16 service, with two
 independent Prisma clients per scenario and the deterministic coordination described in
-section 10. That is **CI PostgreSQL concurrency evidence**, not local evidence: the local
-machine has no PostgreSQL server, and no local PostgreSQL claim is made anywhere in this
-document.
-
-An earlier run on the previous head (`47858465895`, SHA `f9275e6`) failed on two assertions in
-the test code only: the object-key helper counted the original key twice, and an existing
-fixture assumed the seeded logo row survived an explicit null, which the corrected lifecycle
-now deletes. Both were fixed in `51c1afc`; the concurrency suite passed on both runs, and no
-production code changed between them.
-
-The documentation-only commit on this head did trigger the workflows, and both passed on it.
-`api.yml` and `app.yml` filter on `api/**`, `contracts/**`, `app/**` and their own paths, and
-GitHub evaluates those filters over the files the pull request changes, not over the pushed
-commit alone. A documentation-only push to this branch therefore still runs both workflows:
-run `47859477396` (`api`, PostgreSQL 16) and run `47859477270` (`app`) executed on
-`bb258f2` and both succeeded. This was verified during the independent read-only review, from
-the run records on that SHA, not assumed from the commit message.
-
-The tested code SHA is `51c1afc`, the last commit that changes code or tests. `bb258f2` adds
-documentation only and carries its own green `api` run, so the reviewed head is covered by a
-CI run on the same PostgreSQL 16 service.
+section 10. That is **CI PostgreSQL concurrency evidence**, not local evidence: this machine has
+no PostgreSQL server, and no local PostgreSQL claim is made anywhere in this document.
