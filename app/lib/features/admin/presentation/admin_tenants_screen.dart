@@ -136,17 +136,10 @@ class AdminTenantsScreen extends ConsumerWidget {
       key: Key('adminTenantTile_${tenant.code}'),
       title: Text(tenant.name),
       subtitle: Text('${tenant.code} · $statusLabel'),
-      onTap: () =>
-          context.go(AppRoutes.adminMemberships(tenant.id)),
+      onTap: () => context.go(AppRoutes.adminMemberships(tenant.id)),
       trailing: PopupMenuButton<String>(
         key: Key('adminTenantMenu_${tenant.code}'),
-        onSelected: (value) => _changeStatus(
-          context,
-          ref,
-          l10n,
-          tenant,
-          value,
-        ),
+        onSelected: (value) => _changeStatus(context, ref, l10n, tenant, value),
         itemBuilder: (context) => [
           PopupMenuItem<String>(
             key: Key('adminTenantAction_${tenant.code}'),
@@ -186,9 +179,8 @@ class AdminTenantsScreen extends ConsumerWidget {
     if (!context.mounted) return;
     final failure = result.failure;
     if (failure == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.adminTenantStatusChanged)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.adminTenantStatusChanged)));
       return;
     }
     if (failure.needsStepUp) {
@@ -198,9 +190,12 @@ class AdminTenantsScreen extends ConsumerWidget {
     _report(context, l10n, failure);
   }
 
-  void _report(BuildContext context, AppLocalizations l10n, AdminFailure failure) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(adminFailureText(l10n, failure))),
-    );
+  void _report(
+    BuildContext context,
+    AppLocalizations l10n,
+    AdminFailure failure,
+  ) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(adminFailureText(l10n, failure))));
   }
 }
