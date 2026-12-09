@@ -95,8 +95,9 @@ void main() {
   });
 
   group('S6 system status', () {
-    testWidgets('shows database, canary and mail without a Gmail call',
-        (t) async {
+    testWidgets('shows database, canary and mail without a Gmail call', (
+      t,
+    ) async {
       tall(t);
       final app = MerchantApp(role: 'SUPER_ADMIN');
       app.adapter.onGet(
@@ -115,8 +116,9 @@ void main() {
       expect(find.textContaining('daily_limit'), findsOneWidget);
     });
 
-    testWidgets('an ordinary user is denied and nothing is requested',
-        (t) async {
+    testWidgets('an ordinary user is denied and nothing is requested', (
+      t,
+    ) async {
       tall(t);
       final app = MerchantApp(role: 'MERCHANT');
       await app.pump(t, location: '/admin/status');
