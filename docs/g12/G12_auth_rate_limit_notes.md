@@ -16,9 +16,19 @@ do not limit login at all, so an origin could guess passwords or codes at full s
 ## Protected endpoints
 
 Every route on `AuthController` is covered by `@UseGuards(AuthThrottlerGuard)` on the
-controller. Two independent buckets run per request: the identity bucket (client IP + the
-identity presented) and the ip bucket (client IP across all identities). Limits are the policy
-table in `src/modules/auth/domain/auth-rate-limit-policy.ts`; the window is 60 s by default.
+controller. Two **independent** buckets run per request and neither key contains the other:
+
+- the identity bucket: the normalized identity alone, with **no client IP in the key**, so one
+  account has one budget across every origin it is tried from;
+- the ip bucket: the client IP alone, across every identity that origin presents.
+
+Both are enforced on every request and either one alone produces the 429. They are not collapsed
+into a composite key: a composite would give each (identity, origin) pair its own budget, which
+is exactly the cross-origin bypass the review found. The ip bucket is evaluated first, so a
+request the identity bucket then rejects has already been counted against its origin; the
+identity bucket is not incremented for a request the ip bucket already rejected. Limits are the
+policy table in `src/modules/auth/domain/auth-rate-limit-policy.ts`; the window is 60 s by
+default.
 
 | Endpoint | Identity / window | IP / window | Why |
 | --- | --- | --- | --- |
@@ -34,22 +44,29 @@ table in `src/modules/auth/domain/auth-rate-limit-policy.ts`; the window is 60 s
 
 `GET /me/merchant/tenants` (`MerchantTenantsController`, same module) is **not** throttled: it
 is an authenticated read of the caller's own stores with no credential, no code and no mail,
-and it is already behind the global JWT and role guards. A handler with no entry in the policy
-table is limited by `AUTH_RATE_LIMIT_FALLBACK` (3 identity / 10 ip), and a unit test fails until
-a real policy entry is added, so a new auth route cannot ship unlimited.
+and it is already behind the global JWT and role guards. It is listed explicitly in
+`AUTH_RATE_LIMIT_EXEMPT_ROUTES`, and the route audit (`auditAuthRoutes`) walks every controller in
+the module's presentation layer, so a route is either in the policy table or in that list. A
+handler with no entry is limited by `AUTH_RATE_LIMIT_FALLBACK` (3 identity / 10 ip), and the audit
+test fails until a real decision is made, so a new auth route cannot ship unlimited or
+accidentally exempt.
 
 Unchanged: every non-auth route. There is no global `APP_GUARD` for throttling, and
 `/health/live` and `/health/ready` carry no limiter headers (asserted in the integration test).
 
 ## Tracking keys
 
-- Identity bucket tracker: `clientIp | sha256(normalized identity)`.
+- Identity bucket tracker: `sha256(normalized identity)`. No client IP, no other field.
 - IP bucket tracker: `clientIp`.
 - The library then hashes `AuthController-<handler>-<throttler>-<tracker>` into the counter key.
 
-The only values that can become an identity are the request body's `email` field and, for
-`password/change`, the `userId` of the already-verified access token (`user:` prefix, so it can
-never collide with an address). Passwords, codes, `newPassword` and `refreshToken` are never
+The only values that can become an identity are the `userId` of the already-verified access
+token (`user:` prefix, so it can never collide with an address) and, when no token identity is
+present, the request body's `email` field. The token wins: `authIdentityOf` reads `req.auth`
+first, so an authenticated caller cannot choose its own bucket by putting a different address in
+the body. This is safe because the global `JwtAuthGuard` runs before the controller-bound
+throttler and populates `req.auth` first; a request with a token but no body email is still
+charged to that user. Passwords, codes, `newPassword` and `refreshToken` are never
 read into a tracker. The identity is hashed before it reaches the tracker string, so no address
 appears in a counter key or a log line; a unit test asserts every stored key is 64 hex
 characters and contains neither the address nor the password.
@@ -71,7 +88,13 @@ is never a way to get a free attempt.
 - Malformed or missing values fall back to the socket IP, and IPv6 is normalized to its /64.
 
 `AUTH_RATE_LIMIT_TRUSTED_PROXY` defaults to the value of `PUBLIC_CATALOG_TRUSTED_PROXY`, so one
-deployment cannot end up with two different answers about which proxy is trusted.
+deployment cannot end up with two different answers about which proxy is trusted. In production
+neither variable may be omitted: `parseConfig` refuses to start unless one of them is set
+explicitly, so a deployment cannot silently inherit a default that reads a header it does not
+control (which would let a caller choose its own ip bucket). This is startup validation of a
+stated assumption, not proof of origin: `vercel` is correct only while the API origin cannot be
+reached except through Vercel, and code cannot establish that. Confirming the platform's edge
+behaviour is an operational check, and the notes do not claim it was performed here.
 
 ## Storage and multi-instance limitation
 
@@ -97,18 +120,48 @@ depend on which of the two buckets tripped; the informational `X-RateLimit-*` /
 `X-RateLimit-*-ip` headers keep their suffix so both buckets stay observable. The response is
 identical for a real and an unknown address, so the limiter adds no account-enumeration signal.
 
-Block durations: `AUTH_RATE_LIMIT_IDENTITY_BLOCK_MS` (default 300 s) and
-`AUTH_RATE_LIMIT_IP_BLOCK_MS` (default 60 s), with `AUTH_RATE_LIMIT_WINDOW_MS` (default 60 s).
+The guard also rewrites `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset` on
+a 429 from the detail of the bucket that actually blocked the request, so those headers describe
+the limiter that answered rather than whichever bucket happened to be evaluated first. On a
+successful request the unsuffixed headers describe the identity bucket and the `-ip` headers
+describe the origin bucket.
+
+Block durations: `AUTH_RATE_LIMIT_IDENTITY_BLOCK_MS` (default 60 s), `AUTH_RATE_LIMIT_IP_BLOCK_MS`
+(default 60 s) and `AUTH_RATE_LIMIT_WINDOW_MS` (default 60 s). The identity block is one minute:
+long enough that online guessing at 10 attempts per minute is hopeless, short enough that an
+account hit by someone else's traffic recovers quickly.
+
+## Identity block lifecycle and account-lockout DoS
+
+The identity block is set when the identity bucket is exceeded and lasts
+`AUTH_RATE_LIMIT_IDENTITY_BLOCK_MS`. While it is active every request for that identity gets the
+429 before the handler runs, and further requests do not extend it: the library keeps the
+original block expiry and only resets the counter after the block and the window have passed, so
+volume cannot make the lockout permanent. A unit test hammers a blocked bucket and then asserts
+the account is served again on schedule.
+
+Because the bucket is per account and no longer per (account, origin), a third party who burns
+one account's budget can make that account's next requests fail for the length of the block. This
+is the deliberate trade for closing the cross-IP bypass, and it is **not** protection against
+account-lockout DoS; no such protection is claimed. The account-level controls that already
+existed (`MAX_CODE_ATTEMPTS`, `RESEND_COOLDOWN_SECONDS`, `DAILY_CODE_CAP`) are unchanged and still
+bound the flows they covered.
 
 ## Tests
 
-- `test/unit/auth-rate-limit-policy.spec.ts`: table completeness against the real controller,
-  value sanity, normalization, fail-closed fallback.
-- `test/unit/auth-throttler-guard.spec.ts`: real storage, real option factory: below-limit
-  allow, first over-limit reject, window reset, block duration, per-endpoint buckets, casing
-  bypass, spoofed headers, vercel mode, ip bucket across identities, refresh ip-only, user-id
-  identity, no secret in any key, standard `Retry-After` on both buckets.
+- `test/unit/auth-rate-limit-policy.spec.ts`: route coverage across every controller in the
+  module (including a fake new route that must fail the audit), the exemption list, table
+  completeness, value sanity, normalization, fail-closed fallback.
+- `test/unit/auth-throttler-guard.spec.ts`: real storage, real option factory. Identity shared
+  across origins; ip shared across identities; both counted independently; 429 from either
+  bucket alone; the identity block expiring on the configured duration and not being extended by
+  repeated requests; `password/change` keyed on `req.auth.userId` regardless of `body.email`;
+  refresh and logout ip-only with no identity bucket from a body email; `Retry-After`,
+  `X-RateLimit-Limit` and `X-RateLimit-Remaining` matching the bucket that limited; the unchanged
+  `ThrottlerException`; spoofed headers ignored in `none` mode; vercel leftmost-value and
+  malformed-header fallback; no secret or unhashed identity in any key.
 - `test/rls/auth-http-rate-limit.rls.spec.ts`: the same behavior over real HTTP against real
-  PostgreSQL with RLS on, including the enumeration comparison, the tenant-value and
-  invalid-body bypass attempts, the ip bucket release after its block, and health remaining
-  unthrottled.
+  PostgreSQL with RLS on: one identity budget across client origins, the ip bucket across
+  identities, per-bucket `Retry-After`/`X-RateLimit-*`, block release, refresh and logout
+  ip-only, `password/change` on the token user id, the enumeration comparison, the tenant-value
+  and invalid-body attempts, and health remaining unthrottled.
