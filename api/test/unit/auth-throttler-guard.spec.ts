@@ -1,8 +1,11 @@
-import { ExecutionContext } from '@nestjs/common';
+import { ExecutionContext, Type } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { ThrottlerException, ThrottlerStorageService } from '@nestjs/throttler';
 import { AppConfig, parseConfig } from '../../src/common/config/app-config';
-import { authPolicyFor } from '../../src/modules/auth/domain/auth-rate-limit-policy';
+import {
+  AUTH_RATE_LIMIT_FALLBACK,
+  authPolicyFor,
+} from '../../src/modules/auth/domain/auth-rate-limit-policy';
 import { AuthController } from '../../src/modules/auth/presentation/auth.controller';
 import {
   AuthRateLimitRequest,
@@ -10,6 +13,7 @@ import {
   authIdentityOf,
   authIdentityTracker,
   authIpTracker,
+  authPolicyForContext,
   authThrottlerOptions,
 } from '../../src/modules/auth/presentation/auth-throttler.guard';
 
@@ -58,7 +62,11 @@ interface Harness {
   headers: Record<string, unknown>;
 }
 
-const contextFor = (handlerName: string, req: FakeRequest): Harness => {
+const contextFor = (
+  handlerName: string,
+  req: FakeRequest,
+  controller: Type<unknown> = AuthController,
+): Harness => {
   const res = {
     headers: {} as Record<string, unknown>,
     setHeader(name: string, value: unknown): void {
@@ -67,7 +75,7 @@ const contextFor = (handlerName: string, req: FakeRequest): Harness => {
   };
   const context = {
     getHandler: () => handlerFor(handlerName),
-    getClass: () => AuthController,
+    getClass: () => controller,
     switchToHttp: () => ({
       getRequest: () => req,
       getResponse: () => res,
@@ -90,15 +98,17 @@ const allowed = async (
   guard: AuthThrottlerGuard,
   handlerName: string,
   req: FakeRequest,
-): Promise<boolean> => guard.canActivate(contextFor(handlerName, req).context);
+  controller: Type<unknown> = AuthController,
+): Promise<boolean> => guard.canActivate(contextFor(handlerName, req, controller).context);
 
 /** Runs one request and returns the response headers it set (allow or reject alike). */
 const headersOf = async (
   guard: AuthThrottlerGuard,
   handlerName: string,
   req: FakeRequest,
+  controller: Type<unknown> = AuthController,
 ): Promise<Record<string, unknown>> => {
-  const { context, headers } = contextFor(handlerName, req);
+  const { context, headers } = contextFor(handlerName, req, controller);
   await guard.canActivate(context).catch(() => undefined);
   return headers;
 };
@@ -291,7 +301,7 @@ describe('G-12 authenticated identity resolution', () => {
           body: { email: 'attacker0@example.com' },
           auth: { userId },
         }) as unknown as AuthRateLimitRequest,
-        authPolicyFor('changePassword'),
+        authPolicyFor({ controller: 'AuthController', method: 'changePassword' }),
       ),
     ).toBe(`user:${userId}`);
     // A different verified user is unaffected.
@@ -514,7 +524,7 @@ describe('G-12 trackers never carry a secret or an unhashed identity', () => {
 
     const identityTracker = authIdentityTracker(
       request({ body: { email, password: secret } }) as unknown as AuthRateLimitRequest,
-      authPolicyFor('login'),
+      authPolicyFor({ controller: 'AuthController', method: 'login' }),
     );
     expect(identityTracker).toMatch(/^[a-f0-9]{64}$/);
     expect(identityTracker).not.toContain(email);
@@ -527,7 +537,7 @@ describe('G-12 trackers never carry a secret or an unhashed identity', () => {
           body: { email },
           socket: { remoteAddress: '198.51.100.99' },
         }) as unknown as AuthRateLimitRequest,
-        authPolicyFor('login'),
+        authPolicyFor({ controller: 'AuthController', method: 'login' }),
       ),
     ).toBe(identityTracker);
     // The ip tracker is the other half, and does not contain the identity.
@@ -539,7 +549,7 @@ describe('G-12 trackers never carry a secret or an unhashed identity', () => {
         request({
           body: { refreshToken: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee' },
         }) as unknown as AuthRateLimitRequest,
-        authPolicyFor('refresh'),
+        authPolicyFor({ controller: 'AuthController', method: 'refresh' }),
       ),
     ).toBeUndefined();
 
@@ -614,17 +624,17 @@ describe('G-12 identity source is a per-route policy, never inferred from a toke
     // The bucket is the address, and it is the same bucket the request would use with no token.
     const withToken = authIdentityTracker(
       request({ body, auth: attacker }) as unknown as AuthRateLimitRequest,
-      authPolicyFor('login'),
+      authPolicyFor({ controller: 'AuthController', method: 'login' }),
     );
     const withoutToken = authIdentityTracker(
       request({ body }) as unknown as AuthRateLimitRequest,
-      authPolicyFor('login'),
+      authPolicyFor({ controller: 'AuthController', method: 'login' }),
     );
     expect(withToken).toBe(withoutToken);
     expect(
       authIdentityOf(
         request({ body, auth: attacker }) as unknown as AuthRateLimitRequest,
-        authPolicyFor('login'),
+        authPolicyFor({ controller: 'AuthController', method: 'login' }),
       ),
     ).toBe('victim@example.com');
   });
@@ -662,7 +672,8 @@ describe('G-12 identity source is a per-route policy, never inferred from a toke
       const { guard } = guardFor(config());
       await guard.onModuleInit();
       const body = { email: 'victim@example.com', password: 'x', code: '000000' };
-      const limit = authPolicyFor(handler).identity as number;
+      const limit = authPolicyFor({ controller: 'AuthController', method: handler })
+        .identity as number;
       for (let i = 0; i < limit; i += 1) {
         await expect(allowed(guard, handler, request({ body, auth: attacker }))).resolves.toBe(
           true,
@@ -680,12 +691,23 @@ describe('G-12 identity source is a per-route policy, never inferred from a toke
     }) as unknown as AuthRateLimitRequest;
     // changePassword declares the token source: without a token there is no identity at all,
     // rather than the attacker-chosen body email.
-    expect(authIdentityOf(noToken, authPolicyFor('changePassword'))).toBeUndefined();
+    expect(
+      authIdentityOf(
+        noToken,
+        authPolicyFor({ controller: 'AuthController', method: 'changePassword' }),
+      ),
+    ).toBeUndefined();
     // refresh and logout declare no identity dimension.
-    expect(authIdentityOf(noToken, authPolicyFor('refresh'))).toBeUndefined();
-    expect(authIdentityOf(noToken, authPolicyFor('logout'))).toBeUndefined();
+    expect(
+      authIdentityOf(noToken, authPolicyFor({ controller: 'AuthController', method: 'refresh' })),
+    ).toBeUndefined();
+    expect(
+      authIdentityOf(noToken, authPolicyFor({ controller: 'AuthController', method: 'logout' })),
+    ).toBeUndefined();
     // The same body on a public credential route is the identity.
-    expect(authIdentityOf(noToken, authPolicyFor('login'))).toBe('someone@example.com');
+    expect(
+      authIdentityOf(noToken, authPolicyFor({ controller: 'AuthController', method: 'login' })),
+    ).toBe('someone@example.com');
     // And with a token present the authenticated route still uses the token, not the body.
     expect(
       authIdentityOf(
@@ -693,8 +715,128 @@ describe('G-12 identity source is a per-route policy, never inferred from a toke
           body: { email: 'someone@example.com' },
           auth: attacker,
         }) as unknown as AuthRateLimitRequest,
-        authPolicyFor('changePassword'),
+        authPolicyFor({ controller: 'AuthController', method: 'changePassword' }),
       ),
     ).toBe(`user:${attacker.userId}`);
+  });
+});
+
+describe('G-12 the policy is resolved per controller, not by the bare handler name', () => {
+  /**
+   * A second controller that reuses an existing handler name: the MINOR-1 collision. It has no
+   * entry in the policy table, so its `changePassword` must get the fail-closed fallback and
+   * never AuthController's authenticated entry.
+   */
+  class AuthRecoveryController {
+    changePassword(): void {
+      return undefined;
+    }
+  }
+
+  const recoveryRoute = { controller: 'AuthRecoveryController', method: 'changePassword' };
+  const shippedRoute = { controller: 'AuthController', method: 'changePassword' };
+
+  it('26. two controllers with the same handler name get different limits and sources', async () => {
+    const { guard } = guardFor(config());
+    await guard.onModuleInit();
+    const body = { email: 'victim@example.com' };
+
+    expect(authPolicyFor(shippedRoute)).toEqual({ identity: 5, identityFrom: 'token', ip: 60 });
+    expect(authPolicyFor(recoveryRoute)).toBe(AUTH_RATE_LIMIT_FALLBACK);
+
+    // The colliding route reports its own policy in the headers, not the inherited one.
+    const headers = await headersOf(
+      guard,
+      'changePassword',
+      request({ body }),
+      AuthRecoveryController,
+    );
+    expect(headers['X-RateLimit-Limit']).toBe(3);
+    expect(headers['X-RateLimit-Limit-ip']).toBe(10);
+  });
+
+  it('27. the colliding route is charged to the body email and gets an identity bucket at all', async () => {
+    const { guard } = guardFor(config());
+    await guard.onModuleInit();
+    const attacker = { userId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' };
+    const body = { email: 'victim@example.com' };
+
+    // The fallback identity limit is 3: three attempts on one address, then a 429. Under a
+    // handler-name-only lookup this route took 'token', found no verified user on a public
+    // request, skipped the identity bucket, and would have allowed every one of them.
+    for (let i = 0; i < 3; i += 1) {
+      await expect(
+        allowed(guard, 'changePassword', request({ body }), AuthRecoveryController),
+      ).resolves.toBe(true);
+    }
+    await expect(
+      allowed(guard, 'changePassword', request({ body }), AuthRecoveryController),
+    ).rejects.toBeInstanceOf(ThrottlerException);
+
+    // A token the caller attaches does not move the attempt onto the caller's account.
+    const withToken = authIdentityTracker(
+      request({ body, auth: attacker }) as unknown as AuthRateLimitRequest,
+      authPolicyFor(recoveryRoute),
+    );
+    const withoutToken = authIdentityTracker(
+      request({ body }) as unknown as AuthRateLimitRequest,
+      authPolicyFor(recoveryRoute),
+    );
+    expect(withToken).toBe(withoutToken);
+  });
+
+  it('28. every resolution path reads the controller-aware key', () => {
+    const { context: shippedContext } = contextFor('changePassword', request({}), AuthController);
+    const { context: recoveryContext } = contextFor(
+      'changePassword',
+      request({}),
+      AuthRecoveryController,
+    );
+    expect(authPolicyForContext(shippedContext)).toBe(authPolicyFor(shippedRoute));
+    expect(authPolicyForContext(recoveryContext)).toBe(AUTH_RATE_LIMIT_FALLBACK);
+
+    // The limit functions the production options hand the library are the route's own.
+    const options = authThrottlerOptions(config()) as {
+      throttlers: { name?: string; limit: (context: ExecutionContext) => number }[];
+    };
+    const ipLimit = options.throttlers.find((t) => t.name === 'ip')?.limit as (
+      context: ExecutionContext,
+    ) => number;
+    const identityLimit = options.throttlers.find((t) => t.name === undefined)?.limit as (
+      context: ExecutionContext,
+    ) => number;
+    expect(ipLimit(shippedContext)).toBe(60);
+    expect(ipLimit(recoveryContext)).toBe(10);
+    expect(identityLimit(shippedContext)).toBe(5);
+    expect(identityLimit(recoveryContext)).toBe(3);
+  });
+
+  it('29. two controllers sharing a handler name never share a counter', async () => {
+    const { guard, storage } = guardFor(config());
+    await guard.onModuleInit();
+    const body = { email: 'victim@example.com' };
+    const auth = { userId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' };
+    await allowed(guard, 'changePassword', request({ body, auth }), AuthController);
+    await allowed(guard, 'changePassword', request({ body, auth }), AuthRecoveryController);
+    // Two requests on two routes: four counters, one identity and one ip per route, none merged.
+    const counters = records(storage);
+    expect(counters).toHaveLength(4);
+    expect(counters.filter((c) => c.hits('default') === 1)).toHaveLength(2);
+    expect(counters.filter((c) => c.hits('ip') === 1)).toHaveLength(2);
+  });
+
+  it('30. the shipped authenticated route keeps its own limits in the same harness', async () => {
+    const { guard } = guardFor(config());
+    await guard.onModuleInit();
+    const headers = await headersOf(
+      guard,
+      'changePassword',
+      request({
+        body: { email: 'attacker@example.com' },
+        auth: { userId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' },
+      }),
+    );
+    expect(headers['X-RateLimit-Limit']).toBe(5);
+    expect(headers['X-RateLimit-Limit-ip']).toBe(60);
   });
 });
