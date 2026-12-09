@@ -46,6 +46,42 @@
         "responses": {
           "201": {
             "description": ""
+          },
+          "429": {
+            "description": "Rate limit exceeded (G-12): the standard Retry-After header carries the seconds to wait before retrying. The response is identical whichever bucket was exceeded and never reveals whether an account exists.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds until the client may retry.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "example": "RATE_LIMITED"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ]
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -77,6 +113,42 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Rate limit exceeded (G-12): the standard Retry-After header carries the seconds to wait before retrying. The response is identical whichever bucket was exceeded and never reveals whether an account exists.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds until the client may retry.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "example": "RATE_LIMITED"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ]
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -101,6 +173,42 @@
         "responses": {
           "200": {
             "description": ""
+          },
+          "429": {
+            "description": "Rate limit exceeded (G-12): the standard Retry-After header carries the seconds to wait before retrying. The response is identical whichever bucket was exceeded and never reveals whether an account exists.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds until the client may retry.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "example": "RATE_LIMITED"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ]
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -129,6 +237,42 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AuthTokensResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded (G-12): the standard Retry-After header carries the seconds to wait before retrying. The response is identical whichever bucket was exceeded and never reveals whether an account exists.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds until the client may retry.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "example": "RATE_LIMITED"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ]
                 }
               }
             }
@@ -163,6 +307,42 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Rate limit exceeded (G-12): the standard Retry-After header carries the seconds to wait before retrying. The response is identical whichever bucket was exceeded and never reveals whether an account exists.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds until the client may retry.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "example": "RATE_LIMITED"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ]
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -187,6 +367,42 @@
         "responses": {
           "204": {
             "description": ""
+          },
+          "429": {
+            "description": "Rate limit exceeded (G-12): the standard Retry-After header carries the seconds to wait before retrying. The response is identical whichever bucket was exceeded and never reveals whether an account exists.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds until the client may retry.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "example": "RATE_LIMITED"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ]
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -211,6 +427,42 @@
         "responses": {
           "200": {
             "description": ""
+          },
+          "429": {
+            "description": "Rate limit exceeded (G-12): the standard Retry-After header carries the seconds to wait before retrying. The response is identical whichever bucket was exceeded and never reveals whether an account exists.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds until the client may retry.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "example": "RATE_LIMITED"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ]
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -235,6 +487,42 @@
         "responses": {
           "204": {
             "description": ""
+          },
+          "429": {
+            "description": "Rate limit exceeded (G-12): the standard Retry-After header carries the seconds to wait before retrying. The response is identical whichever bucket was exceeded and never reveals whether an account exists.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds until the client may retry.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "example": "RATE_LIMITED"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ]
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -259,6 +547,42 @@
         "responses": {
           "204": {
             "description": ""
+          },
+          "429": {
+            "description": "Rate limit exceeded (G-12): the standard Retry-After header carries the seconds to wait before retrying. The response is identical whichever bucket was exceeded and never reveals whether an account exists.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds until the client may retry.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "example": "RATE_LIMITED"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ]
+                }
+              }
+            }
           }
         },
         "tags": [
