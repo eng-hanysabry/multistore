@@ -1,4 +1,4 @@
-import { ApiOkResponse } from '@nestjs/swagger';
+import { ApiOkResponse, ApiTooManyRequestsResponse } from '@nestjs/swagger';
 import {
   Body,
   Controller,
@@ -7,13 +7,16 @@ import {
   Req,
   UnauthorizedException,
   UseFilters,
+  UseGuards,
 } from '@nestjs/common';
 import { toSafeError } from '../../../common/errors/safe-error';
 import { Public } from '../../../common/auth/public.decorator';
 import { RequestSecurity } from '../../../common/auth/request-security';
 import { Roles } from '../../../common/auth/roles.decorator';
+import { ThrottlerErrorFilter } from '../../../common/http/throttler-error.filter';
 import { AuthService } from '../application/auth-service';
 import { AuthErrorFilter } from './auth-error.filter';
+import { AuthThrottlerGuard } from './auth-throttler.guard';
 import {
   AuthTokensResponseDto,
   ChangePasswordDto,
@@ -30,9 +33,35 @@ import {
  * Auth endpoints (section 9). Every route here is tenant-independent identity work, so
  * none takes a tenant code. All but password change are @Public(): the server assigns
  * GUEST and the RLS policies narrow exactly what each flow can touch.
+ *
+ * G-12: every route is rate limited by AuthThrottlerGuard (two buckets: the identity and
+ * the client IP). The limits are the policy table in domain/auth-rate-limit-policy.ts; an
+ * exceeded bucket is a 429 in the same safe error envelope as every other API error, with
+ * the standard Retry-After header. Auth routes take no tenant, so no tenant value can buy
+ * a fresh bucket — the DTO whitelist rejects tenant fields before the handler runs.
  */
 @Controller('auth')
-@UseFilters(AuthErrorFilter)
+@UseFilters(AuthErrorFilter, ThrottlerErrorFilter)
+@UseGuards(AuthThrottlerGuard)
+@ApiTooManyRequestsResponse({
+  description:
+    'Rate limit exceeded (G-12): the standard Retry-After header carries the seconds to wait before retrying. The response is identical whichever bucket was exceeded and never reveals whether an account exists.',
+  headers: {
+    'Retry-After': {
+      description: 'Seconds until the client may retry.',
+      schema: { type: 'integer', minimum: 1 },
+    },
+  },
+  schema: {
+    type: 'object',
+    properties: {
+      code: { type: 'string', example: 'RATE_LIMITED' },
+      message: { type: 'string' },
+      requestId: { type: 'string' },
+    },
+    required: ['code', 'message', 'requestId'],
+  },
+})
 export class AuthController {
   constructor(private readonly auth: AuthService) {}
 

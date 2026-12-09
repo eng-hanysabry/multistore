@@ -58,7 +58,18 @@ import { FavoritesController } from '../src/modules/favorites/presentation/favor
     { provide: MediaService, useValue: {} },
     { provide: BrandingService, useValue: {} },
     { provide: FavoritesService, useValue: {} },
-    { provide: APP_CONFIG, useValue: { publicRateLimit: { trustedProxy: 'none' } } },
+    {
+      provide: APP_CONFIG,
+      useValue: {
+        publicRateLimit: { trustedProxy: 'none' },
+        authRateLimit: {
+          windowMs: 60_000,
+          identityBlockMs: 300_000,
+          ipBlockMs: 60_000,
+          trustedProxy: 'none',
+        },
+      },
+    },
   ],
 })
 // eslint-disable-next-line @typescript-eslint/no-extraneous-class -- Nest module marker

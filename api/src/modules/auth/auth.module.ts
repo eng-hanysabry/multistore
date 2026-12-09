@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { AppConfig } from '../../common/config/app-config';
 import { APP_CONFIG } from '../../common/config/config.token';
 import { ACCESS_TOKEN_VERIFIER } from '../../common/auth/verified-token';
@@ -22,18 +23,33 @@ import { PrismaAuthStore } from './infrastructure/prisma-auth-store';
 import { MerchantTenantsService } from './application/merchant-tenants-service';
 import { PrismaMerchantTenantsRepository } from './infrastructure/prisma-merchant-tenants-repository';
 import { AuthController } from './presentation/auth.controller';
+import { AuthThrottlerGuard, authThrottlerOptions } from './presentation/auth-throttler.guard';
 import { MerchantTenantsController } from './presentation/merchant-tenants.controller';
 
 /**
  * Identity and access (IP-4). Wires the auth module and registers the global guard
  * chain in spec 6.3 order: verify the token, check the role claim, resolve the URL
- * tenant server-side, re-check merchant membership. No passport, no throttler
- * dependency (approved dependency list).
+ * tenant server-side, re-check merchant membership. No passport (approved dependency list).
+ *
+ * G-12 adds the @nestjs/throttler providers for the auth endpoints only. The guard is
+ * applied with @UseGuards on AuthController — there is no global APP_GUARD — so no other
+ * route is affected, exactly as the public catalog limiter is wired. Storage is the
+ * library's in-memory storage: counters are per application instance, never distributed.
+ * Route coverage is audited by AUTH_RATE_LIMIT_POLICY plus AUTH_RATE_LIMIT_EXEMPT_ROUTES
+ * (MerchantTenantsController.list is the one documented exemption), and a test fails when a
+ * route in this module has neither.
  */
 @Module({
-  imports: [MailModule],
+  imports: [
+    MailModule,
+    ThrottlerModule.forRootAsync({
+      inject: [APP_CONFIG],
+      useFactory: (cfg: AppConfig) => authThrottlerOptions(cfg),
+    }),
+  ],
   controllers: [AuthController, MerchantTenantsController],
   providers: [
+    AuthThrottlerGuard,
     {
       provide: JwtAccessTokenSigner,
       useFactory: (cfg: AppConfig) => new JwtAccessTokenSigner(cfg.jwtSecret),
