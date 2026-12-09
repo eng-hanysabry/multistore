@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:multistore_app/core/error/app_error.dart';
 import 'package:multistore_app/core/network/providers.dart';
 import 'package:multistore_app/core/routing/app_router.dart';
+import 'package:multistore_app/features/admin/admin.dart';
 import 'package:multistore_app/features/auth/application/session_controller.dart';
 import 'package:multistore_app/features/auth/domain/auth_models.dart';
 import 'package:multistore_app/features/auth/presentation/auth_error_text.dart';
@@ -19,9 +20,10 @@ class LoginScreen extends ConsumerStatefulWidget {
     this.tenantCode,
     this.from,
     this.mode = AuthRole.customer,
+    this.adminEntry = false,
   }) : assert(
-         mode == AuthRole.merchant || tenantCode != null,
-         'Customer login needs a store',
+         mode == AuthRole.merchant || tenantCode != null || adminEntry,
+         'Customer login needs a store, unless it is the Admin entry',
        );
 
   /// Store context for Customer login (null only for Merchant login).
@@ -35,6 +37,10 @@ class LoginScreen extends ConsumerStatefulWidget {
 
   /// Internal route to return to after login (validated to be in-app).
   final String? from;
+
+  /// The Admin entry (IP-8): no store context, and the session is only
+  /// adopted when the API answers with the server-assigned SUPER_ADMIN role.
+  final bool adminEntry;
 
   @override
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
@@ -71,9 +77,20 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             password: _password.text,
             mode: widget.mode,
           );
+      if (widget.adminEntry && tokens.role != AuthRole.superAdmin) {
+        // A valid account that is not a Super Admin: no session is adopted
+        // here, so the Admin entry cannot leave a half-used session behind.
+        if (!mounted) return;
+        setState(() => _error = l10n.adminLoginNotAdmin);
+        return;
+      }
       await ref.read(sessionControllerProvider.notifier).adoptSession(tokens);
       if (!mounted) return;
       final from = widget.from;
+      if (widget.adminEntry) {
+        context.go(safeAdminReturnPath(from) ?? adminHomeRoute);
+        return;
+      }
       if (widget.isMerchant) {
         context.go(safeMerchantReturnPath(from) ?? AppRoutes.merchantEntry);
         return;
@@ -106,7 +123,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          widget.isMerchant ? l10n.merchantLoginTitle : l10n.authLoginTitle,
+          widget.adminEntry
+              ? l10n.adminLoginTitle
+              : widget.isMerchant
+              ? l10n.merchantLoginTitle
+              : l10n.authLoginTitle,
         ),
       ),
       body: SafeArea(
@@ -120,6 +141,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   l10n.merchantLoginHint,
                   key: const Key('merchantLoginHint'),
                 ),
+                const SizedBox(height: 12),
+              ],
+              if (widget.adminEntry) ...[
+                Text(l10n.adminLoginHint, key: const Key('adminLoginHint')),
                 const SizedBox(height: 12),
               ],
               authEmailField(controller: _email, l10n: l10n, autofocus: true),
@@ -156,7 +181,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       )
                     : Text(l10n.authLoginButton),
               ),
-              if (!widget.isMerchant) ...[
+              if (!widget.isMerchant && !widget.adminEntry) ...[
                 TextButton(
                   key: const Key('authToResetButton'),
                   onPressed: () => context.go(
