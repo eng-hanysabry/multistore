@@ -42,7 +42,9 @@ import {
  * request body for routes that declare 'email' (every public credential and code route, even
  * when the request carries a valid bearer token). Every other body field (password, code,
  * newPassword, refreshToken) is ignored on purpose. Routes with no identity dimension (refresh,
- * logout) declare neither and are ip-only.
+ * logout) declare neither and are ip-only. The policy is resolved per route as
+ * `Controller.method`, so the entry that applies is the one written for the controller the
+ * request was routed to.
  */
 
 export interface AuthRateLimitRequest extends ClientIpRequest, RequestSecurity {
@@ -101,9 +103,24 @@ function requestOf(context: ExecutionContext): AuthRateLimitRequest {
 }
 
 /**
- * The throttler options for the auth module: per-handler limits resolved from the policy
- * table, the configured window and block durations, and the two independent trackers above.
- * Exported so the tests exercise the production wiring instead of a copy of it.
+ * The policy for the route Nest is executing: the controller class and the handler method the
+ * request was routed to, never the bare handler name. Every resolution path in this file (the
+ * ip limit, the identity limit, both trackers, the skip rule, and the header values they
+ * produce) goes through this one function, so no path can resolve a different entry than the
+ * others, and a route on another controller can never inherit this module's entry for the same
+ * method name (MINOR-1).
+ */
+export function authPolicyForContext(context: ExecutionContext): AuthEndpointPolicy {
+  return authPolicyFor({
+    controller: context.getClass().name,
+    method: context.getHandler().name,
+  });
+}
+
+/**
+ * The throttler options for the auth module: per-route limits resolved from the policy table,
+ * the configured window and block durations, and the two independent trackers above. Exported
+ * so the tests exercise the production wiring instead of a copy of it.
  *
  * Order matters: 'ip' is first, so every request that reaches the guard is counted against its
  * origin before the identity bucket is considered. A request the identity bucket then rejects
@@ -116,7 +133,7 @@ export function authThrottlerOptions(config: AppConfig): ThrottlerModuleOptions 
     throttlers: [
       {
         name: 'ip',
-        limit: (context) => authPolicyFor(context.getHandler().name).ip,
+        limit: (context) => authPolicyForContext(context).ip,
         ttl: config.authRateLimit.windowMs,
         blockDuration: config.authRateLimit.ipBlockMs,
         getTracker: (req) => authIpTracker(req as AuthRateLimitRequest, config),
@@ -124,22 +141,18 @@ export function authThrottlerOptions(config: AppConfig): ThrottlerModuleOptions 
       {
         // Identity bucket (default, unnamed: suffix-free Retry-After / X-RateLimit-* headers).
         limit: (context) =>
-          authPolicyFor(context.getHandler().name).identity ??
-          (AUTH_RATE_LIMIT_FALLBACK.identity as number),
+          authPolicyForContext(context).identity ?? (AUTH_RATE_LIMIT_FALLBACK.identity as number),
         ttl: config.authRateLimit.windowMs,
         blockDuration: config.authRateLimit.identityBlockMs,
         getTracker: (req, context) =>
-          authIdentityTracker(
-            req as AuthRateLimitRequest,
-            authPolicyFor(context.getHandler().name),
-          ) ?? '',
+          authIdentityTracker(req as AuthRateLimitRequest, authPolicyForContext(context)) ?? '',
         // Two reasons to skip the identity bucket: the handler's policy has no identity
         // dimension at all (refresh, logout: their body carries a secret), or the request
         // presents no identity for the source that policy declares. A policy with no identity
         // dimension is skipped even when the body carries an email, so a client cannot create
         // an identity bucket for those routes.
         skipIf: (context) => {
-          const policy = authPolicyFor(context.getHandler().name);
+          const policy = authPolicyForContext(context);
           if (policy.identity === undefined) return true;
           return authIdentityOf(requestOf(context), policy) === undefined;
         },
@@ -169,7 +182,7 @@ export class AuthThrottlerGuard extends ThrottlerGuard {
     req: AuthRateLimitRequest,
     context?: ExecutionContext,
   ): Promise<string> {
-    const policy = context === undefined ? undefined : authPolicyFor(context.getHandler().name);
+    const policy = context === undefined ? undefined : authPolicyForContext(context);
     const identity = policy === undefined ? undefined : authIdentityTracker(req, policy);
     return identity ?? authIpTracker(req, this.config);
   }
