@@ -77,10 +77,7 @@ AdminFailure adminFailureFrom(AppError error) {
     case ConnectionError() || TimeoutError():
       return const AdminFailure(AdminFailureKind.network);
     case RateLimitError(:final retryAfter):
-      return AdminFailure(
-        AdminFailureKind.rateLimited,
-        retryAfter: retryAfter,
-      );
+      return AdminFailure(AdminFailureKind.rateLimited, retryAfter: retryAfter);
     case InvalidDataError():
       return const AdminFailure(AdminFailureKind.invalidData);
     case ApiError():
