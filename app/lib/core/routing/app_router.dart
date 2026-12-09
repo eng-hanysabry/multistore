@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:multistore_app/design_system/components/state_views.dart';
 import 'package:multistore_app/core/network/providers.dart';
+import 'package:multistore_app/features/admin/admin.dart';
 import 'package:multistore_app/features/auth/application/session_controller.dart';
 import 'package:multistore_app/features/auth/domain/auth_models.dart';
 import 'package:multistore_app/features/auth/presentation/screens/login_screen.dart';
@@ -43,6 +44,16 @@ class AppRoutes {
   static const verifyEmail = '/t/:tenantCode/auth/verify';
   static const resetRequest = '/t/:tenantCode/auth/reset';
   static const resetConfirm = '/t/:tenantCode/auth/reset/confirm';
+
+  // Admin subtree (IP-8 Phase 4). A UX guard only: every admin operation is
+  // authorized by the backend on its own.
+  static const admin = adminHomeRoute;
+  static const adminLogin = adminLoginRoute;
+  static const adminTenantNew = adminTenantNewRoute;
+  static const adminAudit = adminAuditRoute;
+  static const adminStatus = adminStatusRoute;
+  static String adminMemberships(String tenantId) =>
+      adminMembershipsPath(tenantId);
 
   // Merchant subtree (IP-7 M1). Static segments (`stores`, `login`) are
   // registered before `:tenantCode`, so those two words are never tenants.
@@ -130,6 +141,35 @@ List<RouteBase> buildAppRoutes() {
     GoRoute(
       path: AppRoutes.entry,
       builder: (context, state) => const StoreEntryScreen(),
+    ),
+    GoRoute(
+      path: AppRoutes.admin,
+      builder: (context, state) => const AdminTenantsScreen(),
+    ),
+    GoRoute(
+      path: AppRoutes.adminTenantNew,
+      builder: (context, state) => const AdminTenantCreateScreen(),
+    ),
+    GoRoute(
+      path: AppRoutes.adminStatus,
+      builder: (context, state) => const AdminStatusScreen(),
+    ),
+    GoRoute(
+      path: '/admin/tenants/:tenantId/memberships',
+      builder: (context, state) => AdminMembershipsScreen(
+        tenantId: state.pathParameters['tenantId']!,
+      ),
+    ),
+    GoRoute(
+      path: AppRoutes.adminAudit,
+      builder: (context, state) => const AdminAuditScreen(),
+    ),
+    GoRoute(
+      path: AppRoutes.adminLogin,
+      builder: (context, state) => LoginScreen(
+        adminEntry: true,
+        from: state.uri.queryParameters['from'],
+      ),
     ),
     GoRoute(
       path: AppRoutes.merchantEntry,
@@ -266,6 +306,16 @@ List<RouteBase> buildAppRoutes() {
 /// to Login with the original location as `from`.
 String? appRouteRedirect(SessionState session, GoRouterState state) {
   final location = state.matchedLocation;
+  // Admin subtree (IP-8 Phase 4): UX guard only; the backend authorizes.
+  if (isAdminLocation(location)) {
+    return adminRouteRedirect(
+      restoring: session.status == SessionStatus.restoring,
+      guest: session.status == SessionStatus.guest,
+      superAdmin: session.isSuperAdmin,
+      location: location,
+      fullUri: state.uri.toString(),
+    );
+  }
   // Merchant subtree (IP-7 M1): UX guard only; the backend authorizes.
   if (location == AppRoutes.merchantEntry ||
       location.startsWith('${AppRoutes.merchantEntry}/')) {
