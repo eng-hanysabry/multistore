@@ -36,11 +36,16 @@ tree only, so no other module can reach the privileged connection.
 
 `SuperAdminGuard` runs on every admin route and re-reads the facts on every request:
 
-1. The bearer token is verified and the session row is read (ended or expired session → 401).
+1. The bearer token is verified and the session row is read. An ended or expired session is
+   refused with `403 FORBIDDEN` (`session_not_active`), not 401: the token is valid, the session
+   is not, and the refusal is audited like every other one. Only a missing or unverifiable token
+   is answered `401` by the global auth guard, before the admin boundary is reached.
 2. `users.is_super_admin`, the account status and the session row are re-read on this request.
    A cached client role is never trusted, and a role claim inside the token is never trusted.
-3. A refusal writes one `REJECTED` audit row, then answers `403 FORBIDDEN` (or `401` when the
-   session is gone).
+3. A refusal writes one `REJECTED` audit row, then answers `403 FORBIDDEN`. A revoked session,
+   a disabled account, a cleared flag and an unverifiable identity all answer 403; the reason
+   (`session_not_active`, `account_not_active`, `flag_cleared`, `identity_unverifiable`) goes to
+   the audit row, never to the caller.
 
 There is deliberately no `@Roles` metadata on admin controllers: `RolesGuard` would reject a
 non-admin token before `SuperAdminGuard` runs, and the refusal would then not be audited
