@@ -9,10 +9,7 @@ import {
   ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
-import {
-  AdminErrorDto,
-  AdminSystemStatusDto,
-} from './admin-dto';
+import { AdminErrorDto, AdminSystemStatusDto } from './admin-dto';
 import { PrivateNoStoreInterceptor } from '../../../common/http/private-no-store.interceptor';
 import { AdminStatusService } from '../application/admin-status-service';
 import { AdminErrorFilter } from './admin-error.filter';
