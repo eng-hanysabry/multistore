@@ -2,6 +2,7 @@ import { ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { ThrottlerException, ThrottlerStorageService } from '@nestjs/throttler';
 import { AppConfig, parseConfig } from '../../src/common/config/app-config';
+import { authPolicyFor } from '../../src/modules/auth/domain/auth-rate-limit-policy';
 import { AuthController } from '../../src/modules/auth/presentation/auth.controller';
 import {
   AuthRateLimitRequest,
@@ -290,6 +291,7 @@ describe('G-12 authenticated identity resolution', () => {
           body: { email: 'attacker0@example.com' },
           auth: { userId },
         }) as unknown as AuthRateLimitRequest,
+        authPolicyFor('changePassword'),
       ),
     ).toBe(`user:${userId}`);
     // A different verified user is unaffected.
@@ -512,6 +514,7 @@ describe('G-12 trackers never carry a secret or an unhashed identity', () => {
 
     const identityTracker = authIdentityTracker(
       request({ body: { email, password: secret } }) as unknown as AuthRateLimitRequest,
+      authPolicyFor('login'),
     );
     expect(identityTracker).toMatch(/^[a-f0-9]{64}$/);
     expect(identityTracker).not.toContain(email);
@@ -524,6 +527,7 @@ describe('G-12 trackers never carry a secret or an unhashed identity', () => {
           body: { email },
           socket: { remoteAddress: '198.51.100.99' },
         }) as unknown as AuthRateLimitRequest,
+        authPolicyFor('login'),
       ),
     ).toBe(identityTracker);
     // The ip tracker is the other half, and does not contain the identity.
@@ -535,6 +539,7 @@ describe('G-12 trackers never carry a secret or an unhashed identity', () => {
         request({
           body: { refreshToken: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee' },
         }) as unknown as AuthRateLimitRequest,
+        authPolicyFor('refresh'),
       ),
     ).toBeUndefined();
 
@@ -587,5 +592,109 @@ describe('G-12 auth rate limit configuration', () => {
       parseConfig({ ...production, PUBLIC_CATALOG_TRUSTED_PROXY: 'vercel' }).authRateLimit
         .trustedProxy,
     ).toBe('vercel');
+  });
+});
+
+describe('G-12 identity source is a per-route policy, never inferred from a token', () => {
+  const attacker = { userId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' };
+
+  it('21. a valid token cannot move a login attempt off the body email', async () => {
+    const { guard } = guardFor(config());
+    await guard.onModuleInit();
+    const body = { email: 'victim@example.com', password: 'x' };
+    // Ten attempts on the victim's address, each carrying the attacker's verified token. If the
+    // token won the identity, they would be charged to the attacker's user id and the victim's
+    // bucket would still be empty.
+    for (let i = 0; i < 10; i += 1) {
+      await expect(allowed(guard, 'login', request({ body, auth: attacker }))).resolves.toBe(true);
+    }
+    await expect(allowed(guard, 'login', request({ body, auth: attacker }))).rejects.toBeInstanceOf(
+      ThrottlerException,
+    );
+    // The bucket is the address, and it is the same bucket the request would use with no token.
+    const withToken = authIdentityTracker(
+      request({ body, auth: attacker }) as unknown as AuthRateLimitRequest,
+      authPolicyFor('login'),
+    );
+    const withoutToken = authIdentityTracker(
+      request({ body }) as unknown as AuthRateLimitRequest,
+      authPolicyFor('login'),
+    );
+    expect(withToken).toBe(withoutToken);
+    expect(
+      authIdentityOf(
+        request({ body, auth: attacker }) as unknown as AuthRateLimitRequest,
+        authPolicyFor('login'),
+      ),
+    ).toBe('victim@example.com');
+  });
+
+  it('22. rotating valid tokens does not give the target address a fresh budget', async () => {
+    const { guard } = guardFor(config());
+    await guard.onModuleInit();
+    const body = { email: 'victim@example.com' };
+    for (let i = 0; i < 10; i += 1) {
+      await expect(
+        allowed(guard, 'login', request({ body, auth: { userId: `rotating-token-${i}` } })),
+      ).resolves.toBe(true);
+    }
+    await expect(
+      allowed(guard, 'login', request({ body, auth: { userId: 'rotating-token-fresh' } })),
+    ).rejects.toBeInstanceOf(ThrottlerException);
+  });
+
+  it('23. a public credential route creates no bucket keyed on the caller token', async () => {
+    const { guard, storage } = guardFor(config());
+    await guard.onModuleInit();
+    await allowed(
+      guard,
+      'login',
+      request({ body: { email: 'victim@example.com' }, auth: attacker }),
+    );
+    // Exactly two counters: the address's identity bucket and the ip bucket. Nothing keyed on
+    // the attacker's user id exists, so holding a token buys no extra budget on this route.
+    expect(records(storage)).toHaveLength(2);
+  });
+
+  it.each(['register', 'verifyEmail', 'resendVerification', 'resetRequest', 'resetConfirm'])(
+    '24. %s is charged to the body email even when a valid token is attached',
+    async (handler) => {
+      const { guard } = guardFor(config());
+      await guard.onModuleInit();
+      const body = { email: 'victim@example.com', password: 'x', code: '000000' };
+      const limit = authPolicyFor(handler).identity as number;
+      for (let i = 0; i < limit; i += 1) {
+        await expect(allowed(guard, handler, request({ body, auth: attacker }))).resolves.toBe(
+          true,
+        );
+      }
+      await expect(
+        allowed(guard, handler, request({ body, auth: attacker })),
+      ).rejects.toBeInstanceOf(ThrottlerException);
+    },
+  );
+
+  it('25. the authenticated route never falls back to a body email', () => {
+    const noToken = request({
+      body: { email: 'someone@example.com' },
+    }) as unknown as AuthRateLimitRequest;
+    // changePassword declares the token source: without a token there is no identity at all,
+    // rather than the attacker-chosen body email.
+    expect(authIdentityOf(noToken, authPolicyFor('changePassword'))).toBeUndefined();
+    // refresh and logout declare no identity dimension.
+    expect(authIdentityOf(noToken, authPolicyFor('refresh'))).toBeUndefined();
+    expect(authIdentityOf(noToken, authPolicyFor('logout'))).toBeUndefined();
+    // The same body on a public credential route is the identity.
+    expect(authIdentityOf(noToken, authPolicyFor('login'))).toBe('someone@example.com');
+    // And with a token present the authenticated route still uses the token, not the body.
+    expect(
+      authIdentityOf(
+        request({
+          body: { email: 'someone@example.com' },
+          auth: attacker,
+        }) as unknown as AuthRateLimitRequest,
+        authPolicyFor('changePassword'),
+      ),
+    ).toBe(`user:${attacker.userId}`);
   });
 });
