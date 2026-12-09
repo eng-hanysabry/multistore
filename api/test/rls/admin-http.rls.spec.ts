@@ -91,6 +91,9 @@ beforeAll(async () => {
   await applyMigration('20261126160002_ip4_identity_tenancy');
   await applyMigration('20261129150000_ip7_merchant_session_mode');
   await applyMigration('20261209170000_ip8_admin_foundation');
+  // The production grant set, not the pre-review one: every route below runs with the
+  // least-privilege grants the review asked for (review LOW-5).
+  await applyMigration('20261209190000_ip8_admin_least_privilege');
   adminHash = await argon2.hash(ADMIN_PW);
   merchantHash = await argon2.hash('merchant-pw-123456');
   process.env['NODE_ENV'] = 'test';
