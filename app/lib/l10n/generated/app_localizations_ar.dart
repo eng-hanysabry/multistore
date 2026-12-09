@@ -1151,4 +1151,210 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get merchantLogoImageLabel => 'شعار المتجر الحالي';
+
+  @override
+  String get adminLoginTitle => 'تسجيل دخول المشرف العام';
+
+  @override
+  String get adminLoginHint =>
+      'سجّل الدخول بالحساب المسؤول عن تشغيل هذا النظام.';
+
+  @override
+  String get adminLoginNotAdmin => 'هذا الحساب ليس مشرفًا عامًا.';
+
+  @override
+  String get adminCancel => 'إلغاء';
+
+  @override
+  String get adminAccessDeniedTitle => 'تم رفض الوصول';
+
+  @override
+  String get adminAccessDeniedMessage =>
+      'هذا الحساب لا يستطيع فتح منطقة الإدارة.';
+
+  @override
+  String get adminStepUpTitle => 'أكّد كلمة المرور';
+
+  @override
+  String get adminStepUpHint =>
+      'تغيير متجر أو عضوية يحتاج كلمة المرور مرة أخرى.';
+
+  @override
+  String get adminStepUpPassword => 'كلمة المرور';
+
+  @override
+  String get adminStepUpPasswordRequired => 'أدخل كلمة المرور';
+
+  @override
+  String get adminStepUpSubmit => 'تأكيد';
+
+  @override
+  String get adminErrorUnauthenticated => 'انتهت جلستك. سجّل الدخول مرة أخرى.';
+
+  @override
+  String get adminErrorForbidden => 'هذا الحساب غير مسموح له بعمليات الإدارة.';
+
+  @override
+  String get adminErrorStepUp => 'أكّد كلمة المرور ثم حاول مرة أخرى.';
+
+  @override
+  String get adminErrorNotFound => 'لم يعد هذا السجل موجودًا.';
+
+  @override
+  String get adminErrorValidation => 'راجع القيم التي أدخلتها.';
+
+  @override
+  String get adminErrorConflict => 'هذا السجل موجود بالفعل.';
+
+  @override
+  String get adminErrorInvalidState => 'لا يمكن تغيير حالة هذا السجل الآن.';
+
+  @override
+  String get adminErrorUnavailable => 'قاعدة بيانات الإدارة غير متاحة الآن.';
+
+  @override
+  String get adminErrorNetwork => 'لا يوجد اتصال. لم يتم تأكيد أي شيء.';
+
+  @override
+  String get adminErrorRateLimited =>
+      'طلبات كثيرة. انتظر قليلًا ثم حاول مرة أخرى.';
+
+  @override
+  String get adminErrorInvalidData => 'لم يتم فهم رد الخادم.';
+
+  @override
+  String get adminErrorUnexpected => 'حدث خطأ. حاول مرة أخرى.';
+
+  @override
+  String get adminTenantsTitle => 'المتاجر';
+
+  @override
+  String get adminTenantsEmpty => 'لا توجد متاجر بعد.';
+
+  @override
+  String get adminTenantActive => 'نشط';
+
+  @override
+  String get adminTenantSuspended => 'موقوف';
+
+  @override
+  String get adminSuspend => 'إيقاف';
+
+  @override
+  String get adminReactivate => 'إعادة التفعيل';
+
+  @override
+  String get adminCreateTenantTitle => 'متجر جديد';
+
+  @override
+  String get adminAuditTitle => 'سجل التدقيق';
+
+  @override
+  String get adminStatusTitle => 'حالة النظام';
+
+  @override
+  String get adminMembershipsTitle => 'العضويات';
+
+  @override
+  String get adminTenantStatusChanged => 'تم تحديث المتجر.';
+
+  @override
+  String get adminLoadMore => 'تحميل المزيد';
+
+  @override
+  String get adminCreateTenantHint =>
+      'الرمز هو رمز المتجر العام. لا يمكن تغييره لاحقًا.';
+
+  @override
+  String get adminCreateTenantCode => 'رمز المتجر';
+
+  @override
+  String get adminCreateTenantName => 'اسم المتجر';
+
+  @override
+  String get adminCreateTenantCodeRequired => 'أدخل رمز المتجر';
+
+  @override
+  String get adminCreateTenantNameRequired => 'أدخل اسم المتجر';
+
+  @override
+  String get adminCreateTenantDone => 'تم إنشاء المتجر.';
+
+  @override
+  String get adminStatusDatabase => 'قاعدة البيانات';
+
+  @override
+  String get adminStatusCanary => 'فحص أمان الصفوف';
+
+  @override
+  String get adminStatusMail => 'إرسال البريد';
+
+  @override
+  String get adminStatusUp => 'تعمل';
+
+  @override
+  String get adminStatusDown => 'متوقفة';
+
+  @override
+  String get adminStatusCanaryOk => 'ناجح';
+
+  @override
+  String get adminStatusCanaryFailed => 'فاشل';
+
+  @override
+  String get adminStatusCanaryUnknown => 'غير معروف';
+
+  @override
+  String get adminStatusMailOk => 'تعمل';
+
+  @override
+  String get adminStatusMailDegraded => 'متدهورة';
+
+  @override
+  String get adminRefresh => 'تحديث';
+
+  @override
+  String get adminMembershipUserId => 'معرّف المستخدم';
+
+  @override
+  String get adminMembershipUserIdRequired => 'أدخل معرّف المستخدم';
+
+  @override
+  String get adminMembershipUserIdInvalid => 'معرّف المستخدم يجب أن يكون UUID';
+
+  @override
+  String get adminMembershipGrant => 'منح وصول التاجر';
+
+  @override
+  String get adminMembershipRevoke => 'سحب وصول التاجر';
+
+  @override
+  String get adminMembershipGranted => 'تم منح العضوية.';
+
+  @override
+  String get adminMembershipRevoked => 'تم سحب العضوية.';
+
+  @override
+  String get adminAuditOutcome => 'النتيجة';
+
+  @override
+  String get adminAuditAll => 'الكل';
+
+  @override
+  String get adminAuditAllowed => 'مسموح';
+
+  @override
+  String get adminAuditRejected => 'مرفوض';
+
+  @override
+  String get adminAuditFailed => 'فاشل';
+
+  @override
+  String get adminAuditEmpty => 'لا توجد سجلات مطابقة.';
+
+  @override
+  String get adminAuditActor => 'المنفّذ';
+
+  @override
+  String get adminOpenArea => 'الإدارة';
 }
