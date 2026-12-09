@@ -24,11 +24,7 @@ import {
   ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
-import {
-  AdminErrorDto,
-  AdminMembershipGrantDto,
-  AdminMembershipViewDto,
-} from './admin-dto';
+import { AdminErrorDto, AdminMembershipGrantDto, AdminMembershipViewDto } from './admin-dto';
 import { PrivateNoStoreInterceptor } from '../../../common/http/private-no-store.interceptor';
 import { AdminService } from '../application/admin-service';
 import { ADMIN_ACTIONS } from '../domain/admin-rules';
@@ -97,7 +93,8 @@ export class AdminMembershipController {
   @Delete(':userId')
   @ApiOperation({
     summary: 'S4 revoke a Merchant membership',
-    description: 'Requires a fresh D3 step-up. The row is kept and its status set, so a later grant reuses it.',
+    description:
+      'Requires a fresh D3 step-up. The row is kept and its status set, so a later grant reuses it.',
   })
   @ApiParam({ name: 'tenantId', format: 'uuid' })
   @ApiParam({ name: 'userId', format: 'uuid' })
