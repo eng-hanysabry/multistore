@@ -9,7 +9,10 @@ abstract class AdminRepository {
   Future<AdminPage<AdminTenant>> listTenants({int limit, String? cursor});
 
   /// S2: provision a tenant. The code is the public store code.
-  Future<AdminTenant> createTenant({required String code, required String name});
+  Future<AdminTenant> createTenant({
+    required String code,
+    required String name,
+  });
 
   /// S3: suspend or reactivate a tenant. Requires a fresh step-up.
   Future<AdminTenant> setTenantStatus({
