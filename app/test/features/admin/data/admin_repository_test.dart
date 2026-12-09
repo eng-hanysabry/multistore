@@ -140,10 +140,7 @@ void main() {
         userId: userId,
       );
       expect(membership.userId, userId);
-      expect(adapter.bodiesSeen.single, {
-        'userId': userId,
-        'role': 'MERCHANT',
-      });
+      expect(adapter.bodiesSeen.single, {'userId': userId, 'role': 'MERCHANT'});
     });
 
     test('revoke deletes the membership of that user', () async {
