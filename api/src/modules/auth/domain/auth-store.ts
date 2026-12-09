@@ -1,11 +1,19 @@
 import { TxHandle } from '../../../common/tenancy/tenant-transaction-runner';
-import { CodePurpose, SessionMode } from './auth-rules';
+import { CodePurpose, SessionRole } from './auth-rules';
 
 export interface UserRecord {
   readonly id: string;
   readonly email: string;
   readonly passwordHash: string;
   readonly status: 'PENDING_VERIFICATION' | 'ACTIVE' | 'DISABLED';
+  /** IP-8: read at login to decide the session role, never taken from the request. */
+  readonly isSuperAdmin: boolean;
+}
+
+/** The Super Admin facts the refresh flow re-checks for a SUPER_ADMIN session (IP-8). */
+export interface SuperAdminState {
+  readonly status: 'PENDING_VERIFICATION' | 'ACTIVE' | 'DISABLED';
+  readonly isSuperAdmin: boolean;
 }
 
 export interface AuthCodeRecord {
@@ -25,8 +33,8 @@ export interface SessionRecord {
   /** As read from the row, exact text form: pass it back unchanged (sub-ms precision). */
   readonly expiresAt: string;
   readonly revokedAt: Date | null;
-  /** Mode the session was created in (IP-7 B1). Sessions from before the migration are CUSTOMER. */
-  readonly mode: SessionMode;
+  /** Role the session was created in (IP-7 B1, IP-8). Older sessions are CUSTOMER. */
+  readonly mode: SessionRole;
 }
 
 export interface RefreshTokenRecord {
@@ -85,7 +93,7 @@ export interface AuthStore {
   /** Returns expires_at in exact text form for the refresh-token row that follows. */
   insertSession(
     tx: TxHandle,
-    row: { id: string; userId: string; expiresAt: Date; mode: SessionMode },
+    row: { id: string; userId: string; expiresAt: Date; mode: SessionRole },
   ): Promise<string>;
   findSession(tx: TxHandle, id: string): Promise<SessionRecord | null>;
   revokeSessionsForUser(tx: TxHandle, userId: string, reason: string, at: Date): Promise<void>;
@@ -111,5 +119,11 @@ export interface AuthStore {
   hasActiveMerchantMembership(tx: TxHandle, userId: string): Promise<boolean>;
   /** Sets app.user_id mid-transaction after a token resolved the user (session_guest_lookup). */
   assumeUser(tx: TxHandle, userId: string): Promise<void>;
+  /**
+   * IP-8: the flag and status of a SUPER_ADMIN session's user, read under a SUPER_ADMIN context
+   * (app.user_id set, own row only). Used on refresh so a revoked Super Admin cannot keep
+   * rotating tokens; the per-request re-check in SuperAdminGuard remains the authority.
+   */
+  findSuperAdminState(tx: TxHandle, userId: string): Promise<SuperAdminState | null>;
 }
 export const AUTH_STORE = Symbol('AUTH_STORE');
