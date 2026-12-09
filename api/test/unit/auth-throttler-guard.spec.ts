@@ -13,10 +13,13 @@ import {
 } from '../../src/modules/auth/presentation/auth-throttler.guard';
 
 /**
- * G-12 unit coverage for the guard itself: real @nestjs/throttler storage, the production
- * option factory, and a real ExecutionContext shape. Nothing here asserts configuration
- * values in isolation — every case drives canActivate and observes the allow/deny outcome,
- * the counter keys that were created, or the tracker strings.
+ * G-12 unit coverage for the guard: real @nestjs/throttler storage, the production option
+ * factory and a real ExecutionContext shape. Every case drives canActivate and observes the
+ * allow/deny outcome, the response headers or the stored counters, so the tests fail if the
+ * behaviour regresses rather than only if a helper changes.
+ *
+ * Bucket shape under test (policy table): login identity 10 / ip 60; logout and refresh ip 60
+ * with no identity bucket; changePassword identity 5 / ip 60.
  */
 
 const env = (over: Record<string, string> = {}): Record<string, string> => ({
@@ -99,167 +102,52 @@ const headersOf = async (
   return headers;
 };
 
-describe('G-12 auth throttler: allow / reject behaviour (real storage)', () => {
-  it('allows every request below the configured limit', async () => {
-    const { guard } = guardFor(config());
+interface Counter {
+  /** Hits per throttler name ('ip' and 'default'). */
+  hits: (name: string) => number;
+  isBlocked: boolean;
+  blockExpiresAt: number;
+}
+
+/** Stored counters as a list, so a test can see how many buckets one request created. */
+const records = (storage: ThrottlerStorageService): Counter[] =>
+  [...storage.storage.values()].map((record) => ({
+    hits: (name: string) => record.totalHits.get(name) ?? 0,
+    isBlocked: record.isBlocked,
+    blockExpiresAt: record.blockExpiresAt,
+  }));
+
+describe('G-12 identity and ip buckets are independent', () => {
+  it('1. keeps one identity budget across different client IPs', async () => {
+    const { guard } = guardFor(config({ AUTH_RATE_LIMIT_TRUSTED_PROXY: 'vercel' }));
     await guard.onModuleInit();
+    const body = { email: 'victim@example.com', password: 'x' };
+    // Ten attempts from ten different origins exhaust the identity budget (10/min).
     for (let i = 0; i < 10; i += 1) {
       await expect(
-        allowed(guard, 'login', request({ body: { email: 'user@example.com', password: 'x' } })),
+        allowed(
+          guard,
+          'login',
+          request({ body, headers: { 'x-vercel-forwarded-for': `203.0.113.${i}` } }),
+        ),
       ).resolves.toBe(true);
     }
-  });
-
-  it('rejects the first request that exceeds the limit, with a ThrottlerException', async () => {
-    const { guard } = guardFor(config());
-    await guard.onModuleInit();
-    const req = request({ body: { email: 'user@example.com', password: 'x' } });
-    for (let i = 0; i < 10; i += 1) await allowed(guard, 'login', req);
-    await expect(allowed(guard, 'login', req)).rejects.toBeInstanceOf(ThrottlerException);
-  });
-
-  it('resets after the window expires', async () => {
-    const { guard } = guardFor(
-      config({ AUTH_RATE_LIMIT_WINDOW_MS: '40', AUTH_RATE_LIMIT_IDENTITY_BLOCK_MS: '40' }),
-    );
-    await guard.onModuleInit();
-    const req = request({ body: { email: 'user@example.com', password: 'x' } });
-    for (let i = 0; i < 10; i += 1) await allowed(guard, 'login', req);
-    await expect(allowed(guard, 'login', req)).rejects.toBeInstanceOf(ThrottlerException);
-    await sleep(80);
-    await expect(allowed(guard, 'login', req)).resolves.toBe(true);
-  });
-
-  it('keeps the identity blocked for the configured block duration, past the window', async () => {
-    const { guard } = guardFor(
-      config({ AUTH_RATE_LIMIT_WINDOW_MS: '20', AUTH_RATE_LIMIT_IDENTITY_BLOCK_MS: '200' }),
-    );
-    await guard.onModuleInit();
-    const req = request({ body: { email: 'user@example.com', password: 'x' } });
-    for (let i = 0; i < 10; i += 1) await allowed(guard, 'login', req);
-    await expect(allowed(guard, 'login', req)).rejects.toBeInstanceOf(ThrottlerException);
-    // Well past the 20 ms window, still inside the 200 ms block: the limit must still hold.
-    await sleep(80);
-    await expect(allowed(guard, 'login', req)).rejects.toBeInstanceOf(ThrottlerException);
-    await sleep(200);
-    await expect(allowed(guard, 'login', req)).resolves.toBe(true);
-  });
-
-  it('enforces independent buckets per endpoint', async () => {
-    const { guard } = guardFor(config());
-    await guard.onModuleInit();
-    const login = request({ body: { email: 'user@example.com', password: 'x' } });
-    for (let i = 0; i < 11; i += 1) {
-      await allowed(guard, 'login', login).catch(() => false);
-    }
-    // The exhausted login bucket does not touch another auth endpoint.
+    // An eleventh attempt from a brand-new origin is still rejected: the identity bucket has
+    // no IP dimension, so rotating origins does not buy a fresh budget.
     await expect(
-      allowed(guard, 'resetRequest', request({ body: { email: 'user@example.com' } })),
-    ).resolves.toBe(true);
-  });
-});
-
-describe('G-12 auth throttler: tracking keys and identity normalization', () => {
-  it('collapses casing and whitespace variants onto one bucket (no trivial bypass)', async () => {
-    const { guard } = guardFor(config());
-    await guard.onModuleInit();
-    const variants = ['user@example.com', 'User@Example.com', ' USER@EXAMPLE.COM '];
-    for (let i = 0; i < 10; i += 1) {
-      await allowed(guard, 'login', request({ body: { email: variants[i % variants.length] } }));
-    }
-    await expect(
-      allowed(guard, 'login', request({ body: { email: 'uSeR@exAmple.com' } })),
+      allowed(
+        guard,
+        'login',
+        request({ body, headers: { 'x-vercel-forwarded-for': '203.0.113.200' } }),
+      ),
     ).rejects.toBeInstanceOf(ThrottlerException);
   });
 
-  it('gives each client IP its own bucket and ignores spoofed forwarded headers in none mode', async () => {
-    const cfg = config({ PUBLIC_CATALOG_TRUSTED_PROXY: 'none' });
-    const { guard } = guardFor(cfg);
-    await guard.onModuleInit();
-    const body = { email: 'user@example.com' };
-    for (let i = 0; i < 10; i += 1) await allowed(guard, 'login', request({ body }));
-    // A spoofed X-Forwarded-For must not mint a fresh identity for the same socket IP.
-    await expect(
-      allowed(guard, 'login', request({ body, headers: { 'x-forwarded-for': '203.0.113.99' } })),
-    ).rejects.toBeInstanceOf(ThrottlerException);
-    // A genuinely different socket IP is a different client.
-    await expect(
-      allowed(guard, 'login', request({ body, socket: { remoteAddress: '198.51.100.11' } })),
-    ).resolves.toBe(true);
-  });
-
-  it('trusts the leftmost x-vercel-forwarded-for only in vercel mode', async () => {
-    const cfg = config({ AUTH_RATE_LIMIT_TRUSTED_PROXY: 'vercel' });
-    const { guard } = guardFor(cfg);
-    await guard.onModuleInit();
-    const body = { email: 'user@example.com' };
-    const at = (header: string) => request({ body, headers: { 'x-vercel-forwarded-for': header } });
-    for (let i = 0; i < 10; i += 1) await allowed(guard, 'login', at('203.0.113.10, 10.0.0.1'));
-    await expect(allowed(guard, 'login', at('203.0.113.10, 10.0.0.2'))).rejects.toBeInstanceOf(
-      ThrottlerException,
-    );
-    await expect(allowed(guard, 'login', at('203.0.113.11'))).resolves.toBe(true);
-  });
-
-  it('never puts an email address, password or refresh token in a tracker or a counter key', async () => {
-    const cfg = config();
-    const { guard, storage } = guardFor(cfg);
-    await guard.onModuleInit();
-    const secret = 'sup3r-secret-password';
-    const email = 'user@example.com';
-    await allowed(guard, 'login', request({ body: { email, password: secret } }));
-
-    const identityTracker = authIdentityTracker(
-      request({ body: { email, password: secret } }) as unknown as AuthRateLimitRequest,
-      cfg,
-    );
-    expect(identityTracker).toMatch(/^198\.51\.100\.10\|[a-f0-9]{64}$/);
-    expect(identityTracker).not.toContain(email);
-    expect(identityTracker).not.toContain(secret);
-
-    // The refresh token is a secret and must never become an identity: ip only.
-    const refreshTracker = authIdentityTracker(
-      request({
-        body: { refreshToken: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee' },
-      }) as unknown as AuthRateLimitRequest,
-      cfg,
-    );
-    expect(refreshTracker).toBe(authIpTracker(request() as unknown as AuthRateLimitRequest, cfg));
-    expect(refreshTracker).not.toContain('aaaaaaaa-bbbb');
-
-    for (const key of storage.storage.keys()) {
-      expect(key).toMatch(/^[a-f0-9]{64}$/);
-      expect(key).not.toContain(email);
-      expect(key).not.toContain(secret);
-    }
-  });
-
-  it('uses the verified user id (not the token) for the authenticated route', async () => {
+  it('2. keeps one ip budget across different identities', async () => {
     const { guard } = guardFor(config());
     await guard.onModuleInit();
-    const authed = request({
-      body: { currentPassword: 'a', newPassword: 'bbbbbbbb' },
-      auth: { userId: '11111111-1111-4111-8111-111111111111' },
-    });
-    expect(authIdentityOf(authed as unknown as AuthRateLimitRequest)).toBe(
-      'user:11111111-1111-4111-8111-111111111111',
-    );
-    for (let i = 0; i < 5; i += 1) await allowed(guard, 'changePassword', authed);
-    await expect(allowed(guard, 'changePassword', authed)).rejects.toBeInstanceOf(
-      ThrottlerException,
-    );
-    // Another user is unaffected by that bucket.
-    const other = request({
-      body: { currentPassword: 'a', newPassword: 'bbbbbbbb' },
-      auth: { userId: '22222222-2222-4222-8222-222222222222' },
-    });
-    await expect(allowed(guard, 'changePassword', other)).resolves.toBe(true);
-  });
-
-  it('limits one origin across many identities (credential stuffing) with the ip bucket', async () => {
-    const { guard } = guardFor(config());
-    await guard.onModuleInit();
-    // login ip limit is 60: 61 distinct identities from one IP must not all get through.
+    // login ip limit is 60: 60 distinct identities from one origin pass, the 61st does not,
+    // even though every identity is below its own 10/min budget.
     for (let i = 0; i < 60; i += 1) {
       await expect(
         allowed(guard, 'login', request({ body: { email: `victim${i}@example.com` } })),
@@ -270,30 +158,243 @@ describe('G-12 auth throttler: tracking keys and identity normalization', () => 
     ).rejects.toBeInstanceOf(ThrottlerException);
   });
 
-  it('applies the ip-only bucket to refresh, where the identity bucket is skipped', async () => {
+  it('3. counts both buckets for the same identity and ip, without collapsing them', async () => {
+    const { guard, storage } = guardFor(config());
+    await guard.onModuleInit();
+    const body = { email: 'victim@example.com', password: 'x' };
+    for (let i = 0; i < 10; i += 1) await allowed(guard, 'login', request({ body }));
+    await expect(allowed(guard, 'login', request({ body }))).rejects.toBeInstanceOf(
+      ThrottlerException,
+    );
+    const counters = records(storage);
+    // Two independent counters exist for this request: the blocked identity bucket and the
+    // ip bucket, which has counted the same 11 requests and is far from its own limit.
+    expect(counters).toHaveLength(2);
+    const blocked = counters.filter((c) => c.isBlocked);
+    expect(blocked).toHaveLength(1);
+    // The blocked one is the identity bucket; the ip bucket has counted the same 11 requests
+    // and is far from its own 60.
+    expect(blocked[0]?.hits('default')).toBe(11);
+    const ipBucket = counters.find((c) => !c.isBlocked);
+    expect(ipBucket?.hits('ip')).toBe(11);
+  });
+
+  it('4. produces HTTP 429 from either bucket alone', async () => {
     const { guard } = guardFor(config());
     await guard.onModuleInit();
-    const req = request({ body: { refreshToken: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee' } });
+    const body = { email: 'victim@example.com' };
+    for (let i = 0; i < 10; i += 1) await allowed(guard, 'login', request({ body }));
+    // Identity bucket alone: same identity, same origin.
+    await expect(allowed(guard, 'login', request({ body }))).rejects.toMatchObject({ status: 429 });
+
+    const { guard: ipGuard } = guardFor(config());
+    await ipGuard.onModuleInit();
     for (let i = 0; i < 60; i += 1) {
-      await expect(allowed(guard, 'refresh', req)).resolves.toBe(true);
+      await allowed(ipGuard, 'login', request({ body: { email: `v${i}@example.com` } }));
     }
-    await expect(allowed(guard, 'refresh', req)).rejects.toBeInstanceOf(ThrottlerException);
+    // Ip bucket alone: every identity fresh, one origin.
+    await expect(
+      allowed(ipGuard, 'login', request({ body: { email: 'v60@example.com' } })),
+    ).rejects.toMatchObject({ status: 429 });
+    expect(new ThrottlerException().getStatus()).toBe(429);
   });
 });
 
-describe('G-12 auth throttler: 429 response headers', () => {
-  it('sets the standard Retry-After header whichever bucket was exceeded', async () => {
+describe('G-12 identity block lifecycle', () => {
+  it('5. holds the identity block for the configured duration, past the window', async () => {
+    const { guard } = guardFor(
+      config({ AUTH_RATE_LIMIT_WINDOW_MS: '20', AUTH_RATE_LIMIT_IDENTITY_BLOCK_MS: '200' }),
+    );
+    await guard.onModuleInit();
+    const body = { email: 'victim@example.com' };
+    for (let i = 0; i < 10; i += 1) await allowed(guard, 'login', request({ body }));
+    await expect(allowed(guard, 'login', request({ body }))).rejects.toBeInstanceOf(
+      ThrottlerException,
+    );
+    // Well past the 20 ms window, still inside the 200 ms block.
+    await sleep(80);
+    await expect(allowed(guard, 'login', request({ body }))).rejects.toBeInstanceOf(
+      ThrottlerException,
+    );
+    await sleep(200);
+    await expect(allowed(guard, 'login', request({ body }))).resolves.toBe(true);
+  });
+
+  it('5b. the default identity block is the configured 60-second policy', () => {
+    const cfg = config();
+    expect(cfg.authRateLimit.identityBlockMs).toBe(60_000);
+    const options = authThrottlerOptions(cfg) as {
+      throttlers: { name?: string; blockDuration?: number }[];
+    };
+    const throttlers = options.throttlers;
+    const identity = throttlers.find((t) => t.name === undefined);
+    expect(identity?.blockDuration).toBe(60_000);
+  });
+
+  it('6. repeated requests cannot extend the block', async () => {
+    const { guard } = guardFor(
+      config({ AUTH_RATE_LIMIT_WINDOW_MS: '20', AUTH_RATE_LIMIT_IDENTITY_BLOCK_MS: '200' }),
+    );
+    await guard.onModuleInit();
+    const body = { email: 'victim@example.com' };
+    for (let i = 0; i < 10; i += 1) await allowed(guard, 'login', request({ body }));
+    // Hammer the blocked bucket: every one of these is rejected, none may push the end of the
+    // block further out.
+    for (let i = 0; i < 20; i += 1) {
+      await expect(allowed(guard, 'login', request({ body }))).rejects.toBeInstanceOf(
+        ThrottlerException,
+      );
+      await sleep(5);
+    }
+    await sleep(220);
+    await expect(allowed(guard, 'login', request({ body }))).resolves.toBe(true);
+  });
+});
+
+describe('G-12 authenticated identity resolution', () => {
+  it('7. keys password/change on req.auth.userId no matter what body.email says', async () => {
     const { guard } = guardFor(config());
     await guard.onModuleInit();
-    // Identity bucket 429 (default throttler, suffix-free by construction).
-    const identity = request({ body: { email: 'user@example.com' } });
-    for (let i = 0; i < 10; i += 1) await allowed(guard, 'login', identity);
-    const identityHeaders = await headersOf(guard, 'login', identity);
-    expect(Number(identityHeaders['Retry-After'])).toBeGreaterThan(0);
+    const userId = '11111111-1111-4111-8111-111111111111';
+    // Five different body emails, one verified user: one bucket, exhausted at 5.
+    for (let i = 0; i < 5; i += 1) {
+      await expect(
+        allowed(
+          guard,
+          'changePassword',
+          request({
+            body: {
+              email: `attacker${i}@example.com`,
+              currentPassword: 'a',
+              newPassword: 'bbbbbbbb',
+            },
+            auth: { userId },
+          }),
+        ),
+      ).resolves.toBe(true);
+    }
+    await expect(
+      allowed(
+        guard,
+        'changePassword',
+        request({
+          body: { email: 'yet-another@example.com', currentPassword: 'a', newPassword: 'bbbbbbbb' },
+          auth: { userId },
+        }),
+      ),
+    ).rejects.toBeInstanceOf(ThrottlerException);
+    // The body email was never the identity.
+    expect(
+      authIdentityOf(
+        request({
+          body: { email: 'attacker0@example.com' },
+          auth: { userId },
+        }) as unknown as AuthRateLimitRequest,
+      ),
+    ).toBe(`user:${userId}`);
+    // A different verified user is unaffected.
+    await expect(
+      allowed(
+        guard,
+        'changePassword',
+        request({
+          body: { currentPassword: 'a', newPassword: 'bbbbbbbb' },
+          auth: { userId: '22222222-2222-4222-8222-222222222222' },
+        }),
+      ),
+    ).resolves.toBe(true);
+  });
 
-    // Ip bucket 429: the library would name it 'Retry-After-ip'; the guard keeps the
-    // standard name so the documented 429 shape does not depend on which bucket tripped.
-    const { guard: ipGuard } = guardFor(config());
+  it('8. resolves an unauthenticated request from the body email, and skips identity without one', async () => {
+    const { guard, storage } = guardFor(config());
+    await guard.onModuleInit();
+    // No token, no email: only the ip bucket exists for this request.
+    await allowed(guard, 'login', request({ body: { password: 'x' } }));
+    expect(records(storage)).toHaveLength(1);
+    // No token, email present: the identity bucket appears beside the existing ip bucket.
+    await allowed(guard, 'login', request({ body: { email: 'user@example.com' } }));
+    expect(records(storage)).toHaveLength(2);
+    // Casing and whitespace variants are the same identity.
+    for (let i = 0; i < 9; i += 1) {
+      const variant = ['user@example.com', 'User@Example.com', ' USER@EXAMPLE.COM '][
+        i % 3
+      ] as string;
+      await allowed(guard, 'login', request({ body: { email: variant } }));
+    }
+    await expect(
+      allowed(guard, 'login', request({ body: { email: 'uSeR@exAmple.com' } })),
+    ).rejects.toBeInstanceOf(ThrottlerException);
+  });
+});
+
+describe('G-12 refresh and logout are ip-only', () => {
+  const token = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
+
+  it.each(['refresh', 'logout'])('9/10. %s is limited by the ip bucket alone', async (handler) => {
+    const { guard } = guardFor(config());
+    await guard.onModuleInit();
+    for (let i = 0; i < 60; i += 1) {
+      await expect(
+        allowed(guard, handler, request({ body: { refreshToken: token } })),
+      ).resolves.toBe(true);
+    }
+    await expect(
+      allowed(guard, handler, request({ body: { refreshToken: token } })),
+    ).rejects.toBeInstanceOf(ThrottlerException);
+  });
+
+  it.each(['refresh', 'logout'])(
+    '11. %s never creates an identity bucket from an email in the body',
+    async (handler) => {
+      const { guard, storage } = guardFor(config());
+      await guard.onModuleInit();
+      // One request that also carries an email: exactly one counter, the ip bucket.
+      await allowed(
+        guard,
+        handler,
+        request({ body: { refreshToken: token, email: 'a@example.com' } }),
+      );
+      expect(records(storage)).toHaveLength(1);
+      // A flood of distinct emails from one origin is still bounded only by the ip limit.
+      for (let i = 1; i < 60; i += 1) {
+        await expect(
+          allowed(
+            guard,
+            handler,
+            request({ body: { refreshToken: token, email: `a${i}@example.com` } }),
+          ),
+        ).resolves.toBe(true);
+      }
+      expect(records(storage)).toHaveLength(1);
+      await expect(
+        allowed(
+          guard,
+          handler,
+          request({ body: { refreshToken: token, email: 'last@example.com' } }),
+        ),
+      ).rejects.toBeInstanceOf(ThrottlerException);
+    },
+  );
+});
+
+describe('G-12 429 response headers describe the limiting bucket', () => {
+  it('12/13/14. sets Retry-After, X-RateLimit-Limit and X-RateLimit-Remaining for each bucket', async () => {
+    // Distinct block durations make it unambiguous which bucket answered.
+    const cfg = config({
+      AUTH_RATE_LIMIT_IDENTITY_BLOCK_MS: '120000',
+      AUTH_RATE_LIMIT_IP_BLOCK_MS: '30000',
+    });
+    const { guard } = guardFor(cfg);
+    await guard.onModuleInit();
+    const body = { email: 'victim@example.com' };
+    for (let i = 0; i < 10; i += 1) await allowed(guard, 'login', request({ body }));
+    const identityHeaders = await headersOf(guard, 'login', request({ body }));
+    expect(Number(identityHeaders['Retry-After'])).toBeGreaterThan(60);
+    expect(Number(identityHeaders['Retry-After'])).toBeLessThanOrEqual(120);
+    expect(String(identityHeaders['X-RateLimit-Limit'])).toBe('10');
+    expect(String(identityHeaders['X-RateLimit-Remaining'])).toBe('0');
+
+    const { guard: ipGuard } = guardFor(cfg);
     await ipGuard.onModuleInit();
     for (let i = 0; i < 60; i += 1) {
       await allowed(ipGuard, 'login', request({ body: { email: `v${i}@example.com` } }));
@@ -304,16 +405,153 @@ describe('G-12 auth throttler: 429 response headers', () => {
       request({ body: { email: 'v60@example.com' } }),
     );
     expect(Number(ipHeaders['Retry-After'])).toBeGreaterThan(0);
+    expect(Number(ipHeaders['Retry-After'])).toBeLessThanOrEqual(30);
+    expect(String(ipHeaders['X-RateLimit-Limit'])).toBe('60');
+    expect(String(ipHeaders['X-RateLimit-Remaining'])).toBe('0');
+    // The suffixed name the library would use never reaches a client.
     expect(ipHeaders['Retry-After-ip']).toBeUndefined();
+  });
+
+  it('14b. a successful request reports the remaining budget of the bucket it was counted in', async () => {
+    const { guard } = guardFor(config());
+    await guard.onModuleInit();
+    const headers = await headersOf(
+      guard,
+      'login',
+      request({ body: { email: 'user@example.com' } }),
+    );
+    // The identity bucket is the tighter one for login (10 of 60), so it is the one reported.
+    expect(String(headers['X-RateLimit-Limit'])).toBe('10');
+    expect(String(headers['X-RateLimit-Remaining'])).toBe('9');
+  });
+
+  it('15. keeps throwing the framework ThrottlerException so the RATE_LIMITED envelope is unchanged', async () => {
+    const { guard } = guardFor(config());
+    await guard.onModuleInit();
+    const body = { email: 'user@example.com' };
+    for (let i = 0; i < 10; i += 1) await allowed(guard, 'login', request({ body }));
+    await expect(allowed(guard, 'login', request({ body }))).rejects.toBeInstanceOf(
+      ThrottlerException,
+    );
+    await expect(allowed(guard, 'login', request({ body }))).rejects.toMatchObject({
+      message: 'ThrottlerException: Too Many Requests',
+    });
+  });
+});
+
+describe('G-12 client IP resolution under each trusted-proxy mode', () => {
+  it('19. ignores spoofed forwarded headers in none mode', async () => {
+    const { guard } = guardFor(config({ AUTH_RATE_LIMIT_TRUSTED_PROXY: 'none' }));
+    await guard.onModuleInit();
+    // 60 requests from one socket, each with a different forged x-forwarded-for and a fresh
+    // identity: only the socket IP is counted, so the 61st is rejected.
+    for (let i = 0; i < 60; i += 1) {
+      await expect(
+        allowed(
+          guard,
+          'login',
+          request({
+            body: { email: `v${i}@example.com` },
+            headers: {
+              'x-forwarded-for': `203.0.113.${i}`,
+              'x-vercel-forwarded-for': `198.18.${i}.1`,
+            },
+          }),
+        ),
+      ).resolves.toBe(true);
+    }
+    await expect(
+      allowed(
+        guard,
+        'login',
+        request({
+          body: { email: 'v60@example.com' },
+          headers: { 'x-forwarded-for': '203.0.113.200', 'x-vercel-forwarded-for': '198.18.200.1' },
+        }),
+      ),
+    ).rejects.toBeInstanceOf(ThrottlerException);
+  });
+
+  it('20. trusts only the leftmost x-vercel-forwarded-for in vercel mode, and falls back on garbage', async () => {
+    const { guard } = guardFor(config({ AUTH_RATE_LIMIT_TRUSTED_PROXY: 'vercel' }));
+    await guard.onModuleInit();
+    const at = (header: string, email: string): FakeRequest =>
+      request({ body: { email }, headers: { 'x-vercel-forwarded-for': header } });
+    for (let i = 0; i < 60; i += 1) {
+      await allowed(guard, 'login', at('203.0.113.10, 10.0.0.1', `v${i}@example.com`));
+    }
+    // Same edge-reported client, different proxy hop appended: same ip bucket.
+    await expect(
+      allowed(guard, 'login', at('203.0.113.10, 10.0.0.2', 'v60@example.com')),
+    ).rejects.toBeInstanceOf(ThrottlerException);
+    // A different edge-reported client is a different ip bucket.
+    await expect(allowed(guard, 'login', at('203.0.113.11', 'v61@example.com'))).resolves.toBe(
+      true,
+    );
+    // A malformed header falls back to the socket IP, so it shares the socket bucket instead
+    // of minting a fresh one.
+    const { guard: garbageGuard } = guardFor(config({ AUTH_RATE_LIMIT_TRUSTED_PROXY: 'vercel' }));
+    await garbageGuard.onModuleInit();
+    for (let i = 0; i < 60; i += 1) {
+      await allowed(garbageGuard, 'login', at('not-an-ip', `g${i}@example.com`));
+    }
+    await expect(
+      allowed(garbageGuard, 'login', at('also-not-an-ip', 'g60@example.com')),
+    ).rejects.toBeInstanceOf(ThrottlerException);
+  });
+});
+
+describe('G-12 trackers never carry a secret or an unhashed identity', () => {
+  it('hashes the identity alone, with no IP in it, and hashes the ip bucket separately', async () => {
+    const cfg = config();
+    const { guard, storage } = guardFor(cfg);
+    await guard.onModuleInit();
+    const secret = 'sup3r-secret-password';
+    const email = 'user@example.com';
+    await allowed(guard, 'login', request({ body: { email, password: secret } }));
+
+    const identityTracker = authIdentityTracker(
+      request({ body: { email, password: secret } }) as unknown as AuthRateLimitRequest,
+    );
+    expect(identityTracker).toMatch(/^[a-f0-9]{64}$/);
+    expect(identityTracker).not.toContain(email);
+    expect(identityTracker).not.toContain(secret);
+    expect(identityTracker).not.toContain('198.51.100.10');
+    // Same identity from another origin: identical identity tracker (independent of IP).
+    expect(
+      authIdentityTracker(
+        request({
+          body: { email },
+          socket: { remoteAddress: '198.51.100.99' },
+        }) as unknown as AuthRateLimitRequest,
+      ),
+    ).toBe(identityTracker);
+    // The ip tracker is the other half, and does not contain the identity.
+    const ipTracker = authIpTracker(request() as unknown as AuthRateLimitRequest, cfg);
+    expect(ipTracker).toBe('198.51.100.10');
+    // A refresh token is a secret: it never becomes an identity.
+    expect(
+      authIdentityTracker(
+        request({
+          body: { refreshToken: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee' },
+        }) as unknown as AuthRateLimitRequest,
+      ),
+    ).toBeUndefined();
+
+    for (const key of storage.storage.keys()) {
+      expect(key).toMatch(/^[a-f0-9]{64}$/);
+      expect(key).not.toContain(email);
+      expect(key).not.toContain(secret);
+    }
   });
 });
 
 describe('G-12 auth rate limit configuration', () => {
-  it('defaults the window and block durations and inherits the catalog trusted-proxy mode', () => {
+  it('defaults the window, the 60-second identity block and inherits the catalog proxy mode', () => {
     const cfg = config({ PUBLIC_CATALOG_TRUSTED_PROXY: 'vercel' });
     expect(cfg.authRateLimit).toEqual({
       windowMs: 60_000,
-      identityBlockMs: 300_000,
+      identityBlockMs: 60_000,
       ipBlockMs: 60_000,
       trustedProxy: 'vercel',
     });
@@ -332,5 +570,22 @@ describe('G-12 auth rate limit configuration', () => {
     expect(() => config({ AUTH_RATE_LIMIT_TRUSTED_PROXY: 'yes' })).toThrow(
       /AUTH_RATE_LIMIT_TRUSTED_PROXY/,
     );
+  });
+
+  it('refuses to start in production without an explicit trusted-proxy answer', () => {
+    const production = {
+      NODE_ENV: 'production',
+      DATABASE_URL: 'postgresql://multistore_app@localhost:5432/multistore',
+      JWT_SECRET: 'production-test-jwt-secret-0123456789ab',
+    };
+    expect(() => parseConfig(production)).toThrow(/must be set explicitly in production/);
+    expect(
+      parseConfig({ ...production, AUTH_RATE_LIMIT_TRUSTED_PROXY: 'none' }).authRateLimit
+        .trustedProxy,
+    ).toBe('none');
+    expect(
+      parseConfig({ ...production, PUBLIC_CATALOG_TRUSTED_PROXY: 'vercel' }).authRateLimit
+        .trustedProxy,
+    ).toBe('vercel');
   });
 });
