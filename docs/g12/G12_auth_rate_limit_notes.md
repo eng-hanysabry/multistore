@@ -1,8 +1,9 @@
 # G-12 auth rate limiting — implementation notes
 
 Authorization: Telegram 83367323 / 83367330 / 83367332 / 83367333 and "نفذ" 83367675
-(9 Dec 2026). Scope: G-12 only. DI-1, IP-8, IP-9, M9 and D7 are untouched, no Gate, Debt or
-STM status is changed here, and this document does not claim any status change.
+(9 Dec 2026), plus 83919967 (9 Dec 2026) for the two findings below: the policy key and the
+identity-source audit. Scope: G-12 only. DI-1, IP-8, IP-9, M9 and D7 are untouched, no Gate,
+Debt or STM status is changed here, and this document does not claim any status change.
 
 ## What was missing
 
@@ -53,9 +54,29 @@ controllers from `AuthModule`'s own module metadata
 metadata (`PATH_METADATA`) on each controller's prototype methods, then requires every
 discovered route to be either in the policy table or in the exempt list. A controller added to
 the module, or a route added to one of its controllers, is therefore audited without editing
-the test, and the test fails until someone decides its policy. At runtime a handler with no
+the test, and the test fails until someone decides its policy. At runtime a route with no
 entry is still limited by `AUTH_RATE_LIMIT_FALLBACK` (3 identity / 10 ip), so it cannot serve
 unlimited in the meantime.
+
+The policy table is keyed by `Controller.method`, not by the handler name alone, and every
+resolution path in the guard (the ip limit, the identity limit, both trackers, the skip rule and
+the header values those produce) resolves through one function, `authPolicyForContext`, which
+reads the controller and the handler Nest selected for the request. A handler name is not a
+route: with a handler-name-only key, a second controller that defined `changePassword` inherited
+`password/change`'s authenticated entry, declared `identityFrom: 'token'`, found no verified user
+on a public request, and skipped the identity bucket entirely, leaving only the ip bucket. Now a
+route with no entry of its own gets the fail-closed fallback, and the coverage audit compares the
+same `Controller.method` pair against the routes the module actually serves.
+
+The audit also checks the declared identity source against the route's own authentication
+requirement. It reads Nest's `IS_PUBLIC_KEY` metadata on each handler, then on its controller, the
+order `JwtAuthGuard` uses, and requires a protected route with an identity bucket to declare
+`identityFrom: 'token'` and a public route with an identity bucket to declare `'email'`. A route
+with no identity dimension is valid either way, and an exempt route is not throttled at all so it
+is not checked. An unregistered protected route is reported by both audits, because the fallback
+it receives is `'email'`. The shipped table satisfies the rule: `password/change` is the only
+protected route with an identity bucket and it declares `'token'`; the six public credential and
+code routes declare `'email'`; refresh and logout have no identity dimension.
 
 Unchanged: every non-auth route. There is no global `APP_GUARD` for throttling, and
 `/health/live` and `/health/ready` carry no limiter headers (asserted in the integration test).
@@ -183,7 +204,11 @@ bound the flows they covered.
   from `AuthModule` metadata (including a controller added to the module metadata and a route
   added to an existing controller, both of which must fail the audit), the exemption list, table
   completeness, the identity source declared per route, value sanity, normalization, fail-closed
-  fallback.
+  fallback. Also the controller-aware key (two controllers with the same handler name resolving to
+  different policies, and an unregistered colliding route failing the coverage audit) and the
+  identity-source rule against `IS_PUBLIC_KEY` (a protected route declaring `'email'`, a public
+  route declaring `'token'`, routes with no identity dimension, an unregistered protected route,
+  and a controller-level `@Public()`).
 - `test/unit/auth-throttler-guard.spec.ts`: real storage, real option factory. Identity shared
   across origins; ip shared across identities; both counted independently; 429 from either
   bucket alone; the identity block expiring on the configured duration and not being extended by
@@ -193,7 +218,8 @@ bound the flows they covered.
   identity bucket from a body email; `Retry-After`, `X-RateLimit-Limit` and `X-RateLimit-Remaining`
   matching the bucket that limited; the unchanged `ThrottlerException`; spoofed headers ignored in
   `none` mode; vercel leftmost-value and malformed-header fallback; no secret or unhashed
-  identity in any key.
+  identity in any key; two controllers sharing a handler name getting their own limits, identity
+  source, headers and counters.
 - `test/rls/auth-http-rate-limit.rls.spec.ts`: the same behavior over real HTTP against real
   PostgreSQL with RLS on: one identity budget across client origins, the ip bucket across
   identities, per-bucket `Retry-After`/`X-RateLimit-*`, block release, refresh and logout
