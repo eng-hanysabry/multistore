@@ -443,3 +443,96 @@ policy. The IP-4 grant/policy suite (35 cases) and the full RLS suite still pass
    harness and `ops/backup/restore.sh`; no production provisioning of the credential or its
    secret was in scope, and I did not check any environment.
 7. **S7's absence** is a product decision, not something I can verify as correct or incorrect.
+
+---
+
+# Addendum — review closure (head `4edfbb3c6c0a87c721928a645bc9988650b1745f`)
+
+Reviewed the diff `4c8260e..4edfbb3` (12 files: 1 migration, 1 unit spec, 2 new RLS specs, 2
+extended RLS specs, contract, DTO, controller, rate-limit comment, docs, and this review committed
+verbatim into `docs/ip8/IP8_security_review.md`). Closures verified by running the tests, by
+mutating the guarantee to prove the test bites, and by driving every admin route under the new
+grants. No push, no branch edit; the working tree was left clean.
+
+## Finding-by-finding
+
+| Finding | State | What I verified |
+| --- | --- | --- |
+| MEDIUM-1 audit-failure / rollback / cache tests missing | **CLOSED** | All three exist and bite. Unit: `test/unit/admin-audit-writer.spec.ts`, 4 cases (write propagates; `recordOutsideTransaction` resolves, logs once, carries only action+outcome; succeeds through a fresh transaction; swallows a transaction-level failure). RLS: two new cases in `admin-http.rls.spec.ts` that break the sink by revoking a real grant. Cache: `admin-tenant-cache.rls.spec.ts` waits out the real TTL. |
+| LOW-1 contract said 204, route returns 200 | **CLOSED** | `@ApiOkResponse({type: AdminMembershipViewDto})` + regenerated contract; `contract:check` passes; the route still answers 200 with the row. The Flutter `deleteNoContent` helper is now stale by name but not by behaviour (Dio accepts any 2xx and the body is ignored). Cosmetic only. |
+| LOW-2 doc statements contradicted the guard | **CLOSED** | `IP8_admin_module.md` now says a revoked or expired session is 403 `session_not_active` and only a missing/unverifiable token is 401; the OpenAPI `message` description now describes fixed human-readable text. Both match `super-admin.guard.ts:127` and `admin-error.filter.ts:127-136`. |
+| LOW-3 excessive grants on `multistore_admin` | **CLOSED** | New migration `20261209190000_ip8_admin_least_privilege` revokes exactly `memberships:DELETE` and `SELECT` on `categories`, `products`, `media_assets`, `store_branding`, `favorites`. Verified the resulting grant set is exactly the ten entries S1–S6 need, and **drove S1, S2, S3 (with step-up), S4 grant and revoke, S5 and S6 over HTTP against an instance built from all eight migrations** — every route still works. `admin-grants.rls.spec.ts` also proves `DELETE FROM memberships` is refused with `42501` while the revoke path's `UPDATE ... SET status` still works. |
+| LOW-4 anonymous traffic unthrottled, comment claimed otherwise | **CLOSED as a documentation fix** (the option I recommended) | `admin-rate-limit-policy.ts` now states the ip bucket bounds attributable traffic only and names anonymous probing as an open limitation. The underlying limitation remains and is recorded in the report; no production behaviour changed, which is correct for this milestone. |
+| GAP-1 S7 absent | **OPEN** | Unchanged, correctly recorded as pending the product decision. |
+
+## Mutation test: do the new tests actually bite?
+
+I broke the guarantee on purpose rather than trusting the green run. Patching
+`AdminAuditWriter.write` to swallow the repository error:
+
+- `test/unit/admin-audit-writer.spec.ts`: **2 of 4 cases fail** (the propagation contract).
+- `admin-http.rls.spec.ts` "a failed audit insert stops the privileged change from committing":
+  **fails with `expected 503, got 201 Created`** — the exact regression the test exists for.
+- The FAILED-row case still passes, as it should: it breaks the tenant insert, not the audit
+  insert.
+
+Reverted immediately; `git status` clean. So the tests assert the guarantee, not the happy path.
+
+## Executed on the new head
+
+| Check | Result |
+| --- | --- |
+| `jest --selectProjects unit` | 33 suites / **409 tests pass** (matches the report's 33/409) |
+| `admin-grants.rls.spec.ts` | 5 cases pass |
+| `admin-http.rls.spec.ts` | 13 cases pass (11 + the 2 new ones) |
+| `admin-tenant-cache.rls.spec.ts` | 1 case passes in 65.9 s (the 61-second wait is real) |
+| `ip4.rls.spec.ts` | 35 cases pass |
+| `typecheck`, `lint`, `format:check`, `lint:migrations` (8 sql files), `contract:check` | all clean |
+| My throwaway all-migrations route probe | 2 cases pass, then deleted |
+
+The report's revised counts (33/409 unit, 26/354 RLS) are consistent with what I measured.
+
+## New findings from this diff
+
+### LOW-5 — The route suite does not run against the production grant set, and one old test still asserts the removed privilege
+
+**Where.** `api/test/rls/admin-http.rls.spec.ts:90-93` applies ip3, ip4, ip7 and
+`ip8_admin_foundation` but **not** `20261209190000_ip8_admin_least_privilege`, so the suite that
+exercises every admin route still runs with the old, wider grants. And
+`api/test/rls/ip4.rls.spec.ts:150` asserts
+`['multistore_admin', 'memberships', ['DELETE', 'INSERT', 'SELECT', 'UPDATE']]` — the grant the
+new migration removes. It passes only because ip4 does not apply that migration.
+
+**Reproduction.** `grep -n "applyMigration" api/test/rls/admin-http.rls.spec.ts` shows the
+missing migration; `sed -n '140,155p' api/test/rls/ip4.rls.spec.ts` shows the stale row;
+`jest --selectProjects rls ip4.rls.spec.ts` passes anyway.
+
+**Security impact.** None today: I verified by hand that every route works under the reduced
+grants. The risk is the shape of the trap — a future change that needs a revoked grant would pass
+the route suite and fail in production, and a future consolidation of migrations would break ip4
+for a reason unrelated to what it tests.
+
+**Recommended fix.** Add the least-privilege migration to `admin-http.rls.spec.ts`'s migration
+list (one line, and the suite already passes with it, as my probe showed), and update ip4's
+expected row to the post-migration set — or move the "approved minimum" assertion out of ip4 into
+`admin-grants.rls.spec.ts`, which already owns it.
+
+**Blocks the milestone?** No.
+
+### Nit — migration comment vs the grants it leaves
+
+`20261209190000_ip8_admin_least_privilege/migration.sql` header says `admin_step_up` keeps
+`SELECT, INSERT, UPDATE`; the actual grant is `SELECT, INSERT` (and `admin-grants.rls.spec.ts`
+asserts exactly that). Comment only.
+
+## Verdict
+
+**Security posture unchanged from the first review: no blocker, no high-severity defect.** Four of
+the four low findings are genuinely closed (three in code and contract, one as the documented
+limitation I recommended), MEDIUM-1 is closed with tests I proved fail when the guarantee is
+broken, and the least-privilege migration removes exactly the grants I flagged without breaking a
+single route. One new low finding (LOW-5) and one comment nit came out of this diff.
+
+**Nothing in this review now blocks the milestone except S7**, which remains a product decision
+with the user, plus the pre-existing plan items that were already open (ADM-06 measured locally
+only, Flutter device run, CI links I cannot open from here).
