@@ -2012,8 +2012,15 @@
           }
         ],
         "responses": {
-          "204": {
-            "description": "Revoked. Audited as ALLOWED."
+          "200": {
+            "description": "Revoked: the membership row is kept with status REVOKED. Audited as ALLOWED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminMembershipViewDto"
+                }
+              }
+            }
           },
           "401": {
             "description": "UNAUTHENTICATED: no usable session. Audited as REJECTED.",
@@ -2601,8 +2608,8 @@
           },
           "message": {
             "type": "string",
-            "example": "step_up_required",
-            "description": "Stable reason, never a message."
+            "example": "This account is not allowed to perform admin operations.",
+            "description": "Fixed human-readable text chosen by the API. It is never a driver or server message; the internal reason is written to the audit row only."
           },
           "requestId": {
             "type": "string",
