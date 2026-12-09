@@ -9,11 +9,15 @@ void main() {
       ApiError(status: status, code: code, message: 'safe');
 
   test('the admin codes keep their own meaning', () {
-    expect(kindOf(api(403, 'STEP_UP_REQUIRED')),
-        AdminFailureKind.stepUpRequired);
+    expect(
+      kindOf(api(403, 'STEP_UP_REQUIRED')),
+      AdminFailureKind.stepUpRequired,
+    );
     expect(kindOf(api(403, 'FORBIDDEN')), AdminFailureKind.forbidden);
-    expect(kindOf(api(401, 'UNAUTHENTICATED')),
-        AdminFailureKind.unauthenticated);
+    expect(
+      kindOf(api(401, 'UNAUTHENTICATED')),
+      AdminFailureKind.unauthenticated,
+    );
     expect(kindOf(api(404, 'NOT_FOUND')), AdminFailureKind.notFound);
     expect(kindOf(api(400, 'VALIDATION')), AdminFailureKind.validation);
     expect(kindOf(api(409, 'CONFLICT')), AdminFailureKind.conflict);
@@ -52,9 +56,6 @@ void main() {
 
   test('an unknown write outcome is never reported as success', () {
     expect(adminFailureFrom(const ConnectionError()).outcomeUnknown, isTrue);
-    expect(
-      adminFailureFrom(api(400, 'VALIDATION')).outcomeUnknown,
-      isFalse,
-    );
+    expect(adminFailureFrom(api(400, 'VALIDATION')).outcomeUnknown, isFalse);
   });
 }
