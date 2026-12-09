@@ -4,10 +4,17 @@
  *
  * Why the admin surface is throttled at all:
  *
- * - Every admin call writes an audit row, including a refused one (ADM-03), and an
- *   unauthenticated caller can reach that write. Without a per-origin ceiling the audit table
- *   would be an unbounded write target for anyone on the internet. The ip bucket is that
- *   ceiling: a request the limiter refuses never reaches the guard, so it never writes.
+ * - Every admin call that reaches the guard writes an audit row, including a refused one
+ *   (ADM-03). Without a per-origin ceiling the audit table would be an unbounded write target
+ *   for any caller holding a token. The ip bucket is that ceiling for attributable traffic: a
+ *   request the limiter refuses never reaches the guard, so it never writes.
+ *
+ *   It is NOT a ceiling on anonymous traffic. The global JwtAuthGuard runs as an APP_GUARD
+ *   before this controller-level throttler, so a request with no token is answered 401 and
+ *   never reaches either the limiter or the audit writer. That is deliberate (auditing
+ *   anonymous 401s would make audit_log an unauthenticated write target), and it means
+ *   anonymous probing of /admin/* is bounded only by whatever the deployment puts in front of
+ *   the API. Recorded as an open limitation, not as covered by this table.
  * - The step-up endpoint verifies a password, so it is the one route with an identity bucket
  *   (charged to the verified token's user id, hashed, never to a body field). 5 per minute per
  *   account makes online guessing pointless; 20 per minute per origin bounds a script.
