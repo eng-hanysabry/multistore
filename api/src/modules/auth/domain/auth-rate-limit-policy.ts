@@ -75,8 +75,11 @@ export const AUTH_RATE_LIMIT_IP_BLOCK_MS = 60_000;
 export const AUTH_RATE_LIMIT_MAX_IDENTITY_LENGTH = 320;
 
 /**
- * Per-endpoint limits (requests per window). Handler names are the controller method names,
- * which is what the throttler resolves per request.
+ * Per-endpoint limits (requests per window), keyed by `Controller.method`. The controller is
+ * part of the key because a handler name is not a route: the guard resolves that pair for every
+ * request from the controller and handler Nest selected, and the audit compares the same pair
+ * against the routes the module actually serves. A handler-name-only key let a route on another
+ * controller inherit this table's entry for the same method name (MINOR-1).
  *
  * Rationale:
  * - login 10/60: a person mistyping a password needs a handful of tries, and a client that
@@ -105,15 +108,15 @@ export const AUTH_RATE_LIMIT_MAX_IDENTITY_LENGTH = 320;
  * every public credential/code route is 'email', and only the authenticated route is 'token'.
  */
 export const AUTH_RATE_LIMIT_POLICY: Readonly<Record<string, AuthEndpointPolicy>> = Object.freeze({
-  register: { identity: 5, identityFrom: 'email', ip: 30 },
-  verifyEmail: { identity: 10, identityFrom: 'email', ip: 60 },
-  resendVerification: { identity: 3, identityFrom: 'email', ip: 10 },
-  login: { identity: 10, identityFrom: 'email', ip: 60 },
-  refresh: { ip: 60 },
-  logout: { ip: 60 },
-  resetRequest: { identity: 3, identityFrom: 'email', ip: 10 },
-  resetConfirm: { identity: 10, identityFrom: 'email', ip: 60 },
-  changePassword: { identity: 5, identityFrom: 'token', ip: 60 },
+  'AuthController.register': { identity: 5, identityFrom: 'email', ip: 30 },
+  'AuthController.verifyEmail': { identity: 10, identityFrom: 'email', ip: 60 },
+  'AuthController.resendVerification': { identity: 3, identityFrom: 'email', ip: 10 },
+  'AuthController.login': { identity: 10, identityFrom: 'email', ip: 60 },
+  'AuthController.refresh': { ip: 60 },
+  'AuthController.logout': { ip: 60 },
+  'AuthController.resetRequest': { identity: 3, identityFrom: 'email', ip: 10 },
+  'AuthController.resetConfirm': { identity: 10, identityFrom: 'email', ip: 60 },
+  'AuthController.changePassword': { identity: 5, identityFrom: 'token', ip: 60 },
 });
 
 /**
@@ -141,15 +144,34 @@ export const AUTH_RATE_LIMIT_FALLBACK: AuthEndpointPolicy = Object.freeze({
   ip: 10,
 });
 
-/** The policy for a handler; unknown handlers get the fail-closed fallback. */
-export function authPolicyFor(handlerName: string): AuthEndpointPolicy {
-  return AUTH_RATE_LIMIT_POLICY[handlerName] ?? AUTH_RATE_LIMIT_FALLBACK;
-}
-
-/** One audited route: the controller class name and the handler method name. */
+/** One route: the controller class name and the handler method name, as Nest resolves them. */
 export interface AuthRouteRef {
   readonly controller: string;
   readonly method: string;
+}
+
+/**
+ * The policy-table key for one route: `Controller.method`, the same shape as the exempt list.
+ *
+ * The handler name alone is not a route. Two controllers in one module may each define
+ * `changePassword`, and a handler-name-only lookup made the second one inherit the first one's
+ * entry: a public route named `changePassword` took `identityFrom: 'token'`, found no verified
+ * user on a public request, and skipped the identity bucket altogether, leaving it with the ip
+ * bucket only (MINOR-1). Keying on the controller means a route can only ever get the entry
+ * written for it; anything else falls through to the fail-closed fallback.
+ */
+export function authRouteKey(route: AuthRouteRef): string {
+  return `${route.controller}.${route.method}`;
+}
+
+/** Whether a route is documented as deliberately not throttled. */
+export function isAuthRouteExempt(route: AuthRouteRef): boolean {
+  return AUTH_RATE_LIMIT_EXEMPT_ROUTES.includes(authRouteKey(route));
+}
+
+/** The policy for one route; a route with no entry gets the fail-closed fallback. */
+export function authPolicyFor(route: AuthRouteRef): AuthEndpointPolicy {
+  return AUTH_RATE_LIMIT_POLICY[authRouteKey(route)] ?? AUTH_RATE_LIMIT_FALLBACK;
 }
 
 /**
@@ -160,8 +182,7 @@ export interface AuthRouteRef {
 export function auditAuthRoutes(routes: readonly AuthRouteRef[]): AuthRouteRef[] {
   return routes.filter(
     (route) =>
-      AUTH_RATE_LIMIT_POLICY[route.method] === undefined &&
-      !AUTH_RATE_LIMIT_EXEMPT_ROUTES.includes(`${route.controller}.${route.method}`),
+      AUTH_RATE_LIMIT_POLICY[authRouteKey(route)] === undefined && !isAuthRouteExempt(route),
   );
 }
 
@@ -175,6 +196,78 @@ export function auditAuthIdentitySources(): string[] {
   return Object.entries(AUTH_RATE_LIMIT_POLICY)
     .filter(([, policy]) => (policy.identity === undefined) !== (policy.identityFrom === undefined))
     .map(([endpoint]) => endpoint);
+}
+
+/**
+ * One discovered route plus the authentication requirement Nest holds for it. `isPublic` is
+ * read from Nest's `IS_PUBLIC_KEY` metadata on the handler and then the controller, exactly the
+ * order `JwtAuthGuard` resolves it, and passed in so this module stays framework-free.
+ */
+export interface AuthAuditedRoute extends AuthRouteRef {
+  readonly isPublic: boolean;
+}
+
+/** Why a route's declared identity source cannot be served by that route. */
+export type AuthIdentitySourceDefectReason =
+  /** A protected route declares 'email': the caller picks its bucket with a body field. */
+  | 'protected-route-needs-token-source'
+  /** A public route declares 'token': a token would move the attempt onto the caller. */
+  | 'public-route-needs-email-source';
+
+export interface AuthIdentitySourceDefect {
+  /** `Controller.method` of the offending route. */
+  readonly route: string;
+  readonly identityFrom: AuthIdentitySource;
+  readonly isPublic: boolean;
+  readonly reason: AuthIdentitySourceDefectReason;
+}
+
+/**
+ * Routes whose declared identity source contradicts the route's own authentication requirement
+ * (MINOR-2). The source is only correct if the route can actually supply it:
+ *
+ * - A public route must declare 'email'. On a public route a Bearer token is optional and
+ *   caller-chosen, so a 'token' source would let a token holder move the attempt off the body
+ *   identity and onto their own account's bucket, and a caller with no token would have no
+ *   identity bucket at all.
+ * - A protected route must declare 'token'. Its caller does supply a verified user id, and an
+ *   'email' source would let the caller choose the bucket with a body field, which is a fresh
+ *   budget per request.
+ * - A route with no identity dimension (refresh, logout) is valid either way: it is ip-only on
+ *   purpose, and it is never charged to a body field or a token.
+ *
+ * A route with no entry at all is checked against the fail-closed fallback, so an unregistered
+ * protected route is reported here as well as by `auditAuthRoutes`. Exempt routes are not
+ * throttled at all and are skipped. An empty result means every route's source matches how the
+ * route authenticates.
+ */
+export function auditAuthRouteIdentitySources(
+  routes: readonly AuthAuditedRoute[],
+): AuthIdentitySourceDefect[] {
+  const defects: AuthIdentitySourceDefect[] = [];
+  for (const route of routes) {
+    if (isAuthRouteExempt(route)) continue;
+    const policy = authPolicyFor(route);
+    // No identity dimension, or a table defect that auditAuthIdentitySources already reports.
+    if (policy.identity === undefined || policy.identityFrom === undefined) continue;
+    if (policy.identityFrom === 'token' && route.isPublic) {
+      defects.push({
+        route: authRouteKey(route),
+        identityFrom: 'token',
+        isPublic: true,
+        reason: 'public-route-needs-email-source',
+      });
+    }
+    if (policy.identityFrom === 'email' && !route.isPublic) {
+      defects.push({
+        route: authRouteKey(route),
+        identityFrom: 'email',
+        isPublic: false,
+        reason: 'protected-route-needs-token-source',
+      });
+    }
+  }
+  return defects;
 }
 
 /**
