@@ -20,8 +20,10 @@ void main() {
   group('return path validation', () {
     test('keeps in-app admin destinations', () {
       expect(safeAdminReturnPath('/admin'), '/admin');
-      expect(safeAdminReturnPath('/admin/audit?outcome=REJECTED'),
-          '/admin/audit?outcome=REJECTED');
+      expect(
+        safeAdminReturnPath('/admin/audit?outcome=REJECTED'),
+        '/admin/audit?outcome=REJECTED',
+      );
     });
 
     test('rejects the login route, other areas and external targets', () {
