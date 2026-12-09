@@ -54,9 +54,8 @@ class _AdminTenantCreateScreenState
       _failure = result.failure;
     });
     if (result.ok) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.adminCreateTenantDone)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.adminCreateTenantDone)));
       context.go('/admin');
     }
   }
@@ -93,8 +92,7 @@ class _AdminTenantCreateScreenState
                 decoration: InputDecoration(
                   labelText: l10n.adminCreateTenantCode,
                 ),
-                validator: (value) =>
-                    (value ?? '').trim().isEmpty
+                validator: (value) => (value ?? '').trim().isEmpty
                     ? l10n.adminCreateTenantCodeRequired
                     : null,
               ),
@@ -106,8 +104,7 @@ class _AdminTenantCreateScreenState
                 decoration: InputDecoration(
                   labelText: l10n.adminCreateTenantName,
                 ),
-                validator: (value) =>
-                    (value ?? '').trim().isEmpty
+                validator: (value) => (value ?? '').trim().isEmpty
                     ? l10n.adminCreateTenantNameRequired
                     : null,
               ),
