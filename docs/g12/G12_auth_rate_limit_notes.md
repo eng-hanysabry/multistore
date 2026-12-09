@@ -30,26 +30,32 @@ identity bucket is not incremented for a request the ip bucket already rejected.
 policy table in `src/modules/auth/domain/auth-rate-limit-policy.ts`; the window is 60 s by
 default.
 
-| Endpoint | Identity / window | IP / window | Why |
-| --- | --- | --- | --- |
-| `POST /auth/login` | 10 | 60 | password guessing per account; credential stuffing per origin |
-| `POST /auth/register` | 5 | 30 | mass account creation, one email each; email verification still gates sign-in |
-| `POST /auth/verify-email` | 10 | 60 | 6-digit code guessing (10^6 space, plus MAX_CODE_ATTEMPTS and single-use codes) |
-| `POST /auth/resend-verification` | 3 | 10 | every allowed request queues a real email |
-| `POST /auth/password/reset-request` | 3 | 10 | email bombing and enumeration amplification |
-| `POST /auth/password/reset-confirm` | 10 | 60 | code guessing plus a password change |
-| `POST /auth/password/change` | 5 (user id) | 60 | argon2 cost, authenticated credential change |
-| `POST /auth/refresh` | — | 60 | body carries a refresh token, so no identity dimension |
-| `POST /auth/logout` | — | 60 | idempotent and cheap; flood guard only |
+| Endpoint | Identity / window | Identity source | IP / window | Why |
+| --- | --- | --- | --- | --- |
+| `POST /auth/login` | 10 | body `email` | 60 | password guessing per account; credential stuffing per origin |
+| `POST /auth/register` | 5 | body `email` | 30 | mass account creation, one email each; email verification still gates sign-in |
+| `POST /auth/verify-email` | 10 | body `email` | 60 | 6-digit code guessing (10^6 space, plus MAX_CODE_ATTEMPTS and single-use codes) |
+| `POST /auth/resend-verification` | 3 | body `email` | 10 | every allowed request queues a real email |
+| `POST /auth/password/reset-request` | 3 | body `email` | 10 | email bombing and enumeration amplification |
+| `POST /auth/password/reset-confirm` | 10 | body `email` | 60 | code guessing plus a password change |
+| `POST /auth/password/change` | 5 | verified token user id | 60 | argon2 cost, authenticated credential change |
+| `POST /auth/refresh` | — | none | 60 | body carries a refresh token, so no identity dimension |
+| `POST /auth/logout` | — | none | 60 | idempotent and cheap; flood guard only |
 
 `GET /me/merchant/tenants` (`MerchantTenantsController`, same module) is **not** throttled: it
 is an authenticated read of the caller's own stores with no credential, no code and no mail,
 and it is already behind the global JWT and role guards. It is listed explicitly in
-`AUTH_RATE_LIMIT_EXEMPT_ROUTES`, and the route audit (`auditAuthRoutes`) walks every controller in
-the module's presentation layer, so a route is either in the policy table or in that list. A
-handler with no entry is limited by `AUTH_RATE_LIMIT_FALLBACK` (3 identity / 10 ip), and the audit
-test fails until a real decision is made, so a new auth route cannot ship unlimited or
-accidentally exempt.
+`AUTH_RATE_LIMIT_EXEMPT_ROUTES`.
+
+The route audit does not use a hand-written controller list. The coverage test reads the
+controllers from `AuthModule`'s own module metadata
+(`Reflect.getMetadata(MODULE_METADATA.CONTROLLERS, AuthModule)`) and the routes from the route
+metadata (`PATH_METADATA`) on each controller's prototype methods, then requires every
+discovered route to be either in the policy table or in the exempt list. A controller added to
+the module, or a route added to one of its controllers, is therefore audited without editing
+the test, and the test fails until someone decides its policy. At runtime a handler with no
+entry is still limited by `AUTH_RATE_LIMIT_FALLBACK` (3 identity / 10 ip), so it cannot serve
+unlimited in the meantime.
 
 Unchanged: every non-auth route. There is no global `APP_GUARD` for throttling, and
 `/health/live` and `/health/ready` carry no limiter headers (asserted in the integration test).
@@ -60,16 +66,31 @@ Unchanged: every non-auth route. There is no global `APP_GUARD` for throttling, 
 - IP bucket tracker: `clientIp`.
 - The library then hashes `AuthController-<handler>-<throttler>-<tracker>` into the counter key.
 
-The only values that can become an identity are the `userId` of the already-verified access
-token (`user:` prefix, so it can never collide with an address) and, when no token identity is
-present, the request body's `email` field. The token wins: `authIdentityOf` reads `req.auth`
-first, so an authenticated caller cannot choose its own bucket by putting a different address in
-the body. This is safe because the global `JwtAuthGuard` runs before the controller-bound
-throttler and populates `req.auth` first; a request with a token but no body email is still
-charged to that user. Passwords, codes, `newPassword` and `refreshToken` are never
-read into a tracker. The identity is hashed before it reaches the tracker string, so no address
-appears in a counter key or a log line; a unit test asserts every stored key is 64 hex
-characters and contains neither the address nor the password.
+The identity source is a per-route policy field, `identityFrom` in the policy table, not a
+property of the request:
+
+- `'email'`: the normalized `email` field of the request body. Every public credential and code
+  route declares it: register, verify-email, resend-verification, login,
+  password/reset-request, password/reset-confirm.
+- `'token'`: the verified `req.auth.userId`, prefixed `user:` so it can never collide with an
+  address. `password/change` is the only route that declares it.
+- neither: no identity dimension (refresh, logout).
+
+The source is never inferred from the presence of `req.auth`. That is the N-1 fix. The global
+`JwtAuthGuard` populates `req.auth` on `@Public()` routes too whenever a Bearer token verifies,
+so the previous rule of "the token if present, otherwise the body email" let any token holder
+move a public credential request off the body identity and onto their own account's bucket: k
+valid tokens bought k x 10 login attempts per minute against one target account, bounded only
+by the per-IP bucket. Now a valid token on `POST /auth/login` (or verify-email,
+resend-verification, password/reset-request, password/reset-confirm) changes nothing: the
+attempt is charged to the address in the body, and `password/change` is charged to the token's
+user id even when the body carries a different address. There is no fallback between the two
+sources, so neither a token nor a body field can select the other identity.
+
+Passwords, codes, `newPassword` and `refreshToken` are never read into a tracker. The identity
+is hashed before it reaches the tracker string, so no address appears in a counter key or a log
+line; a unit test asserts every stored key is 64 hex characters and contains neither the address
+nor the password.
 
 Normalization is `trim` + `toLowerCase` (plus a 320-character cap), which matches what
 `AuthService` does to the address before lookup, so `USER@Example.com` is charged to the same
@@ -137,8 +158,17 @@ The identity block is set when the identity bucket is exceeded and lasts
 `AUTH_RATE_LIMIT_IDENTITY_BLOCK_MS`. While it is active every request for that identity gets the
 429 before the handler runs, and further requests do not extend it: the library keeps the
 original block expiry and only resets the counter after the block and the window have passed, so
-volume cannot make the lockout permanent. A unit test hammers a blocked bucket and then asserts
-the account is served again on schedule.
+volume inside one block window cannot push its expiry out. A unit test hammers a blocked bucket
+and then asserts the account is served again on schedule.
+
+That bound is per block, not per attacker. Once the block expires the counter is reset, and the
+next rejected request sets a fresh block. An attacker who keeps sending at a rate above the
+identity limit therefore re-arms blocking window after window, and sustained periodic attempts
+can keep a targeted account effectively locked out for as long as they continue. This is an
+account-lockout / denial-of-service tradeoff of the identity-level bucket; it is not a claim that
+a single block's timer is extended, because no request ever moves an active block's expiry, and
+the block duration itself is unchanged (60 s by default). No lockout mechanism beyond the
+identity bucket is added here.
 
 Because the bucket is per account and no longer per (account, origin), a third party who burns
 one account's budget can make that account's next requests fail for the length of the block. This
@@ -149,19 +179,25 @@ bound the flows they covered.
 
 ## Tests
 
-- `test/unit/auth-rate-limit-policy.spec.ts`: route coverage across every controller in the
-  module (including a fake new route that must fail the audit), the exemption list, table
-  completeness, value sanity, normalization, fail-closed fallback.
+- `test/unit/auth-rate-limit-policy.spec.ts`: route coverage over the controllers discovered
+  from `AuthModule` metadata (including a controller added to the module metadata and a route
+  added to an existing controller, both of which must fail the audit), the exemption list, table
+  completeness, the identity source declared per route, value sanity, normalization, fail-closed
+  fallback.
 - `test/unit/auth-throttler-guard.spec.ts`: real storage, real option factory. Identity shared
   across origins; ip shared across identities; both counted independently; 429 from either
   bucket alone; the identity block expiring on the configured duration and not being extended by
-  repeated requests; `password/change` keyed on `req.auth.userId` regardless of `body.email`;
-  refresh and logout ip-only with no identity bucket from a body email; `Retry-After`,
-  `X-RateLimit-Limit` and `X-RateLimit-Remaining` matching the bucket that limited; the unchanged
-  `ThrottlerException`; spoofed headers ignored in `none` mode; vercel leftmost-value and
-  malformed-header fallback; no secret or unhashed identity in any key.
+  repeated requests; `password/change` keyed on `req.auth.userId` regardless of `body.email`; a
+  valid token that cannot move login (or any other public credential route) off the body email,
+  and rotating tokens that still share one address bucket; refresh and logout ip-only with no
+  identity bucket from a body email; `Retry-After`, `X-RateLimit-Limit` and `X-RateLimit-Remaining`
+  matching the bucket that limited; the unchanged `ThrottlerException`; spoofed headers ignored in
+  `none` mode; vercel leftmost-value and malformed-header fallback; no secret or unhashed
+  identity in any key.
 - `test/rls/auth-http-rate-limit.rls.spec.ts`: the same behavior over real HTTP against real
   PostgreSQL with RLS on: one identity budget across client origins, the ip bucket across
   identities, per-bucket `Retry-After`/`X-RateLimit-*`, block release, refresh and logout
-  ip-only, `password/change` on the token user id, the enumeration comparison, the tenant-value
-  and invalid-body attempts, and health remaining unthrottled.
+  ip-only, `password/change` on the token user id, a valid token that cannot move login,
+  verify-email or password/reset-confirm off the body email (and rotating tokens that buy
+  nothing), the enumeration comparison, the tenant-value and invalid-body attempts, and health
+  remaining unthrottled.
