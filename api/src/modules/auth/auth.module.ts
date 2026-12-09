@@ -35,6 +35,9 @@ import { MerchantTenantsController } from './presentation/merchant-tenants.contr
  * applied with @UseGuards on AuthController — there is no global APP_GUARD — so no other
  * route is affected, exactly as the public catalog limiter is wired. Storage is the
  * library's in-memory storage: counters are per application instance, never distributed.
+ * Route coverage is audited by AUTH_RATE_LIMIT_POLICY plus AUTH_RATE_LIMIT_EXEMPT_ROUTES
+ * (MerchantTenantsController.list is the one documented exemption), and a test fails when a
+ * route in this module has neither.
  */
 @Module({
   imports: [
