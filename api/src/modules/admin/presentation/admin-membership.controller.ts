@@ -14,7 +14,6 @@ import {
   ApiBody,
   ApiConflictResponse,
   ApiForbiddenResponse,
-  ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
@@ -98,7 +97,10 @@ export class AdminMembershipController {
   })
   @ApiParam({ name: 'tenantId', format: 'uuid' })
   @ApiParam({ name: 'userId', format: 'uuid' })
-  @ApiNoContentResponse({ description: 'Revoked. Audited as ALLOWED.' })
+  @ApiOkResponse({
+    type: AdminMembershipViewDto,
+    description: 'Revoked: the membership row is kept with status REVOKED. Audited as ALLOWED.',
+  })
   @ApiNotFoundResponse({ type: AdminErrorDto, description: 'NOT_FOUND: no such membership.' })
   @AdminActionName(ADMIN_ACTIONS.membershipRevoke)
   revokeMembership(
