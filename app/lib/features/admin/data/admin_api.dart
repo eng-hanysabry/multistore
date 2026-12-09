@@ -25,10 +25,7 @@ class AdminApi {
     String? cursor,
   }) => _client.getJson(
     _tenants,
-    queryParameters: {
-      'limit': '$limit',
-      'cursor': ?cursor,
-    },
+    queryParameters: {'limit': '$limit', 'cursor': ?cursor},
   );
 
   /// S2.
