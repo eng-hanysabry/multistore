@@ -42,11 +42,24 @@ export interface AppConfig {
    * reached except through Vercel (see docs/ip5/IP5_step9_notes.md).
    */
   readonly publicRateLimit: PublicRateLimitConfig;
+  /**
+   * G-12 auth rate limiting (section 9). The per-endpoint limits themselves are the policy
+   * table in modules/auth/domain/auth-rate-limit-policy.ts; this holds the shared window,
+   * the block durations and the trusted-proxy mode the trackers use.
+   */
+  readonly authRateLimit: AuthRateLimitConfig;
 }
 
 export interface PublicRateLimitConfig {
   readonly limit: number;
   readonly ttlMs: number;
+  readonly trustedProxy: 'none' | 'vercel';
+}
+
+export interface AuthRateLimitConfig {
+  readonly windowMs: number;
+  readonly identityBlockMs: number;
+  readonly ipBlockMs: number;
   readonly trustedProxy: 'none' | 'vercel';
 }
 
@@ -187,6 +200,25 @@ export function parseConfig(env: Record<string, string | undefined>): AppConfig 
     problems.push('PUBLIC_CATALOG_TRUSTED_PROXY must be none or vercel');
   }
 
+  const authWindowRaw = Number(env['AUTH_RATE_LIMIT_WINDOW_MS'] ?? '60000');
+  if (!Number.isInteger(authWindowRaw) || authWindowRaw < 1) {
+    problems.push('AUTH_RATE_LIMIT_WINDOW_MS must be a positive integer of milliseconds');
+  }
+  const authIdentityBlockRaw = Number(env['AUTH_RATE_LIMIT_IDENTITY_BLOCK_MS'] ?? '300000');
+  if (!Number.isInteger(authIdentityBlockRaw) || authIdentityBlockRaw < 1) {
+    problems.push('AUTH_RATE_LIMIT_IDENTITY_BLOCK_MS must be a positive integer of milliseconds');
+  }
+  const authIpBlockRaw = Number(env['AUTH_RATE_LIMIT_IP_BLOCK_MS'] ?? '60000');
+  if (!Number.isInteger(authIpBlockRaw) || authIpBlockRaw < 1) {
+    problems.push('AUTH_RATE_LIMIT_IP_BLOCK_MS must be a positive integer of milliseconds');
+  }
+  // Auth inherits the deployment's edge assumption from the catalog setting unless it is set
+  // explicitly, so one deployment cannot end up with two different trusted-proxy answers.
+  const authTrustedProxyRaw = env['AUTH_RATE_LIMIT_TRUSTED_PROXY'] ?? trustedProxyRaw;
+  if (authTrustedProxyRaw !== 'none' && authTrustedProxyRaw !== 'vercel') {
+    problems.push('AUTH_RATE_LIMIT_TRUSTED_PROXY must be none or vercel');
+  }
+
   if (problems.length > 0) throw new ConfigError(problems);
   return {
     nodeEnv: nodeEnv as AppConfig['nodeEnv'],
@@ -203,6 +235,12 @@ export function parseConfig(env: Record<string, string | undefined>): AppConfig 
       limit: rateLimitRaw,
       ttlMs: rateLimitTtlRaw,
       trustedProxy: trustedProxyRaw as PublicRateLimitConfig['trustedProxy'],
+    },
+    authRateLimit: {
+      windowMs: authWindowRaw,
+      identityBlockMs: authIdentityBlockRaw,
+      ipBlockMs: authIpBlockRaw,
+      trustedProxy: authTrustedProxyRaw as AuthRateLimitConfig['trustedProxy'],
     },
   };
 }
@@ -222,5 +260,6 @@ export function describeConfig(cfg: AppConfig): Record<string, unknown> {
     storageProvider: cfg.storageProvider,
     driveConfigured: cfg.drive !== undefined,
     publicRateLimit: cfg.publicRateLimit,
+    authRateLimit: cfg.authRateLimit,
   }) as Record<string, unknown>;
 }
