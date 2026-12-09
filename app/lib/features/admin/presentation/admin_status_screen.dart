@@ -36,11 +36,7 @@ class AdminStatusScreen extends ConsumerWidget {
     );
   }
 
-  Widget _body(
-    WidgetRef ref,
-    AppLocalizations l10n,
-    SessionState session,
-  ) {
+  Widget _body(WidgetRef ref, AppLocalizations l10n, SessionState session) {
     if (session.status == SessionStatus.restoring) {
       return const LoadingView();
     }
@@ -83,7 +79,9 @@ class AdminStatusScreen extends ConsumerWidget {
           key: const Key('adminStatusDatabase'),
           leading: Icon(value.databaseUp ? Icons.check_circle : Icons.error),
           title: Text(l10n.adminStatusDatabase),
-          subtitle: Text(value.databaseUp ? l10n.adminStatusUp : l10n.adminStatusDown),
+          subtitle: Text(
+            value.databaseUp ? l10n.adminStatusUp : l10n.adminStatusDown,
+          ),
         ),
         ListTile(
           key: const Key('adminStatusCanary'),
@@ -95,7 +93,9 @@ class AdminStatusScreen extends ConsumerWidget {
         ),
         ListTile(
           key: const Key('adminStatusMail'),
-          leading: Icon(value.mailOk ? Icons.check_circle : Icons.warning_amber),
+          leading: Icon(
+            value.mailOk ? Icons.check_circle : Icons.warning_amber,
+          ),
           title: Text(l10n.adminStatusMail),
           subtitle: Text(mail),
         ),
