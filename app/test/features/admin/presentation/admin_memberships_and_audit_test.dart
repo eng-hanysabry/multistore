@@ -39,8 +39,9 @@ void main() {
   };
 
   group('S4 memberships', () {
-    testWidgets('granting asks for the password then posts the membership',
-        (t) async {
+    testWidgets('granting asks for the password then posts the membership', (
+      t,
+    ) async {
       tall(t);
       final app = MerchantApp(role: 'SUPER_ADMIN');
       app.adapter.onPost('/admin/step-up', stepUp());
@@ -54,10 +55,7 @@ void main() {
           'status': 'ACTIVE',
         }),
       );
-      await app.pump(
-        t,
-        location: '/admin/tenants/$tenantId/memberships',
-      );
+      await app.pump(t, location: '/admin/tenants/$tenantId/memberships');
       await t.enterText(
         find.byKey(const Key('adminMembershipUserIdField')),
         userId,
@@ -83,10 +81,7 @@ void main() {
         '/admin/tenants/$tenantId/memberships/$userId',
         const FakeResponse(204, <String, Object?>{}),
       );
-      await app.pump(
-        t,
-        location: '/admin/tenants/$tenantId/memberships',
-      );
+      await app.pump(t, location: '/admin/tenants/$tenantId/memberships');
       await t.enterText(
         find.byKey(const Key('adminMembershipUserIdField')),
         userId,
@@ -103,14 +98,10 @@ void main() {
       expect(find.text('Membership revoked.'), findsOneWidget);
     });
 
-    testWidgets('a malformed user id is refused before any request',
-        (t) async {
+    testWidgets('a malformed user id is refused before any request', (t) async {
       tall(t);
       final app = MerchantApp(role: 'SUPER_ADMIN');
-      await app.pump(
-        t,
-        location: '/admin/tenants/$tenantId/memberships',
-      );
+      await app.pump(t, location: '/admin/tenants/$tenantId/memberships');
       await t.enterText(
         find.byKey(const Key('adminMembershipUserIdField')),
         'not-a-uuid',
@@ -129,7 +120,9 @@ void main() {
       app.adapter.onGet('/admin/audit-log', auditPage([auditRow()]));
       await app.pump(t, location: '/admin/audit');
       expect(
-        find.byKey(const Key('adminAuditEntry_44444444-4444-4444-4444-444444444444')),
+        find.byKey(
+          const Key('adminAuditEntry_44444444-4444-4444-4444-444444444444'),
+        ),
         findsOneWidget,
       );
       expect(find.text('ADMIN_TENANT_LIST'), findsOneWidget);
@@ -140,10 +133,7 @@ void main() {
       );
       await t.tap(find.byKey(const Key('adminAuditFilter_REJECTED')));
       await t.pumpAndSettle();
-      expect(
-        app.adapter.requests.last.queryParameters['outcome'],
-        'REJECTED',
-      );
+      expect(app.adapter.requests.last.queryParameters['outcome'], 'REJECTED');
       expect(find.textContaining('Rejected'), findsOneWidget);
     });
 
