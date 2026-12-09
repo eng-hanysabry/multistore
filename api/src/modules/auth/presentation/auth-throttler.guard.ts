@@ -16,6 +16,7 @@ import { APP_CONFIG } from '../../../common/config/config.token';
 import { ClientIpRequest, resolveClientIp } from '../../../common/http/trusted-client-ip';
 import {
   AUTH_RATE_LIMIT_FALLBACK,
+  AuthEndpointPolicy,
   authPolicyFor,
   normalizeAuthIdentity,
 } from '../domain/auth-rate-limit-policy';
@@ -35,10 +36,13 @@ import {
  * `${controller}-${handler}-${throttler}-${tracker}`, so no email address, password, code,
  * refresh token or access token is ever stored in a counter key or written to a log line.
  *
- * Only two values can become an identity: the user id of the already-verified access token
- * (which wins whenever it is present, so an authenticated caller cannot pick its own bucket by
- * changing a body field) and, for unauthenticated flows, the `email` field of the request body.
- * Every other body field (password, code, newPassword, refreshToken) is ignored on purpose.
+ * Two values can become an identity, and which one is used is a per-route decision from the
+ * policy table's `identityFrom`, never inferred from the request: the user id of the verified
+ * access token for routes that declare 'token' (password/change), and the `email` field of the
+ * request body for routes that declare 'email' (every public credential and code route, even
+ * when the request carries a valid bearer token). Every other body field (password, code,
+ * newPassword, refreshToken) is ignored on purpose. Routes with no identity dimension (refresh,
+ * logout) declare neither and are ip-only.
  */
 
 export interface AuthRateLimitRequest extends ClientIpRequest, RequestSecurity {
@@ -48,16 +52,31 @@ export interface AuthRateLimitRequest extends ClientIpRequest, RequestSecurity {
 const sha256 = (value: string): string => createHash('sha256').update(value).digest('hex');
 
 /**
- * The identity this request is charged to, or undefined when it presents none. A verified
- * token wins before any body field is read: `password/change` is keyed on the caller's user id
- * no matter what the body says. The `user:` prefix keeps a user id from ever colliding with an
- * email address in the same bucket space.
+ * The identity this request is charged to, or undefined when the route has no identity dimension
+ * or the request presents none. The source comes from the route's policy: a public credential
+ * route is always charged to the body email even when it carries a valid bearer token, and an
+ * authenticated route is always charged to the verified token's user id even when the body
+ * carries an email. There is no fallback between the two sources, so neither a token holder nor
+ * a body field can move a request onto the other identity. The `user:` prefix keeps a user id
+ * from ever colliding with an email address in the same bucket space.
  */
-export function authIdentityOf(req: AuthRateLimitRequest): string | undefined {
-  const userId = req.auth?.userId;
-  if (typeof userId === 'string' && userId !== '') return `user:${userId}`;
-  const body = req.body as { email?: unknown } | undefined;
-  return normalizeAuthIdentity(body?.email);
+export function authIdentityOf(
+  req: AuthRateLimitRequest,
+  policy: AuthEndpointPolicy,
+): string | undefined {
+  switch (policy.identityFrom) {
+    case 'token': {
+      const userId = req.auth?.userId;
+      return typeof userId === 'string' && userId !== '' ? `user:${userId}` : undefined;
+    }
+    case 'email': {
+      const body = req.body as { email?: unknown } | undefined;
+      return normalizeAuthIdentity(body?.email);
+    }
+    default:
+      // No identity dimension on this route (refresh, logout): the body carries a secret.
+      return undefined;
+  }
 }
 
 /** Origin bucket tracker: the trusted client IP only. */
@@ -69,8 +88,11 @@ export function authIpTracker(req: AuthRateLimitRequest, config: AppConfig): str
  * Identity bucket tracker: the hashed identity only, with no client IP in it, so the same
  * account shares one budget across every origin it is tried from.
  */
-export function authIdentityTracker(req: AuthRateLimitRequest): string | undefined {
-  const identity = authIdentityOf(req);
+export function authIdentityTracker(
+  req: AuthRateLimitRequest,
+  policy: AuthEndpointPolicy,
+): string | undefined {
+  const identity = authIdentityOf(req, policy);
   return identity === undefined ? undefined : sha256(identity);
 }
 
@@ -106,15 +128,20 @@ export function authThrottlerOptions(config: AppConfig): ThrottlerModuleOptions 
           (AUTH_RATE_LIMIT_FALLBACK.identity as number),
         ttl: config.authRateLimit.windowMs,
         blockDuration: config.authRateLimit.identityBlockMs,
-        getTracker: (req) => authIdentityTracker(req as AuthRateLimitRequest) ?? '',
+        getTracker: (req, context) =>
+          authIdentityTracker(
+            req as AuthRateLimitRequest,
+            authPolicyFor(context.getHandler().name),
+          ) ?? '',
         // Two reasons to skip the identity bucket: the handler's policy has no identity
         // dimension at all (refresh, logout: their body carries a secret), or the request
-        // presents no identity. A policy with no identity dimension is skipped even when the
-        // body carries an email, so a client cannot create an identity bucket for those routes.
+        // presents no identity for the source that policy declares. A policy with no identity
+        // dimension is skipped even when the body carries an email, so a client cannot create
+        // an identity bucket for those routes.
         skipIf: (context) => {
           const policy = authPolicyFor(context.getHandler().name);
           if (policy.identity === undefined) return true;
-          return authIdentityOf(requestOf(context)) === undefined;
+          return authIdentityOf(requestOf(context), policy) === undefined;
         },
       },
     ],
@@ -133,8 +160,18 @@ export class AuthThrottlerGuard extends ThrottlerGuard {
     super(options, storage, reflector);
   }
 
-  protected override async getTracker(req: AuthRateLimitRequest): Promise<string> {
-    return authIdentityTracker(req) ?? authIpTracker(req, this.config);
+  /**
+   * Fallback tracker, used only for a throttler that has no getTracker of its own (both auth
+   * throttlers define one). It resolves the identity from the same per-route policy, so this
+   * path cannot pick a different identity source than the configured buckets.
+   */
+  protected override async getTracker(
+    req: AuthRateLimitRequest,
+    context?: ExecutionContext,
+  ): Promise<string> {
+    const policy = context === undefined ? undefined : authPolicyFor(context.getHandler().name);
+    const identity = policy === undefined ? undefined : authIdentityTracker(req, policy);
+    return identity ?? authIpTracker(req, this.config);
   }
 
   /**
