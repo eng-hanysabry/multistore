@@ -1,3 +1,6 @@
+import { Module, Type } from '@nestjs/common';
+import { MODULE_METADATA, PATH_METADATA } from '@nestjs/common/constants';
+import { AuthModule } from '../../src/modules/auth/auth.module';
 import { AuthController } from '../../src/modules/auth/presentation/auth.controller';
 import { MerchantTenantsController } from '../../src/modules/auth/presentation/merchant-tenants.controller';
 import {
@@ -5,6 +8,8 @@ import {
   AUTH_RATE_LIMIT_FALLBACK,
   AUTH_RATE_LIMIT_MAX_IDENTITY_LENGTH,
   AUTH_RATE_LIMIT_POLICY,
+  AuthRouteRef,
+  auditAuthIdentitySources,
   auditAuthRoutes,
   authPolicyFor,
   normalizeAuthIdentity,
@@ -15,68 +20,121 @@ import {
  * normalization rule: the pieces the guard and the tests share. These are the values that
  * decide what the guard enforces, so they are asserted directly rather than only through the
  * guard.
+ *
+ * The route audit discovers the controllers from AuthModule's own module metadata and the
+ * routes from Nest's route metadata on each handler, instead of a hand-written controller list.
+ * A controller added to the module, or a route added to one of its controllers, is therefore
+ * audited by these tests without anyone editing them.
  */
 
-/** Every route handler on a controller class (its prototype methods), excluding the constructor. */
-const handlersOf = (controller: { prototype: object }): string[] =>
-  Object.getOwnPropertyNames(controller.prototype).filter((name) => {
-    if (name === 'constructor') return false;
-    const value = (controller.prototype as unknown as Record<string, unknown>)[name];
-    return typeof value === 'function';
-  });
+/** The HTTP route handlers of a controller: its own methods that carry Nest's route metadata. */
+const routeHandlersOf = (controller: Type<unknown>): string[] =>
+  Object.getOwnPropertyNames(controller.prototype)
+    .filter((name) => name !== 'constructor')
+    .filter((name) => {
+      const descriptor = Object.getOwnPropertyDescriptor(controller.prototype, name);
+      const value = descriptor?.value as unknown;
+      return typeof value === 'function' && Reflect.getMetadata(PATH_METADATA, value) !== undefined;
+    });
 
-/** Every controller in the Auth module's presentation layer that serves HTTP routes. */
-const authControllers: { name: string; controller: { prototype: object } }[] = [
-  { name: 'AuthController', controller: AuthController },
-  { name: 'MerchantTenantsController', controller: MerchantTenantsController },
-];
+/** The controllers a module declares, read from Nest's module metadata. */
+const controllersOf = (moduleRef: Type<unknown>): Type<unknown>[] =>
+  (Reflect.getMetadata(MODULE_METADATA.CONTROLLERS, moduleRef) ?? []) as Type<unknown>[];
+
+/** Every route a module serves, in the shape the audit consumes. */
+const routesOf = (moduleRef: Type<unknown>): AuthRouteRef[] =>
+  controllersOf(moduleRef).flatMap((controller) =>
+    routeHandlersOf(controller).map((method) => ({ controller: controller.name, method })),
+  );
 
 describe('G-12 route coverage across the Auth module', () => {
-  it('17. every route on every auth controller has an explicit policy or a documented exemption', () => {
-    const routes = authControllers.flatMap(({ name, controller }) =>
-      handlersOf(controller).map((method) => ({ controller: name, method })),
+  it('17. every route discovered from AuthModule metadata has an explicit policy or a documented exemption', () => {
+    // The controller list comes from the module itself, not from this file.
+    const controllers = controllersOf(AuthModule);
+    expect(controllers).toContain(AuthController);
+    expect(controllers).toContain(MerchantTenantsController);
+
+    const routes = routesOf(AuthModule);
+    expect(routes).toEqual(
+      expect.arrayContaining([
+        { controller: 'AuthController', method: 'login' },
+        { controller: 'AuthController', method: 'changePassword' },
+        { controller: 'MerchantTenantsController', method: 'list' },
+      ]),
     );
     // The module really does serve more than the one controller the PR originally covered.
     expect(routes.length).toBeGreaterThanOrEqual(10);
-    expect(routes.some((route) => route.controller === 'MerchantTenantsController')).toBe(true);
     expect(auditAuthRoutes(routes)).toEqual([]);
   });
 
   it('17b. every audited route resolves to a real policy, never the fail-closed fallback', () => {
-    for (const { controller } of authControllers) {
-      for (const method of handlersOf(controller)) {
-        const exempt = AUTH_RATE_LIMIT_EXEMPT_ROUTES.includes(
-          `${(controller as { name?: string }).name ?? ''}.${method}`,
-        );
-        if (exempt) continue;
-        expect(Object.keys(AUTH_RATE_LIMIT_POLICY)).toContain(method);
-        expect(authPolicyFor(method)).not.toBe(AUTH_RATE_LIMIT_FALLBACK);
-      }
+    for (const route of routesOf(AuthModule)) {
+      const exempt = AUTH_RATE_LIMIT_EXEMPT_ROUTES.includes(`${route.controller}.${route.method}`);
+      if (exempt) continue;
+      expect(Object.keys(AUTH_RATE_LIMIT_POLICY)).toContain(route.method);
+      expect(authPolicyFor(route.method)).not.toBe(AUTH_RATE_LIMIT_FALLBACK);
     }
   });
 
-  it('18. a newly introduced route without a policy fails the audit', () => {
+  it('17c. the policy table lists no route the module does not serve', () => {
+    const discovered = new Set(routesOf(AuthModule).map((route) => route.method));
+    const stale = Object.keys(AUTH_RATE_LIMIT_POLICY).filter((method) => !discovered.has(method));
+    expect(stale).toEqual([]);
+  });
+
+  it('18. a controller added to the module metadata is discovered, and fails the audit', () => {
     class FutureAuthController {
       // A new auth route someone adds without touching the policy table.
       mfaChallenge(): void {
         return undefined;
       }
     }
+    // Mark the method as an HTTP route, exactly as @Post('mfa') does.
+    Reflect.defineMetadata(PATH_METADATA, 'mfa', FutureAuthController.prototype.mfaChallenge);
+
+    @Module({ controllers: [...controllersOf(AuthModule), FutureAuthController] })
+    // eslint-disable-next-line @typescript-eslint/no-extraneous-class -- Nest module marker
+    class FutureAuthModule {}
+
+    const routes = routesOf(FutureAuthModule);
+    expect(routes).toContainEqual({ controller: 'FutureAuthController', method: 'mfaChallenge' });
+    expect(auditAuthRoutes(routes)).toEqual([
+      { controller: 'FutureAuthController', method: 'mfaChallenge' },
+    ]);
+    // The real module still audits clean, so the failure above is the added controller.
+    expect(auditAuthRoutes(routesOf(AuthModule))).toEqual([]);
+  });
+
+  it('18b. a route added to an existing controller is discovered, and fails the audit', () => {
+    class ExtendedAuthController extends AuthController {
+      mfaChallenge(): void {
+        return undefined;
+      }
+    }
+    Reflect.defineMetadata(PATH_METADATA, 'mfa', ExtendedAuthController.prototype.mfaChallenge);
+
     const routes = [
-      ...authControllers.flatMap(({ name, controller }) =>
-        handlersOf(controller).map((method) => ({ controller: name, method })),
-      ),
-      ...handlersOf(FutureAuthController).map((method) => ({
-        controller: 'FutureAuthController',
+      ...routesOf(AuthModule),
+      ...routeHandlersOf(ExtendedAuthController).map((method) => ({
+        controller: 'ExtendedAuthController',
         method,
       })),
     ];
     expect(auditAuthRoutes(routes)).toEqual([
-      { controller: 'FutureAuthController', method: 'mfaChallenge' },
+      { controller: 'ExtendedAuthController', method: 'mfaChallenge' },
     ]);
   });
 
-  it('18b. the exempt list stays minimal and explicit', () => {
+  it('18c. a method that is not an HTTP route is not audited', () => {
+    class HelperController {
+      helper(): void {
+        return undefined;
+      }
+    }
+    expect(routeHandlersOf(HelperController)).toEqual([]);
+  });
+
+  it('18d. the exempt list stays minimal and explicit', () => {
     expect(AUTH_RATE_LIMIT_EXEMPT_ROUTES).toEqual(['MerchantTenantsController.list']);
     // An exemption is not a policy: the listed route is still absent from the policy table, so
     // removing it from the exempt list fails test 17 immediately.
@@ -84,9 +142,42 @@ describe('G-12 route coverage across the Auth module', () => {
   });
 });
 
+describe('G-12 identity source is declared per route', () => {
+  it('every policy entry states both an identity limit and its source, or neither', () => {
+    expect(auditAuthIdentitySources()).toEqual([]);
+  });
+
+  it('public credential and code routes take the identity from the body email', () => {
+    const emailSourced = Object.entries(AUTH_RATE_LIMIT_POLICY)
+      .filter(([, policy]) => policy.identityFrom === 'email')
+      .map(([endpoint]) => endpoint)
+      .sort();
+    expect(emailSourced).toEqual([
+      'login',
+      'register',
+      'resendVerification',
+      'resetConfirm',
+      'resetRequest',
+      'verifyEmail',
+    ]);
+  });
+
+  it('only the authenticated route takes the identity from the verified token', () => {
+    const tokenSourced = Object.entries(AUTH_RATE_LIMIT_POLICY)
+      .filter(([, policy]) => policy.identityFrom === 'token')
+      .map(([endpoint]) => endpoint);
+    expect(tokenSourced).toEqual(['changePassword']);
+  });
+
+  it('the fail-closed fallback charges an unregistered route to the body email', () => {
+    expect(AUTH_RATE_LIMIT_FALLBACK.identityFrom).toBe('email');
+    expect(authPolicyFor('someFutureEndpoint').identityFrom).toBe('email');
+  });
+});
+
 describe('G-12 auth rate limit policy table', () => {
   it('every AuthController route has an explicit policy entry (not the fail-closed fallback)', () => {
-    const handlers = handlersOf(AuthController);
+    const handlers = routeHandlersOf(AuthController);
     expect(handlers.length).toBeGreaterThanOrEqual(9);
     for (const handler of handlers) {
       expect(Object.keys(AUTH_RATE_LIMIT_POLICY)).toContain(handler);
@@ -160,8 +251,9 @@ describe('G-12 identity normalization (trivial format changes must not buy a fre
   });
 
   it('never turns a password, code or token field into an identity by itself', () => {
-    // The guard reads only body.email and the verified token's user id; the normalizer is
-    // given exactly one candidate value, so a secret is never an input in the first place.
+    // The guard reads only body.email for an 'email' route and the verified token's user id for
+    // a 'token' route; the normalizer is given exactly one candidate value, so a secret is never
+    // an input in the first place.
     expect(normalizeAuthIdentity('sup3r-secret-password')).toBe('sup3r-secret-password');
     // ...which is why the guard hashes what it gets: the value above never reaches a key.
   });
