@@ -1,29 +1,92 @@
 import { AuthController } from '../../src/modules/auth/presentation/auth.controller';
+import { MerchantTenantsController } from '../../src/modules/auth/presentation/merchant-tenants.controller';
 import {
+  AUTH_RATE_LIMIT_EXEMPT_ROUTES,
   AUTH_RATE_LIMIT_FALLBACK,
   AUTH_RATE_LIMIT_MAX_IDENTITY_LENGTH,
   AUTH_RATE_LIMIT_POLICY,
+  auditAuthRoutes,
   authPolicyFor,
   normalizeAuthIdentity,
 } from '../../src/modules/auth/domain/auth-rate-limit-policy';
 
 /**
- * G-12 unit coverage for the policy table and the identity normalization rule: the two
- * pieces the guard and the tests share. These are the values that decide what the guard
- * actually enforces, so they are asserted directly rather than only through the guard.
+ * G-12 unit coverage for the policy table, the route-coverage audit and the identity
+ * normalization rule: the pieces the guard and the tests share. These are the values that
+ * decide what the guard enforces, so they are asserted directly rather than only through the
+ * guard.
  */
 
-/** Every handler on AuthController (the route methods), excluding the constructor. */
-const authHandlerNames = (): string[] =>
-  Object.getOwnPropertyNames(AuthController.prototype).filter((name) => {
+/** Every route handler on a controller class (its prototype methods), excluding the constructor. */
+const handlersOf = (controller: { prototype: object }): string[] =>
+  Object.getOwnPropertyNames(controller.prototype).filter((name) => {
     if (name === 'constructor') return false;
-    const value = (AuthController.prototype as unknown as Record<string, unknown>)[name];
+    const value = (controller.prototype as unknown as Record<string, unknown>)[name];
     return typeof value === 'function';
   });
 
+/** Every controller in the Auth module's presentation layer that serves HTTP routes. */
+const authControllers: { name: string; controller: { prototype: object } }[] = [
+  { name: 'AuthController', controller: AuthController },
+  { name: 'MerchantTenantsController', controller: MerchantTenantsController },
+];
+
+describe('G-12 route coverage across the Auth module', () => {
+  it('17. every route on every auth controller has an explicit policy or a documented exemption', () => {
+    const routes = authControllers.flatMap(({ name, controller }) =>
+      handlersOf(controller).map((method) => ({ controller: name, method })),
+    );
+    // The module really does serve more than the one controller the PR originally covered.
+    expect(routes.length).toBeGreaterThanOrEqual(10);
+    expect(routes.some((route) => route.controller === 'MerchantTenantsController')).toBe(true);
+    expect(auditAuthRoutes(routes)).toEqual([]);
+  });
+
+  it('17b. every audited route resolves to a real policy, never the fail-closed fallback', () => {
+    for (const { controller } of authControllers) {
+      for (const method of handlersOf(controller)) {
+        const exempt = AUTH_RATE_LIMIT_EXEMPT_ROUTES.includes(
+          `${(controller as { name?: string }).name ?? ''}.${method}`,
+        );
+        if (exempt) continue;
+        expect(Object.keys(AUTH_RATE_LIMIT_POLICY)).toContain(method);
+        expect(authPolicyFor(method)).not.toBe(AUTH_RATE_LIMIT_FALLBACK);
+      }
+    }
+  });
+
+  it('18. a newly introduced route without a policy fails the audit', () => {
+    class FutureAuthController {
+      // A new auth route someone adds without touching the policy table.
+      mfaChallenge(): void {
+        return undefined;
+      }
+    }
+    const routes = [
+      ...authControllers.flatMap(({ name, controller }) =>
+        handlersOf(controller).map((method) => ({ controller: name, method })),
+      ),
+      ...handlersOf(FutureAuthController).map((method) => ({
+        controller: 'FutureAuthController',
+        method,
+      })),
+    ];
+    expect(auditAuthRoutes(routes)).toEqual([
+      { controller: 'FutureAuthController', method: 'mfaChallenge' },
+    ]);
+  });
+
+  it('18b. the exempt list stays minimal and explicit', () => {
+    expect(AUTH_RATE_LIMIT_EXEMPT_ROUTES).toEqual(['MerchantTenantsController.list']);
+    // An exemption is not a policy: the listed route is still absent from the policy table, so
+    // removing it from the exempt list fails test 17 immediately.
+    expect(AUTH_RATE_LIMIT_POLICY['list']).toBeUndefined();
+  });
+});
+
 describe('G-12 auth rate limit policy table', () => {
   it('every AuthController route has an explicit policy entry (not the fail-closed fallback)', () => {
-    const handlers = authHandlerNames();
+    const handlers = handlersOf(AuthController);
     expect(handlers.length).toBeGreaterThanOrEqual(9);
     for (const handler of handlers) {
       expect(Object.keys(AUTH_RATE_LIMIT_POLICY)).toContain(handler);
