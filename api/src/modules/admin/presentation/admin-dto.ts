@@ -12,7 +12,11 @@ export class AdminErrorDto {
   @ApiProperty({ example: 'FORBIDDEN', description: 'Stable admin error code.' })
   code!: string;
 
-  @ApiProperty({ example: 'step_up_required', description: 'Stable reason, never a message.' })
+  @ApiProperty({
+    example: 'This account is not allowed to perform admin operations.',
+    description:
+      'Fixed human-readable text chosen by the API. It is never a driver or server message; the internal reason is written to the audit row only.',
+  })
   message!: string;
 
   @ApiPropertyOptional({ example: 'req-1', description: 'Correlation id for the audit row.' })
