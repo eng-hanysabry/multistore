@@ -1,24 +1,38 @@
 /**
  * G-12: the rate-limit policy for the auth endpoints (section 9). Pure policy: the values,
- * the identity normalization rule and the endpoint table, with no framework import, so the
- * guard wiring and the tests share one source of truth.
+ * the identity normalization rule, the endpoint table and the route-coverage audit, with no
+ * framework import, so the guard wiring and the tests share one source of truth.
  *
- * Two independent buckets are enforced on every protected endpoint:
- * - identity: one normalized identity (client IP + the identity it presents) may make
- *   `identity` requests per window. This is the bucket that stops password guessing and
- *   6-digit code guessing against one account.
- * - ip: one client IP may make `ip` requests per window across every identity it presents.
+ * Two INDEPENDENT buckets are enforced on every protected endpoint:
+ * - identity: one normalized identity may make `identity` requests per window, counted
+ *   globally for that identity (no client IP in the key). This is the bucket that stops
+ *   password and code guessing against one account, including guessing spread across many
+ *   origins: moving to another IP does not buy a fresh identity budget.
+ * - ip: one client IP may make `ip` requests per window, counted independently of identity.
  *   This is the bucket that stops credential stuffing (many identities, one origin) and
- *   bounds how many identity counters a single origin can create.
- * Both buckets are needed: identity alone lets one origin spray many accounts, and ip alone
- * lets a distributed attacker keep guessing one account.
+ *   bounds how many distinct identity counters a single origin can create.
+ * Neither key contains the other: the identity key is the hashed identity alone, and the ip
+ * key is the client IP alone. Both are evaluated on every request, the ip bucket first, so a
+ * request the identity bucket rejects has already been counted by the ip bucket (see
+ * "IP counter semantics" below).
  *
- * Windows are fixed (not sliding) and the block duration that follows an exceeded bucket is
- * configured separately (AUTH_RATE_LIMIT_IDENTITY_BLOCK_MS / AUTH_RATE_LIMIT_IP_BLOCK_MS).
+ * IP counter semantics: the ip bucket counts every request that reaches the guard, including
+ * requests that the identity bucket then rejects, because the ip bucket is evaluated first.
+ * The identity bucket, by contrast, is not incremented for a request the ip bucket already
+ * rejected. So the ip counter is a true per-origin request ceiling, and the identity counter
+ * is a per-account attempt ceiling.
+ *
+ * Account-level throttling limitation (documented, not solved): because the identity bucket
+ * is now global per identity, a third party who deliberately burns one account's identity
+ * budget can make that account's next requests fail for the duration of the block. The block
+ * is bounded (AUTH_RATE_LIMIT_IDENTITY_BLOCK_MS, 60 s by default), and the library does not
+ * extend an active block on further requests, so the lockout cannot be made permanent by
+ * volume. This is a deliberate trade for closing the cross-IP bypass; it is NOT protection
+ * against account-lockout DoS, and no such protection is claimed here.
  */
 
 export interface AuthEndpointPolicy {
-  /** Requests per window for one normalized identity. Omitted means the bucket is skipped. */
+  /** Requests per window for one normalized identity, counted across all client IPs. */
   readonly identity?: number;
   /** Requests per window for one client IP, across every identity that IP presents. */
   readonly ip: number;
@@ -26,28 +40,31 @@ export interface AuthEndpointPolicy {
 
 /** Default window: one minute, matching the public catalog limiter's default. */
 export const AUTH_RATE_LIMIT_WINDOW_MS = 60_000;
-/** Default block after the identity bucket is exceeded: long enough to make guessing pointless. */
-export const AUTH_RATE_LIMIT_IDENTITY_BLOCK_MS = 300_000;
+/**
+ * Default block after the identity bucket is exceeded. One minute: long enough that online
+ * guessing at 10 attempts per minute is hopeless, short enough that a legitimate account hit
+ * by someone else's traffic recovers quickly.
+ */
+export const AUTH_RATE_LIMIT_IDENTITY_BLOCK_MS = 60_000;
 /** Default block after the ip bucket is exceeded: short, because it is shared by a whole origin. */
 export const AUTH_RATE_LIMIT_IP_BLOCK_MS = 60_000;
 /** RFC 5321 caps an address at 320 characters; longer values are truncated before hashing. */
 export const AUTH_RATE_LIMIT_MAX_IDENTITY_LENGTH = 320;
 
 /**
- * Per-endpoint limits (requests per window). Handler names are the AuthController method
- * names, which is what the throttler resolves per request.
+ * Per-endpoint limits (requests per window). Handler names are the controller method names,
+ * which is what the throttler resolves per request.
  *
  * Rationale:
  * - login 10/60: a person mistyping a password needs a handful of tries, and a client that
  *   signs in and out repeatedly must not lock itself out, so the identity limit is 10 per
- *   minute; 60 per minute per IP is sized for a shared NAT (an office or a test run) while
- *   still capping credential stuffing across accounts. The 300 s identity block after the
- *   limit is what makes guessing pointless: 10 attempts per five minutes per account.
+ *   minute counted across every IP; 60 per minute per IP is sized for a shared NAT (an office
+ *   or a test run) while still capping credential stuffing across accounts. The 60 s identity
+ *   block is what makes guessing pointless: 10 attempts per minute per account, from anywhere.
  * - verify-email 10/60 and password/reset-confirm 10/60: the code space is 10^6 and the
  *   service's own MAX_CODE_ATTEMPTS and single-use codes bound guessing far below anything a
  *   limiter could add, so these limits are sized to tolerate a person retrying a mistyped code
- *   while still capping a script. 10 per minute per identity is ~1,700 years to cover the
- *   code space, and 60 per IP keeps a shared NAT usable.
+ *   while still capping a script.
  * - resend-verification 3/10 and password/reset-request 3/10: every allowed request queues a
  *   real email, so these are the tightest identity limits; RESEND_COOLDOWN_SECONDS and
  *   DAILY_CODE_CAP remain the account-level backstop.
@@ -56,10 +73,10 @@ export const AUTH_RATE_LIMIT_MAX_IDENTITY_LENGTH = 320;
  *   NAT or a test suite that exercises the whole auth surface from one origin. Every account
  *   still has to pass email verification before it can sign in.
  * - refresh 60 and logout 60, ip only: the body carries a refresh token, which must never
- *   enter a tracking key, so these have no identity dimension. The token is 36 opaque
- *   characters (not guessable), so the bucket only has to stop free request floods.
- * - password/change 5/60: authenticated, keyed by the verified user id (never the token),
- *   because each attempt costs an argon2 verification; the ip bucket only has to stop floods.
+ *   enter a tracking key, so these have NO identity dimension even when the body also carries
+ *   an email field (a client may post one; it is ignored).
+ * - password/change 5/60: authenticated, keyed by the verified token's user id (never the
+ *   token, and never a body field), because each attempt costs an argon2 verification.
  */
 export const AUTH_RATE_LIMIT_POLICY: Readonly<Record<string, AuthEndpointPolicy>> = Object.freeze({
   register: { identity: 5, ip: 30 },
@@ -74,15 +91,44 @@ export const AUTH_RATE_LIMIT_POLICY: Readonly<Record<string, AuthEndpointPolicy>
 });
 
 /**
+ * Routes in the auth module that are deliberately NOT throttled, as `Controller.method`. The
+ * merchant tenants read is the caller's own store list: authenticated, no credential, no code,
+ * no mail, already behind the JWT and role guards. Listing it explicitly keeps the route audit
+ * honest: anything not in the policy table and not in this list fails the audit.
+ */
+export const AUTH_RATE_LIMIT_EXEMPT_ROUTES: readonly string[] = Object.freeze([
+  'MerchantTenantsController.list',
+]);
+
+/**
  * A handler with no explicit entry is limited by this instead of being left unlimited: a new
- * auth route is protected the moment it exists, and a unit test fails until its real policy
- * is added. The values are the tightest identity-bearing entry in the table.
+ * auth route is protected the moment it exists, and the route audit fails until its real policy
+ * is added. The fallback is not a substitute for registering a route.
  */
 export const AUTH_RATE_LIMIT_FALLBACK: AuthEndpointPolicy = Object.freeze({ identity: 3, ip: 10 });
 
 /** The policy for a handler; unknown handlers get the fail-closed fallback. */
 export function authPolicyFor(handlerName: string): AuthEndpointPolicy {
   return AUTH_RATE_LIMIT_POLICY[handlerName] ?? AUTH_RATE_LIMIT_FALLBACK;
+}
+
+/** One audited route: the controller class name and the handler method name. */
+export interface AuthRouteRef {
+  readonly controller: string;
+  readonly method: string;
+}
+
+/**
+ * The routes that have neither an explicit policy entry nor a documented exemption. An empty
+ * result means every route in the module is accounted for. A new route shows up here, which is
+ * what makes the coverage test fail until someone decides its policy.
+ */
+export function auditAuthRoutes(routes: readonly AuthRouteRef[]): AuthRouteRef[] {
+  return routes.filter(
+    (route) =>
+      AUTH_RATE_LIMIT_POLICY[route.method] === undefined &&
+      !AUTH_RATE_LIMIT_EXEMPT_ROUTES.includes(`${route.controller}.${route.method}`),
+  );
 }
 
 /**
