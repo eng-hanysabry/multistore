@@ -32,9 +32,7 @@ void main() {
       }),
     );
     await app.pump(t, location: '/admin', locale: const Locale('ar'));
-    final direction = Directionality.of(
-      t.element(find.byType(Scaffold).first),
-    );
+    final direction = Directionality.of(t.element(find.byType(Scaffold).first));
     expect(direction, TextDirection.rtl);
     expect(find.text('المتاجر'), findsOneWidget);
     expect(find.text('نشط'), findsNothing);
