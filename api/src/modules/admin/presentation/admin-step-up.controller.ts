@@ -20,11 +20,7 @@ import {
   ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
-import {
-  AdminErrorDto,
-  AdminStepUpDto,
-  AdminStepUpResultDto,
-} from './admin-dto';
+import { AdminErrorDto, AdminStepUpDto, AdminStepUpResultDto } from './admin-dto';
 import { PrivateNoStoreInterceptor } from '../../../common/http/private-no-store.interceptor';
 import { AdminStepUpService } from '../application/step-up-service';
 import { AdminErrorFilter } from './admin-error.filter';
