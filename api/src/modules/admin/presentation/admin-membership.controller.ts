@@ -9,6 +9,26 @@ import {
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiBody,
+  ApiConflictResponse,
+  ApiForbiddenResponse,
+  ApiNoContentResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiParam,
+  ApiServiceUnavailableResponse,
+  ApiTags,
+  ApiTooManyRequestsResponse,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
+import {
+  AdminErrorDto,
+  AdminMembershipGrantDto,
+  AdminMembershipViewDto,
+} from './admin-dto';
 import { PrivateNoStoreInterceptor } from '../../../common/http/private-no-store.interceptor';
 import { AdminService } from '../application/admin-service';
 import { ADMIN_ACTIONS } from '../domain/admin-rules';
@@ -30,6 +50,24 @@ import {
  * carrying a tenant value is rejected as an unknown field. A revoke keeps the membership row
  * and sets its status, so a later grant reuses the same row instead of duplicating it.
  */
+@ApiTags('admin')
+@ApiBearerAuth()
+@ApiUnauthorizedResponse({
+  type: AdminErrorDto,
+  description: 'UNAUTHENTICATED: no usable session. Audited as REJECTED.',
+})
+@ApiForbiddenResponse({
+  type: AdminErrorDto,
+  description: 'FORBIDDEN or STEP_UP_REQUIRED. Audited as REJECTED.',
+})
+@ApiTooManyRequestsResponse({
+  type: AdminErrorDto,
+  description: 'Admin throttle (STM-24). Retry-After carries the seconds to wait.',
+})
+@ApiServiceUnavailableResponse({
+  type: AdminErrorDto,
+  description: 'UNAVAILABLE: the admin database is not configured or not reachable.',
+})
 @Controller('admin/tenants/:tenantId/memberships')
 @UseGuards(AdminThrottlerGuard, SuperAdminGuard, StepUpGuard)
 @UseFilters(AdminErrorFilter)
@@ -38,6 +76,15 @@ export class AdminMembershipController {
   constructor(private readonly admin: AdminService) {}
 
   @Post()
+  @ApiOperation({
+    summary: 'S4 grant a Merchant membership',
+    description: 'Requires a fresh D3 step-up. The tenant comes from the path and must exist.',
+  })
+  @ApiParam({ name: 'tenantId', format: 'uuid' })
+  @ApiBody({ type: AdminMembershipGrantDto })
+  @ApiOkResponse({ type: AdminMembershipViewDto })
+  @ApiNotFoundResponse({ type: AdminErrorDto, description: 'NOT_FOUND: tenant or user missing.' })
+  @ApiConflictResponse({ type: AdminErrorDto, description: 'CONFLICT: the membership exists.' })
   @AdminActionName(ADMIN_ACTIONS.membershipGrant)
   grantMembership(
     @Param('tenantId') tenantId: string,
@@ -48,6 +95,14 @@ export class AdminMembershipController {
   }
 
   @Delete(':userId')
+  @ApiOperation({
+    summary: 'S4 revoke a Merchant membership',
+    description: 'Requires a fresh D3 step-up. The row is kept and its status set, so a later grant reuses it.',
+  })
+  @ApiParam({ name: 'tenantId', format: 'uuid' })
+  @ApiParam({ name: 'userId', format: 'uuid' })
+  @ApiNoContentResponse({ description: 'Revoked. Audited as ALLOWED.' })
+  @ApiNotFoundResponse({ type: AdminErrorDto, description: 'NOT_FOUND: no such membership.' })
   @AdminActionName(ADMIN_ACTIONS.membershipRevoke)
   revokeMembership(
     @Param('tenantId') tenantId: string,
