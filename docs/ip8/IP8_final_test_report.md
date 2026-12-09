@@ -1,6 +1,7 @@
 # IP-8 final test report (plan section 10)
 
-Head under test: `99bbb81fd358d05162c2ca201706d8f70ad8dae5`, branch `feat/ip8-admin-foundation`,
+Head under test: `295818c98713b2ef82b7a244365be6e6ca133158` (the review-closure commit; this
+report and the review itself were committed in the same series), branch `feat/ip8-admin-foundation`,
 Draft PR #16. Local environment: 1 CPU, 2 GB RAM, Node 24.24.0, PostgreSQL 16.16 (unix socket in
 `/tmp/pgdata`), Flutter 3.50.2 stable.
 
