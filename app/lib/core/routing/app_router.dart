@@ -156,9 +156,8 @@ List<RouteBase> buildAppRoutes() {
     ),
     GoRoute(
       path: '/admin/tenants/:tenantId/memberships',
-      builder: (context, state) => AdminMembershipsScreen(
-        tenantId: state.pathParameters['tenantId']!,
-      ),
+      builder: (context, state) =>
+          AdminMembershipsScreen(tenantId: state.pathParameters['tenantId']!),
     ),
     GoRoute(
       path: AppRoutes.adminAudit,
