@@ -23,17 +23,40 @@
  * is a per-account attempt ceiling.
  *
  * Account-level throttling limitation (documented, not solved): because the identity bucket
- * is now global per identity, a third party who deliberately burns one account's identity
- * budget can make that account's next requests fail for the duration of the block. The block
- * is bounded (AUTH_RATE_LIMIT_IDENTITY_BLOCK_MS, 60 s by default), and the library does not
- * extend an active block on further requests, so the lockout cannot be made permanent by
- * volume. This is a deliberate trade for closing the cross-IP bypass; it is NOT protection
- * against account-lockout DoS, and no such protection is claimed here.
+ * is global per identity, a third party who deliberately burns one account's identity budget
+ * can make that account's next requests fail for the duration of the block. Each block is
+ * bounded (AUTH_RATE_LIMIT_IDENTITY_BLOCK_MS, 60 s by default) and the library does not extend
+ * an active block on further requests, so volume inside one block window cannot push its expiry
+ * out. That bound holds per block, not per attacker: when the block expires the counter is reset
+ * and the next rejected request sets a fresh 60 s block, so an attacker who keeps sending at a
+ * rate above the identity limit re-arms blocking window after window and can hold a targeted
+ * account blocked for as long as the attempts continue. Sustained periodic attempts are
+ * therefore a denial of service against one account, not a bounded one-minute inconvenience.
+ * This is a deliberate trade for closing the cross-IP bypass; it is NOT protection against
+ * account-lockout DoS, and no such protection is claimed here.
  */
+
+/**
+ * Where a route's identity bucket key comes from. This is a per-route policy decision, never a
+ * property of the request: the global JwtAuthGuard populates `req.auth` on @Public() routes too
+ * whenever a Bearer token verifies, so "the token if it is there, otherwise the body email"
+ * would let any token holder move a public credential request off the body identity and onto
+ * their own account's bucket (the N-1 bypass).
+ * - 'email': the normalized `email` field of the request body. Every public credential and code
+ *   route declares this, so a token in the header cannot redirect the attempt.
+ * - 'token': the verified `req.auth.userId`. Authenticated routes only, and never a body field.
+ * A route with no identity dimension at all (refresh, logout) declares neither.
+ */
+export type AuthIdentitySource = 'email' | 'token';
 
 export interface AuthEndpointPolicy {
   /** Requests per window for one normalized identity, counted across all client IPs. */
   readonly identity?: number;
+  /**
+   * The identity source for this route's identity bucket. Required when `identity` is set and
+   * absent when it is not; `auditAuthIdentitySources` fails the audit otherwise.
+   */
+  readonly identityFrom?: AuthIdentitySource;
   /** Requests per window for one client IP, across every identity that IP presents. */
   readonly ip: number;
 }
@@ -77,17 +100,20 @@ export const AUTH_RATE_LIMIT_MAX_IDENTITY_LENGTH = 320;
  *   an email field (a client may post one; it is ignored).
  * - password/change 5/60: authenticated, keyed by the verified token's user id (never the
  *   token, and never a body field), because each attempt costs an argon2 verification.
+ *
+ * `identityFrom` states the source for each entry instead of leaving it to request inspection:
+ * every public credential/code route is 'email', and only the authenticated route is 'token'.
  */
 export const AUTH_RATE_LIMIT_POLICY: Readonly<Record<string, AuthEndpointPolicy>> = Object.freeze({
-  register: { identity: 5, ip: 30 },
-  verifyEmail: { identity: 10, ip: 60 },
-  resendVerification: { identity: 3, ip: 10 },
-  login: { identity: 10, ip: 60 },
+  register: { identity: 5, identityFrom: 'email', ip: 30 },
+  verifyEmail: { identity: 10, identityFrom: 'email', ip: 60 },
+  resendVerification: { identity: 3, identityFrom: 'email', ip: 10 },
+  login: { identity: 10, identityFrom: 'email', ip: 60 },
   refresh: { ip: 60 },
   logout: { ip: 60 },
-  resetRequest: { identity: 3, ip: 10 },
-  resetConfirm: { identity: 10, ip: 60 },
-  changePassword: { identity: 5, ip: 60 },
+  resetRequest: { identity: 3, identityFrom: 'email', ip: 10 },
+  resetConfirm: { identity: 10, identityFrom: 'email', ip: 60 },
+  changePassword: { identity: 5, identityFrom: 'token', ip: 60 },
 });
 
 /**
@@ -104,8 +130,16 @@ export const AUTH_RATE_LIMIT_EXEMPT_ROUTES: readonly string[] = Object.freeze([
  * A handler with no explicit entry is limited by this instead of being left unlimited: a new
  * auth route is protected the moment it exists, and the route audit fails until its real policy
  * is added. The fallback is not a substitute for registering a route.
+ *
+ * Its identity source is 'email' on purpose. An unregistered route is treated as a public
+ * credential route, the source a caller cannot choose by attaching a token; a route that really
+ * needs the token identity has to declare it, which is exactly the decision the audit demands.
  */
-export const AUTH_RATE_LIMIT_FALLBACK: AuthEndpointPolicy = Object.freeze({ identity: 3, ip: 10 });
+export const AUTH_RATE_LIMIT_FALLBACK: AuthEndpointPolicy = Object.freeze({
+  identity: 3,
+  identityFrom: 'email',
+  ip: 10,
+});
 
 /** The policy for a handler; unknown handlers get the fail-closed fallback. */
 export function authPolicyFor(handlerName: string): AuthEndpointPolicy {
@@ -129,6 +163,18 @@ export function auditAuthRoutes(routes: readonly AuthRouteRef[]): AuthRouteRef[]
       AUTH_RATE_LIMIT_POLICY[route.method] === undefined &&
       !AUTH_RATE_LIMIT_EXEMPT_ROUTES.includes(`${route.controller}.${route.method}`),
   );
+}
+
+/**
+ * Policy entries whose identity dimension and identity source disagree. An identity limit with
+ * no source would charge every request to nobody, and a source with no identity limit would
+ * never be used, so both are defects rather than choices. An empty result means every entry
+ * states both or neither.
+ */
+export function auditAuthIdentitySources(): string[] {
+  return Object.entries(AUTH_RATE_LIMIT_POLICY)
+    .filter(([, policy]) => (policy.identity === undefined) !== (policy.identityFrom === undefined))
+    .map(([endpoint]) => endpoint);
 }
 
 /**
