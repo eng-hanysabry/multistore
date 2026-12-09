@@ -42,8 +42,9 @@ void main() {
     expect(find.textContaining('Active'), findsOneWidget);
   });
 
-  testWidgets('an ordinary signed-in user gets Access Denied and no call',
-      (t) async {
+  testWidgets('an ordinary signed-in user gets Access Denied and no call', (
+    t,
+  ) async {
     tall(t);
     final app = MerchantApp(role: 'CUSTOMER');
     await app.pump(t, location: '/admin');
@@ -80,8 +81,9 @@ void main() {
     expect(find.byKey(const Key('adminTenantTile_acme')), findsOneWidget);
   });
 
-  testWidgets('suspending a tenant asks for the password, then patches',
-      (t) async {
+  testWidgets('suspending a tenant asks for the password, then patches', (
+    t,
+  ) async {
     tall(t);
     final app = MerchantApp(role: 'SUPER_ADMIN');
     app.adapter.onGet('/admin/tenants', page([tenantJson()]));
