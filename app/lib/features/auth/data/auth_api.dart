@@ -48,8 +48,13 @@ class AuthApi {
       }),
     );
     // The API-reported role is authoritative: a response whose role differs
-    // from the requested mode fails closed (no silent role switch).
-    if (tokens.role != mode) throw const InvalidDataError();
+    // from the requested mode fails closed (no silent role switch). The one
+    // server-assigned exception is SUPER_ADMIN (IP-8): the API answers with it
+    // for a flagged account whatever mode was requested, so it is accepted
+    // here and never inferred from the request.
+    if (tokens.role != mode && tokens.role != AuthRole.superAdmin) {
+      throw const InvalidDataError();
+    }
     return tokens;
   }
 
