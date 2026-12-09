@@ -3,6 +3,7 @@ import { NestFactory } from '@nestjs/core';
 import argon2 from 'argon2';
 import request from 'supertest';
 import { AppModule } from '../../src/app.module';
+import { JwtAccessTokenSigner } from '../../src/modules/auth/infrastructure/jwt-access-token-signer';
 import { configureApp } from '../../src/common/http/configure-app';
 import { applyMigration, appDatabaseUrl, seedId, setupDatabase, superClient } from './harness';
 
@@ -444,5 +445,79 @@ describe('IP-8 admin authorization boundary (6.6, 19.4)', () => {
     // S6 is not an audited action (spec 19.3).
     const rows = await auditRows();
     expect(rows.some((r) => String(r['action']).includes('STATUS'))).toBe(false);
+  }, 30_000);
+});
+
+/**
+ * Review MEDIUM-1, part 2 (docs/ip8/IP8_security_review.md): the two guarantees the plan's
+ * Batch 1 asked to see tested, over real HTTP against real PostgreSQL.
+ *
+ * 1. An unexpected failure inside an operation produces a FAILED audit row in its own
+ *    transaction, after the rollback removed everything the first transaction wrote.
+ * 2. A privileged change cannot commit without its audit row. When the audit insert fails, the
+ *    tenant row is not written and the caller gets 503, not a silent success.
+ *
+ * The audit sink is broken the way a real outage breaks it, by revoking the grant the admin
+ * credential needs, and the grant is restored in a finally so a failed assertion cannot leave the
+ * database altered for the next test.
+ */
+describe('IP-8 audit sink failure and rollback (review MEDIUM-1)', () => {
+  const grant = (sql: string) => su((c) => c.query(sql));
+
+  /**
+   * A real SUPER_ADMIN session, minted directly instead of through /auth/login: the login
+   * limiter is deliberately tight and this block must not depend on how many logins the cases
+   * above it happened to spend.
+   */
+  const adminToken = async (): Promise<string> => {
+    const sid = seedId(970);
+    await su((c) =>
+      c.query(
+        "INSERT INTO sessions (id, user_id, expires_at, mode) VALUES ($1,$2, now() + interval '1 hour', 'SUPER_ADMIN')",
+        [sid, ADMIN_ID],
+      ),
+    );
+    return new JwtAccessTokenSigner(JWT_SECRET).sign(ADMIN_ID, 'SUPER_ADMIN' as never, sid);
+  };
+
+  it('a failed operation writes one FAILED audit row and leaves no tenant behind', async () => {
+    const token = await adminToken();
+    await grant('REVOKE INSERT ON tenants FROM multistore_admin');
+    try {
+      const res = await http()
+        .post('/admin/tenants')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ code: 'rollback-store', name: 'Rollback Store' })
+        .expect(503);
+      expect(res.body.code).toBe('UNAVAILABLE');
+    } finally {
+      await grant('GRANT INSERT ON tenants TO multistore_admin');
+    }
+    const tenants = await su(async (c) => (await c.query('SELECT code FROM tenants')).rows);
+    expect(tenants).toEqual([]);
+    const rows = await auditRows();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.['action']).toBe('ADMIN_TENANT_CREATE');
+    expect(rows[0]?.['outcome']).toBe('FAILED');
+    expect(rows[0]?.['actor_user_id']).toBe(ADMIN_ID);
+  }, 30_000);
+
+  it('a failed audit insert stops the privileged change from committing', async () => {
+    const token = await adminToken();
+    await grant('REVOKE INSERT ON audit_log FROM multistore_admin');
+    try {
+      const res = await http()
+        .post('/admin/tenants')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ code: 'unaudited-store', name: 'Unaudited Store' })
+        .expect(503);
+      expect(res.body.code).toBe('UNAVAILABLE');
+    } finally {
+      await grant('GRANT INSERT ON audit_log TO multistore_admin');
+    }
+    // The change is rolled back with the audit row: nothing committed, nothing written.
+    const tenants = await su(async (c) => (await c.query('SELECT code FROM tenants')).rows);
+    expect(tenants).toEqual([]);
+    expect(await auditRows()).toEqual([]);
   }, 30_000);
 });
