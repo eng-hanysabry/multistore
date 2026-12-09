@@ -150,13 +150,37 @@ merchant_access and core; 161 and 125 in auth and tool; 196 in admin, catalog an
 failure in any batch. This is local evidence only; the branch CI has not run on these
 commits yet because nothing is pushed.
 
+## CI repair after the first push (format and coverage)
+
+The first app workflow run on this branch failed twice, both times on a project
+gate rather than on behaviour:
+
+1. `dart format --set-exit-if-changed .` (run 48335656610, step 8). The local
+   gate had run analyze, the tests, the boundary check and the l10n parity check
+   but never the formatter. `dart format .` reformatted 17 admin files (8 lib, 9
+   test); nothing but whitespace and line wrapping changed. After it, analyze was
+   clean and the admin and auth tests passed, and the 17 files were pushed.
+2. `Coverage gate (91.5% of instrumented lines)` (run 48336867851, step 14):
+   line coverage 90.55% (6612/7302), 70 covered lines short. The gate was green
+   on the Phase 3 head, so the shortfall came from the new admin files.
+
+The gap was closed with behaviour tests, not with threshold changes and not with
+tests that only touch lines:
+
+| File | What it covers |
+| --- | --- |
+| `test/features/admin/presentation/admin_flows_test.dart` | S1 load more and the last-page cursor; S3 with a refused step-up (no write follows) and with the five-minute window expiring mid-write (the dialog asks again, the second write lands); an empty password refused inside the dialog; S5 outcome filter round trip and paging; a refused audit read becoming Access Denied with no further call; S4 refused step-up, refused revoke and an empty user id; the audit and membership screens in Arabic RTL |
+| `test/features/admin/application/admin_providers_test.dart` | the notifiers on their own: paging, a failed page keeping the rows, a duplicate load more ignored, Access Denied on a refused list, audit filters carried into load more, S6 unavailable then recovered, step-up refusal, status replace, create prepend, refused grant and revoke, and a second write refused while one is in flight |
+| `test/features/admin/presentation/admin_error_text_test.dart` | all twelve failure kinds in English and Arabic, each with its own text and no server message leaked |
+
+Executed after the repair: `dart format --set-exit-if-changed .` 280 files 0
+changed; `flutter analyze --fatal-warnings --fatal-infos` no issues; `flutter
+test test/features/admin` 80 tests pass (51 before); `dart run
+tool/check_boundaries.dart` 274 files 0 violations; `dart run
+tool/check_l10n_parity.dart` 409 keys 0 mismatches. Uncovered lines in the admin
+files themselves fell from 117 to 39 on the admin-only coverage run.
+
 ## Remaining
 
-1. The push to `feat/ip8-admin-foundation` (commit-per-file discipline plus the git-tree blob
-   verification) and the PR #16 body update describing Phase 4.
-2. S7 (Gmail OAuth start) stays out until the product decision on it is made. S7 (Gmail OAuth start) stays out until the product decision on
-   it is made.
-2. Widget tests per screen in both locales, including loading, empty, error, denied and
-   step-up paths, and RTL assertions.
-3. Push to `feat/ip8-admin-foundation` with the commit-per-file discipline and the git-tree
-   blob verification, then the PR #16 body update describing Phase 4.
+1. S7 (Gmail OAuth start) stays out until the product decision on it is made.
+2. Phase 5 (documentation and evidence reconciliation) has not been started.
