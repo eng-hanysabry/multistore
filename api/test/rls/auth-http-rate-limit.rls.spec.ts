@@ -9,15 +9,21 @@ import { applyMigration, appDatabaseUrl, seedId, setupDatabase, superClient } fr
 /**
  * G-12: rate limiting on the auth endpoints over real HTTP against the real Nest application,
  * the real AuthThrottlerGuard and real PostgreSQL with RLS on — not configuration unit tests.
- * The limits themselves are the production policy table (login 5/20 per minute, and so on);
- * only the window and block durations are shortened through AUTH_RATE_LIMIT_* so no test
+ * The limits are the production policy table (login identity 10 / ip 60 per minute, and so
+ * on); only the window and block durations are shortened through AUTH_RATE_LIMIT_* so no test
  * waits on the production TTL. Each boot gets a fresh in-memory throttler storage.
+ *
+ * The buckets are independent: the identity bucket is the normalized identity alone (no client
+ * IP in it) and the ip bucket is the client IP alone. The cases below prove that from both
+ * directions over HTTP, including the cross-origin bypass the composite key used to allow.
  */
 
 const JWT_SECRET = 'auth-rate-limit-spec-secret-0123456789ab';
 
 const USER_ID = seedId(8100);
+const OTHER_USER_ID = seedId(8101);
 const EXISTING_EMAIL = 'rl-existing@example.com';
+const OTHER_EMAIL = 'rl-other@example.com';
 const PASSWORD = 'correct-horse-battery-staple';
 
 let app: INestApplication;
@@ -50,6 +56,9 @@ const boot = async (options: BootOptions = {}): Promise<void> => {
 const login = (email: string, password = 'wrong-password') =>
   http().post('/auth/login').send({ email, password });
 
+const loginFrom = (clientIp: string, email: string, password = 'wrong-password') =>
+  http().post('/auth/login').set('X-Vercel-Forwarded-For', clientIp).send({ email, password });
+
 const expect429 = (res: request.Response): void => {
   expect(res.status).toBe(429);
   const retryAfter = Number(res.headers['retry-after']);
@@ -81,8 +90,8 @@ beforeEach(async () => {
       'TRUNCATE tenants, users, memberships, auth_codes, sessions, refresh_tokens, audit_log, email_outbox CASCADE',
     );
     await c.query(
-      "INSERT INTO users (id, email, password_hash, status) VALUES ($1,$2,$3,'ACTIVE')",
-      [USER_ID, EXISTING_EMAIL, passwordHash],
+      "INSERT INTO users (id, email, password_hash, status) VALUES ($1,$2,$3,'ACTIVE'), ($4,$5,$3,'ACTIVE')",
+      [USER_ID, EXISTING_EMAIL, passwordHash, OTHER_USER_ID, OTHER_EMAIL],
     );
   } finally {
     await c.end();
@@ -101,6 +110,7 @@ describe('G-12: auth endpoints are rate limited over HTTP', () => {
       // Below the limit the request reaches the handler: a wrong password is the normal 401.
       expect(res.status).toBe(401);
       expect(res.body).toMatchObject({ code: 'INVALID_CREDENTIALS' });
+      // login: identity 10 per window, ip 60 per window.
       expect(res.headers['x-ratelimit-limit']).toBe('10');
       expect(res.headers['x-ratelimit-limit-ip']).toBe('60');
     }
@@ -126,6 +136,11 @@ describe('G-12: auth endpoints are rate limited over HTTP', () => {
     expect429(unknownBlocked);
     expect(existingBlocked.body.code).toBe(unknownBlocked.body.code);
     expect(existingBlocked.body.message).toBe(unknownBlocked.body.message);
+    // Same headers too, so the rate-limit answer itself is not an enumeration oracle.
+    expect(existingBlocked.headers['x-ratelimit-limit']).toBe(
+      unknownBlocked.headers['x-ratelimit-limit'],
+    );
+    expect(existingBlocked.headers['retry-after']).toBeDefined();
   });
 
   it('identity normalization blocks casing and whitespace variants of the same address', async () => {
@@ -200,25 +215,189 @@ describe('G-12: auth endpoints are rate limited over HTTP', () => {
     expect(afterBlock.status).toBe(200);
   });
 
-  it('in vercel mode the leftmost x-vercel-forwarded-for is the client, and each client has its own bucket', async () => {
+  it('keeps one identity budget across client origins: a new IP does not reset it', async () => {
     await boot({ trustedProxy: 'vercel' });
+    // Ten attempts against one account, each from a different edge-reported client.
+    for (let i = 0; i < 10; i += 1) {
+      const res = await loginFrom(`203.0.113.${i + 1}`, 'rl-vercel@example.com');
+      expect(res.status).toBe(401);
+    }
+    // An eleventh attempt from an origin that has never been seen is still rejected: the
+    // identity bucket carries no IP, so rotating origins buys nothing.
+    expect429(await loginFrom('203.0.113.200', 'rl-vercel@example.com'));
+    // The same new origin with a different identity is fine, so the rejection above came from
+    // the identity bucket, not from the ip bucket of that origin.
+    const otherIdentity = await loginFrom('203.0.113.201', 'rl-vercel-other@example.com');
+    expect(otherIdentity.status).toBe(401);
+  });
+
+  it('reports the identity bucket when the identity bucket is what limited', async () => {
+    await boot({ windowMs: 5000, identityBlockMs: 8000, ipBlockMs: 1000 });
+    for (let i = 0; i < 10; i += 1) await login('rl-identity-429@example.com');
+    const blocked = await login('rl-identity-429@example.com');
+    expect429(blocked);
+    // login identity limit 10; the block is the 8 s identity block, not the 1 s ip block.
+    expect(blocked.headers['x-ratelimit-limit']).toBe('10');
+    expect(blocked.headers['x-ratelimit-remaining']).toBe('0');
+    const retryAfter = Number(blocked.headers['retry-after']);
+    expect(retryAfter).toBeGreaterThanOrEqual(7);
+    expect(retryAfter).toBeLessThanOrEqual(8);
+  });
+
+  it('reports the ip bucket when the ip bucket is what limited', async () => {
+    await boot({ windowMs: 5000, identityBlockMs: 8000, ipBlockMs: 1000 });
+    // login ip limit 60: 60 distinct identities from one origin pass, the 61st is the ip 429.
+    for (let i = 0; i < 60; i += 1) {
+      const res = await login(`rl-ip-429-${i}@example.com`);
+      expect(res.status).toBe(401);
+    }
+    const blocked = await login('rl-ip-429-60@example.com');
+    expect429(blocked);
+    expect(blocked.headers['x-ratelimit-limit']).toBe('60');
+    expect(blocked.headers['x-ratelimit-remaining']).toBe('0');
+    // The 1 s ip block, not the 8 s identity block.
+    expect(Number(blocked.headers['retry-after'])).toBeLessThanOrEqual(1);
+  });
+
+  it('releases the identity block after the configured duration', async () => {
+    await boot({ windowMs: 5000, identityBlockMs: 400 });
+    for (let i = 0; i < 10; i += 1) await login('rl-block-expiry@example.com');
+    expect429(await login('rl-block-expiry@example.com'));
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    // Same account, same origin: the block expired, so the request reaches the handler again.
+    const afterBlock = await login('rl-block-expiry@example.com');
+    expect(afterBlock.status).toBe(401);
+  });
+
+  it('refresh is ip-only: an email in the body never creates an identity bucket', async () => {
+    await boot({ trustedProxy: 'vercel' });
+    const token = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
+    // The DTO whitelist rejects the unknown email field (400), but the guard runs first: only
+    // the ip bucket was consulted, which is what the headers show.
+    const one = await http()
+      .post('/auth/refresh')
+      .send({ refreshToken: token, email: 'rl-r@example.com' });
+    expect(one.status).toBe(400);
+    expect(one.headers['x-ratelimit-limit-ip']).toBe('60');
+    expect(one.headers['x-ratelimit-limit']).toBeUndefined();
+
+    // 60 requests carrying the SAME email, each from a different origin: every one is answered
+    // 400, never 429. A 60-per-window identity bucket would have blocked the 61st; that one
+    // arrives from a brand-new origin with a full ip budget, so a 400 there proves the identity
+    // bucket never existed for this route.
+    for (let i = 0; i < 60; i += 1) {
+      const res = await http()
+        .post('/auth/refresh')
+        .set('X-Vercel-Forwarded-For', `198.18.0.${i + 1}`)
+        .send({ refreshToken: token, email: 'rl-refresh-same@example.com' });
+      expect(res.status).toBe(400);
+    }
+    const afterSixty = await http()
+      .post('/auth/refresh')
+      .set('X-Vercel-Forwarded-For', '198.18.0.200')
+      .send({ refreshToken: token, email: 'rl-refresh-same@example.com' });
+    expect(afterSixty.status).toBe(400);
+  });
+
+  it('logout is ip-only and its ip bucket still applies', async () => {
+    await boot();
+    const token = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
+    // A body email on this route is rejected by the DTO (400) and, more importantly, never
+    // becomes an identity: the only limiter headers present are the ip bucket's.
+    const withEmail = await http()
+      .post('/auth/logout')
+      .send({ refreshToken: token, email: 'rl-out@example.com' });
+    expect(withEmail.status).toBe(400);
+    expect(withEmail.headers['x-ratelimit-limit-ip']).toBe('60');
+    expect(withEmail.headers['x-ratelimit-limit']).toBeUndefined();
+
+    // logout ip limit 60, no identity bucket: the 59 remaining requests succeed and the 61st
+    // hit on this origin is the ip 429.
+    for (let i = 0; i < 59; i += 1) {
+      const res = await http().post('/auth/logout').send({ refreshToken: token });
+      expect(res.status).toBe(204);
+    }
+    const blocked = await http().post('/auth/logout').send({ refreshToken: token });
+    expect429(blocked);
+    expect(blocked.headers['x-ratelimit-limit']).toBe('60');
+  });
+
+  it('keys password/change on the verified token user id, not on a body email', async () => {
+    await boot();
+    const signedIn = await login(EXISTING_EMAIL, PASSWORD);
+    expect(signedIn.status).toBe(200);
+    const accessToken = signedIn.body.accessToken as string;
+    expect(accessToken).toBeTruthy();
+
+    // Five attempts, each claiming a different body email. The bucket is the verified user, so
+    // the sixth is rejected even though its body email has never been seen.
+    for (let i = 0; i < 5; i += 1) {
+      const res = await http()
+        .post('/auth/password/change')
+        .set('Authorization', `Bearer ${accessToken}`)
+        .send({
+          email: `rl-claim-${i}@example.com`,
+          currentPassword: 'wrong-current',
+          newPassword: 'another-long-password',
+        });
+      expect(res.status).not.toBe(429);
+    }
+    const blocked = await http()
+      .post('/auth/password/change')
+      .set('Authorization', `Bearer ${accessToken}`)
+      .send({
+        email: 'rl-claim-fresh@example.com',
+        currentPassword: 'wrong-current',
+        newPassword: 'another-long-password',
+      });
+    expect429(blocked);
+
+    // Another verified user is unaffected by that bucket.
+    const other = await login(OTHER_EMAIL, PASSWORD);
+    const otherChange = await http()
+      .post('/auth/password/change')
+      .set('Authorization', `Bearer ${other.body.accessToken as string}`)
+      .send({ currentPassword: 'wrong-current', newPassword: 'another-long-password' });
+    expect(otherChange.status).not.toBe(429);
+  });
+
+  it('in vercel mode the leftmost x-vercel-forwarded-for is the client, and a malformed header falls back to the socket', async () => {
+    await boot({ trustedProxy: 'vercel', windowMs: 5000, ipBlockMs: 5000 });
+    // password/reset-request: identity 3, ip 10. Distinct identities keep the identity bucket
+    // at one hit each, so only the ip bucket can trip.
     for (let i = 0; i < 10; i += 1) {
       const res = await http()
-        .post('/auth/login')
+        .post('/auth/password/reset-request')
         .set('X-Vercel-Forwarded-For', '203.0.113.10, 10.0.0.1')
-        .send({ email: 'rl-vercel@example.com', password: 'wrong-password' });
-      expect(res.status).toBe(401);
+        .send({ email: `rl-vercel-ip-${i}@example.com` });
+      expect(res.status).toBe(200);
+    }
+    // Same edge client, different proxy hop: same bucket.
+    expect429(
+      await http()
+        .post('/auth/password/reset-request')
+        .set('X-Vercel-Forwarded-For', '203.0.113.10, 10.0.0.2')
+        .send({ email: 'rl-vercel-ip-10@example.com' }),
+    );
+    // A different edge client has its own bucket.
+    const otherClient = await http()
+      .post('/auth/password/reset-request')
+      .set('X-Vercel-Forwarded-For', '203.0.113.11')
+      .send({ email: 'rl-vercel-ip-11@example.com' });
+    expect(otherClient.status).toBe(200);
+
+    // A malformed header falls back to the socket IP, so garbage cannot mint a fresh bucket.
+    for (let i = 0; i < 10; i += 1) {
+      await http()
+        .post('/auth/password/reset-request')
+        .set('X-Vercel-Forwarded-For', 'not-an-ip')
+        .send({ email: `rl-garbage-${i}@example.com` });
     }
     expect429(
       await http()
-        .post('/auth/login')
-        .set('X-Vercel-Forwarded-For', '203.0.113.10, 10.0.0.2')
-        .send({ email: 'rl-vercel@example.com', password: 'wrong-password' }),
+        .post('/auth/password/reset-request')
+        .set('X-Vercel-Forwarded-For', 'also-not-an-ip')
+        .send({ email: 'rl-garbage-final@example.com' }),
     );
-    const otherClient = await http()
-      .post('/auth/login')
-      .set('X-Vercel-Forwarded-For', '203.0.113.11')
-      .send({ email: 'rl-vercel@example.com', password: 'wrong-password' });
-    expect(otherClient.status).toBe(401);
   });
 });
