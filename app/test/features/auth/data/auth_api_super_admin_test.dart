@@ -53,13 +53,16 @@ void main() {
     expect(result.role, AuthRole.superAdmin);
   });
 
-  test('a CUSTOMER request answered with MERCHANT still fails closed', () async {
-    adapter.onPost('/auth/login', FakeResponse(200, tokens('MERCHANT')));
-    await expectLater(
-      api.login(email: 'a@b.co', password: 'password123'),
-      throwsA(isA<InvalidDataError>()),
-    );
-  });
+  test(
+    'a CUSTOMER request answered with MERCHANT still fails closed',
+    () async {
+      adapter.onPost('/auth/login', FakeResponse(200, tokens('MERCHANT')));
+      await expectLater(
+        api.login(email: 'a@b.co', password: 'password123'),
+        throwsA(isA<InvalidDataError>()),
+      );
+    },
+  );
 
   test('an unknown role is rejected at parse time', () async {
     adapter.onPost('/auth/login', FakeResponse(200, tokens('ROOT')));
