@@ -18,8 +18,8 @@ executed locally, the row says so and names the exact remaining verification.
 | 5 | Migration lint | `npm run lint:migrations` | 0 violations | "7 sql files, 154 source files, 0 violations" | PASS (exit 0) | local |
 | 6 | Contract | `npm run contract:check` | up to date | "contracts/openapi.json is up to date" | PASS (exit 0) | local |
 | 7 | Full suite | `npm run test:all` | all suites pass | **56 suites / 751 tests passed** | PASS (exit 0) | local |
-| 8 | Unit only | `npm test` | all pass | 32 suites / 405 tests | PASS (exit 0) | local |
-| 9 | RLS | `npm run test:rls` | all pass against PostgreSQL | **24 suites / 346 tests passed** | PASS (exit 0) | local |
+| 8 | Unit only | `npm test` | all pass | **33 suites / 409 tests** | PASS (exit 0) | local |
+| 9 | RLS | `npm run test:rls` | all pass against PostgreSQL | **26 suites / 354 tests passed** (25/353 with the 62-second cache-window spec excluded from the batched run, then that spec run on its own: 1/1) | PASS (exit 0) | local |
 | 10 | Coverage | part of `test:all` | thresholds 80/70/80/80 | statements **94.49%**, branches **85.92%**, functions **95.18%**, lines **96.14%** | PASS | local |
 | 11 | Admin authorization | `test/rls/admin-http.rls.spec.ts`, `test/rls/admin-route-protection.rls.spec.ts` | refusals and admissions per route | 11 + 9 cases pass | PASS | local, in `test:all` |
 | 12 | Audit | same suites, audit assertions per call | one row per call | pass | PASS | local, in `test:all` |
@@ -96,10 +96,33 @@ either job is in a skipped state. Per-test visibility in CI is suite-level, not 
 | Local single-command `flutter test --coverage` | 1 CPU / 2 GB sandbox, per-command limit | CI step 13 on 99bbb81 succeeded |
 | `merchant_access` and `merchant_media` Flutter batches locally | same limit | covered by CI's full suite |
 | STM-15, STM-17, STM-18 case-by-case | not re-derived in this pass | their suites pass in CI and locally |
-| ADM-06 60-second bound | not measured | needs a timed end-to-end check against a deployed environment |
+| ADM-06 60-second bound | measured on a local instance only (`test/rls/admin-tenant-cache.rls.spec.ts`: 200 immediately after suspension, 404 after 61 s), not against a deployed environment | a timed check against a deployment |
+| Coverage re-measurement after the review-closure tests | the combined `--coverage` run over 58 suites exceeded this sandbox's per-command time limit once the 62-second cache spec was included; the numbers in row 10 are the last complete measurement, before the 12 tests added here | CI's `test:all` job measures coverage on this head |
 | Any production or deployed-environment check | nothing was deployed | separate from IP-8 |
 
 ## 6. What this report does not do
 
 It does not close a gate. G-12, G-16 and G-23 stay OPEN with `AVAILABLE EVIDENCE — PENDING
 SIGN-OFF`, and the independent review (Phase 7) is not performed here.
+
+## 7. Independent review findings and resolutions
+
+The review is committed verbatim as `docs/ip8/IP8_security_review.md`. It found no blocker and no
+high-severity defect. This section is the resolution record for every finding it raised.
+
+| Finding | Severity | What I did | State |
+| --- | --- | --- | --- |
+| MEDIUM-1: the audit-failure, rollback and cache-consistency tests the plan requires do not exist | MEDIUM | Added all three categories. (1) `api/test/unit/admin-audit-writer.spec.ts`: `write` propagates so the caller transaction aborts; `recordOutsideTransaction` resolves and logs exactly once on a failed insert, on a failed transaction, and carries only action + outcome in the log. (2) `api/test/rls/admin-http.rls.spec.ts` gains two cases: a FAILED audit row is actually produced when the operation itself fails (tenant INSERT revoked, 503 `UNAVAILABLE`, no tenant row, exactly one FAILED row); and a failed audit insert stops the privileged change from committing (audit INSERT revoked, 503, no tenant row, no audit row). (3) `api/test/rls/admin-tenant-cache.rls.spec.ts` asserts the cache window the reviewer measured: 200 immediately after S3 suspends the tenant, 404 after 61 s. Executed locally: 4 + 2 + 1 tests, all pass. | CLOSED |
+| LOW-1: the contract says 204 for S4 revoke, the route answers 200 with a body | LOW | Followed the instruction to make the contract match the implementation, not the reverse: `admin-membership.controller.ts` now documents `@ApiOkResponse({ type: AdminMembershipViewDto })` instead of `@ApiNoContentResponse`, and `contracts/openapi.json` was regenerated. `npm run contract:check` passes (exit 0). The Flutter contract test (`app/test/features/catalog/data/openapi_contract_test.dart`, 5 tests) passes. The app's `deleteNoContent` call still works because the body is optional to it; it was left as-is rather than changed in the same pass. | CLOSED |
+| LOW-2: two documentation statements contradict the implementation | LOW | `docs/ip8/IP8_admin_module.md` now says a revoked or expired session answers `403 FORBIDDEN` (`session_not_active`) and only a missing or unverifiable token is a 401 from the global guard; the `401`/`or 401 when the session is gone` sentences are gone. The OpenAPI `message` field description in `admin-dto.ts` now describes fixed human-readable text with the reason kept to the audit row. | CLOSED |
+| LOW-3: the privileged role holds grants no IP-8 operation uses | LOW | New migration `api/prisma/migrations/20261209190000_ip8_admin_least_privilege/migration.sql` revokes `DELETE` on `memberships` and `SELECT` on `categories`, `products`, `media_assets`, `store_branding`, `favorites`. No grant turned out to be needed by an S1-S6 path: the admin repository touches only `tenants`, `users` (four columns), `memberships`, `audit_log` and `admin_step_up`. New suite `api/test/rls/admin-grants.rls.spec.ts` asserts the exact grant set, the `users` column restriction, that `DELETE FROM memberships` is refused with `42501` while `UPDATE ... SET status = 'REVOKED'` still works, that the five tables are unreadable, and that the routes' own reads and audit write still work. All RLS suites pass with the migration applied. | CLOSED |
+| LOW-4: anonymous traffic to `/admin/*` is not throttled, and the policy comment claims the ip bucket bounds it | LOW | Took the reviewer's second option: corrected the comment. `admin-rate-limit-policy.ts` now states that the ip bucket bounds attributable traffic only, that the global `JwtAuthGuard` answers an unauthenticated request 401 before the limiter runs, and that anonymous probing is bounded only by what the deployment puts in front of the API. Recorded as an open limitation, not as covered. No production behaviour changed. | CLOSED as a documentation fix; the underlying limitation is recorded below |
+| GAP-1: S7 (Gmail OAuth start) is not implemented | GAP | Not implemented. It is pending the user's product decision on what the OAuth start endpoint should do for a Super Admin, and the milestone does not declare it. | OPEN, awaiting a product decision |
+
+What stays open after this pass:
+
+- S7 (Gmail OAuth start), as above. S6 reports Gmail state without calling it, and no route starts
+  a Gmail authorization.
+- Anonymous throttling of `/admin/*` (LOW-4): the limitation is now documented in the code and
+  here. Closing it means registering a throttler as an `APP_GUARD` ahead of the auth guard, which
+  changes the behaviour of every route in the API and is not part of this milestone.
