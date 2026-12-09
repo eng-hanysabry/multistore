@@ -401,3 +401,98 @@ describe('G-12: auth endpoints are rate limited over HTTP', () => {
     );
   });
 });
+
+describe('G-12: the identity source is the route policy, not the token in the header', () => {
+  /** The N-1 bypass shape: a @Public credential route carrying a valid Bearer token. */
+  const loginWithToken = (token: string, email: string, password = 'wrong-password') =>
+    http().post('/auth/login').set('Authorization', `Bearer ${token}`).send({ email, password });
+
+  it('a valid token cannot move a login attempt off the target address bucket', async () => {
+    await boot();
+    const attacker = await login(EXISTING_EMAIL, PASSWORD);
+    expect(attacker.status).toBe(200);
+    const accessToken = attacker.body.accessToken as string;
+
+    // Ten attempts on another account's address, every one carrying the attacker's valid token.
+    // Before the fix these were charged to user:<attacker> and the target's bucket stayed empty.
+    for (let i = 0; i < 10; i += 1) {
+      const res = await loginWithToken(accessToken, OTHER_EMAIL);
+      expect(res.status).toBe(401);
+      expect(res.body).toMatchObject({ code: 'INVALID_CREDENTIALS' });
+      // login identity limit 10: the request was counted in the address's identity bucket.
+      expect(res.headers['x-ratelimit-limit']).toBe('10');
+    }
+    expect429(await loginWithToken(accessToken, OTHER_EMAIL));
+
+    // The block is on the target address, not on the attacker's own account: a login for the
+    // attacker's address still reaches the handler and answers 401.
+    const attackerStillServed = await login(EXISTING_EMAIL, 'wrong-password');
+    expect(attackerStillServed.status).toBe(401);
+  });
+
+  it('rotating valid tokens does not buy a fresh bucket for the same target address', async () => {
+    await boot();
+    const first = (await login(EXISTING_EMAIL, PASSWORD)).body.accessToken as string;
+    const second = (await login(OTHER_EMAIL, PASSWORD)).body.accessToken as string;
+    const target = 'rl-token-target@example.com';
+    for (let i = 0; i < 10; i += 1) {
+      const res = await loginWithToken(i % 2 === 0 ? first : second, target);
+      expect(res.status).toBe(401);
+    }
+    // A third valid token is still the same address bucket.
+    expect429(await loginWithToken(first, target));
+  });
+
+  it('verify-email and password/reset-confirm cannot be bypassed with a valid token', async () => {
+    await boot();
+    const accessToken = (await login(EXISTING_EMAIL, PASSWORD)).body.accessToken as string;
+
+    const verify = () =>
+      http()
+        .post('/auth/verify-email')
+        .set('Authorization', `Bearer ${accessToken}`)
+        .send({ email: 'rl-token-verify@example.com', code: '000000' });
+    for (let i = 0; i < 10; i += 1) expect((await verify()).status).not.toBe(429);
+    expect429(await verify());
+
+    const confirm = () =>
+      http()
+        .post('/auth/password/reset-confirm')
+        .set('Authorization', `Bearer ${accessToken}`)
+        .send({
+          email: 'rl-token-reset@example.com',
+          code: '000000',
+          newPassword: 'another-long-password',
+        });
+    for (let i = 0; i < 10; i += 1) expect((await confirm()).status).not.toBe(429);
+    expect429(await confirm());
+  });
+
+  it('password/change still uses the verified user id, so its own bucket fills before the ip bucket', async () => {
+    await boot();
+    const accessToken = (await login(EXISTING_EMAIL, PASSWORD)).body.accessToken as string;
+    // Five attempts (identity limit 5), each with a different body email: all counted on the
+    // token's user id, so the sixth is the identity 429 with the identity limit in the header.
+    for (let i = 0; i < 5; i += 1) {
+      const res = await http()
+        .post('/auth/password/change')
+        .set('Authorization', `Bearer ${accessToken}`)
+        .send({
+          email: `rl-token-change-${i}@example.com`,
+          currentPassword: 'wrong-current',
+          newPassword: 'another-long-password',
+        });
+      expect(res.status).not.toBe(429);
+    }
+    const blocked = await http()
+      .post('/auth/password/change')
+      .set('Authorization', `Bearer ${accessToken}`)
+      .send({
+        email: 'rl-token-change-fresh@example.com',
+        currentPassword: 'wrong-current',
+        newPassword: 'another-long-password',
+      });
+    expect429(blocked);
+    expect(blocked.headers['x-ratelimit-limit']).toBe('5');
+  });
+});
