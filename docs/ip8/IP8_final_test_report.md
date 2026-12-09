@@ -1,7 +1,8 @@
 # IP-8 final test report (plan section 10)
 
-Head under test: `295818c98713b2ef82b7a244365be6e6ca133158` (the review-closure commit; this
-report and the review itself were committed in the same series), branch `feat/ip8-admin-foundation`,
+Head under test: `fe9272c41f6cf4fd9abf5034097cec16cca35c6f` (the last commit that changes code,
+tests or the review document; this report is committed on top of it, and the doc-only commit
+re-runs the same two workflows), branch `feat/ip8-admin-foundation`,
 Draft PR #16. Local environment: 1 CPU, 2 GB RAM, Node 24.24.0, PostgreSQL 16.16 (unix socket in
 `/tmp/pgdata`), Flutter 3.50.2 stable.
 
@@ -82,12 +83,16 @@ the files so each claim can be traced.
 
 | Workflow | Head | Result | Link |
 | --- | --- | --- | --- |
-| api | 99bbb81 | SUCCESS — format:check, lint, typecheck, build, lint:migrations, contract:check, `test:all` against a `postgres:16` service | https://github.com/eng-hanysabry/multistore/actions/runs/48345671465 |
-| app | 99bbb81 | SUCCESS — gen-l10n, format, analyze, boundaries, dependencies, l10n parity, `flutter test --coverage`, coverage gate (91.5%), release APK build, artifact upload | https://github.com/eng-hanysabry/multistore/actions/runs/48345671506 |
+| api | `fe9272c41f6cf4fd9abf5034097cec16cca35c6f` | SUCCESS — format:check, lint, typecheck, build, lint:migrations, contract:check, unit + isolation + RLS tests with the coverage gate, against a `postgres:16` service | https://github.com/eng-hanysabry/multistore/actions/runs/48359402196 |
+| app | `fe9272c41f6cf4fd9abf5034097cec16cca35c6f` | SUCCESS — gen-l10n, format, analyze, boundaries, dependencies, l10n parity, `flutter test --coverage`, coverage gate (91.5%), release APK build, artifact upload | https://github.com/eng-hanysabry/multistore/actions/runs/48359402467 |
 
 The PR touches `api/**`, `app/**` and `contracts/**`, so both path-gated jobs ran rather than
 being skipped: the `changes` job reported relevant changes in both workflows, and no step in
 either job is in a skipped state. Per-test visibility in CI is suite-level, not per case.
+
+Earlier heads in this series, for the record: `99bbb81` (api runs/48345671465, app
+runs/48345671506), `4c8260e` (runs/48350247820, runs/48350247897), `4edfbb3`
+(runs/48356306548, runs/48356306454).
 
 ## 5. Not run
 
@@ -118,6 +123,8 @@ high-severity defect. This section is the resolution record for every finding it
 | LOW-2: two documentation statements contradict the implementation | LOW | `docs/ip8/IP8_admin_module.md` now says a revoked or expired session answers `403 FORBIDDEN` (`session_not_active`) and only a missing or unverifiable token is a 401 from the global guard; the `401`/`or 401 when the session is gone` sentences are gone. The OpenAPI `message` field description in `admin-dto.ts` now describes fixed human-readable text with the reason kept to the audit row. | CLOSED |
 | LOW-3: the privileged role holds grants no IP-8 operation uses | LOW | New migration `api/prisma/migrations/20261209190000_ip8_admin_least_privilege/migration.sql` revokes `DELETE` on `memberships` and `SELECT` on `categories`, `products`, `media_assets`, `store_branding`, `favorites`. No grant turned out to be needed by an S1-S6 path: the admin repository touches only `tenants`, `users` (four columns), `memberships`, `audit_log` and `admin_step_up`. New suite `api/test/rls/admin-grants.rls.spec.ts` asserts the exact grant set, the `users` column restriction, that `DELETE FROM memberships` is refused with `42501` while `UPDATE ... SET status = 'REVOKED'` still works, that the five tables are unreadable, and that the routes' own reads and audit write still work. All RLS suites pass with the migration applied. | CLOSED |
 | LOW-4: anonymous traffic to `/admin/*` is not throttled, and the policy comment claims the ip bucket bounds it | LOW | Took the reviewer's second option: corrected the comment. `admin-rate-limit-policy.ts` now states that the ip bucket bounds attributable traffic only, that the global `JwtAuthGuard` answers an unauthenticated request 401 before the limiter runs, and that anonymous probing is bounded only by what the deployment puts in front of the API. Recorded as an open limitation, not as covered. No production behaviour changed. | CLOSED as a documentation fix; the underlying limitation is recorded below |
+| LOW-5 (raised by the closure review): the route suite ran against the pre-review grant set, and `ip4.rls.spec.ts` still asserted the removed `DELETE` | LOW | `admin-http.rls.spec.ts` now applies `20261209190000_ip8_admin_least_privilege`, so every admin route is exercised under the grants that actually ship; `ip4.rls.spec.ts` applies it too and its expected row for `multistore_admin` on `memberships` is now INSERT/SELECT/UPDATE. The catalog, media, branding and favorites revokes are guarded on table presence, so the migration applies on a database where IP-5 and IP-6 have not run. Executed: ip4 + admin-http + admin-grants together, 53 tests pass. | CLOSED |
+| Nit: the least-privilege migration's header said `admin_step_up` keeps `SELECT, INSERT, UPDATE` | NIT | Header corrected to `SELECT, INSERT`, with the reason (a step-up row is inserted once and read until it expires; nothing updates it). | CLOSED |
 | GAP-1: S7 (Gmail OAuth start) is not implemented | GAP | Not implemented. It is pending the user's product decision on what the OAuth start endpoint should do for a Super Admin, and the milestone does not declare it. | OPEN, awaiting a product decision |
 
 What stays open after this pass:
