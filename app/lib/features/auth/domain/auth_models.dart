@@ -10,7 +10,13 @@ library;
 /// from the API response, never from the mode the client asked for.
 enum AuthRole {
   customer('CUSTOMER'),
-  merchant('MERCHANT');
+  merchant('MERCHANT'),
+
+  /// Server-assigned, never requested (IP-8). The API returns this role for
+  /// an account whose `is_super_admin` flag is set, whatever mode the client
+  /// asked for. It is the only role admitted to the Admin area, and every
+  /// admin operation is still authorized by the backend on its own.
+  superAdmin('SUPER_ADMIN');
 
   const AuthRole(this.wire);
 
@@ -18,8 +24,8 @@ enum AuthRole {
   /// AuthTokensResponseDto).
   final String wire;
 
-  /// Strict parse: only the two documented values; anything else (including
-  /// null) is unknown and must never be treated as either role.
+  /// Strict parse: only the documented values; anything else (including
+  /// null) is unknown and must never be treated as any role.
   static AuthRole? tryParse(Object? value) {
     for (final role in values) {
       if (role.wire == value) return role;
