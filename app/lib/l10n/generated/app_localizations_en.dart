@@ -1168,4 +1168,213 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get merchantLogoImageLabel => 'Current store logo';
+
+  @override
+  String get adminLoginTitle => 'Super Admin sign in';
+
+  @override
+  String get adminLoginHint =>
+      'Sign in with the account that operates this installation.';
+
+  @override
+  String get adminLoginNotAdmin => 'This account is not a Super Admin.';
+
+  @override
+  String get adminCancel => 'Cancel';
+
+  @override
+  String get adminAccessDeniedTitle => 'Access denied';
+
+  @override
+  String get adminAccessDeniedMessage =>
+      'This account cannot open the administration area.';
+
+  @override
+  String get adminStepUpTitle => 'Confirm your password';
+
+  @override
+  String get adminStepUpHint =>
+      'Changing a tenant or a membership needs your password again.';
+
+  @override
+  String get adminStepUpPassword => 'Password';
+
+  @override
+  String get adminStepUpPasswordRequired => 'Enter your password';
+
+  @override
+  String get adminStepUpSubmit => 'Confirm';
+
+  @override
+  String get adminErrorUnauthenticated => 'Your session ended. Sign in again.';
+
+  @override
+  String get adminErrorForbidden =>
+      'This account is not allowed to perform admin operations.';
+
+  @override
+  String get adminErrorStepUp => 'Confirm your password and try again.';
+
+  @override
+  String get adminErrorNotFound => 'That record no longer exists.';
+
+  @override
+  String get adminErrorValidation => 'Check the values you entered.';
+
+  @override
+  String get adminErrorConflict => 'That record already exists.';
+
+  @override
+  String get adminErrorInvalidState =>
+      'That record cannot change state right now.';
+
+  @override
+  String get adminErrorUnavailable =>
+      'The admin database is not available right now.';
+
+  @override
+  String get adminErrorNetwork => 'No connection. Nothing was confirmed.';
+
+  @override
+  String get adminErrorRateLimited =>
+      'Too many requests. Wait a moment and try again.';
+
+  @override
+  String get adminErrorInvalidData => 'The server answer was not understood.';
+
+  @override
+  String get adminErrorUnexpected => 'Something went wrong. Try again.';
+
+  @override
+  String get adminTenantsTitle => 'Tenants';
+
+  @override
+  String get adminTenantsEmpty => 'No tenants yet.';
+
+  @override
+  String get adminTenantActive => 'Active';
+
+  @override
+  String get adminTenantSuspended => 'Suspended';
+
+  @override
+  String get adminSuspend => 'Suspend';
+
+  @override
+  String get adminReactivate => 'Reactivate';
+
+  @override
+  String get adminCreateTenantTitle => 'New tenant';
+
+  @override
+  String get adminAuditTitle => 'Audit log';
+
+  @override
+  String get adminStatusTitle => 'System status';
+
+  @override
+  String get adminMembershipsTitle => 'Memberships';
+
+  @override
+  String get adminTenantStatusChanged => 'Tenant updated.';
+
+  @override
+  String get adminLoadMore => 'Load more';
+
+  @override
+  String get adminCreateTenantHint =>
+      'The code is the public store code. It cannot be changed later.';
+
+  @override
+  String get adminCreateTenantCode => 'Store code';
+
+  @override
+  String get adminCreateTenantName => 'Store name';
+
+  @override
+  String get adminCreateTenantCodeRequired => 'Enter a store code';
+
+  @override
+  String get adminCreateTenantNameRequired => 'Enter a store name';
+
+  @override
+  String get adminCreateTenantDone => 'Tenant created.';
+
+  @override
+  String get adminStatusDatabase => 'Database';
+
+  @override
+  String get adminStatusCanary => 'Row-level security canary';
+
+  @override
+  String get adminStatusMail => 'Email sending';
+
+  @override
+  String get adminStatusUp => 'Up';
+
+  @override
+  String get adminStatusDown => 'Down';
+
+  @override
+  String get adminStatusCanaryOk => 'Passed';
+
+  @override
+  String get adminStatusCanaryFailed => 'Failed';
+
+  @override
+  String get adminStatusCanaryUnknown => 'Unknown';
+
+  @override
+  String get adminStatusMailOk => 'Working';
+
+  @override
+  String get adminStatusMailDegraded => 'Degraded';
+
+  @override
+  String get adminRefresh => 'Refresh';
+
+  @override
+  String get adminMembershipUserId => 'User id';
+
+  @override
+  String get adminMembershipUserIdRequired => 'Enter the user id';
+
+  @override
+  String get adminMembershipUserIdInvalid => 'A user id is a UUID';
+
+  @override
+  String get adminMembershipGrant => 'Grant Merchant access';
+
+  @override
+  String get adminMembershipRevoke => 'Revoke Merchant access';
+
+  @override
+  String get adminMembershipGranted => 'Membership granted.';
+
+  @override
+  String get adminMembershipRevoked => 'Membership revoked.';
+
+  @override
+  String get adminAuditOutcome => 'Outcome';
+
+  @override
+  String get adminAuditAll => 'All';
+
+  @override
+  String get adminAuditAllowed => 'Allowed';
+
+  @override
+  String get adminAuditRejected => 'Rejected';
+
+  @override
+  String get adminAuditFailed => 'Failed';
+
+  @override
+  String get adminAuditEmpty => 'No audit entries match.';
+
+  @override
+  String get adminAuditActor => 'Actor';
+
+  @override
+  String get adminOpenArea => 'Administration';
 }
