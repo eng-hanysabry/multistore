@@ -17,10 +17,9 @@ final Provider<AdminRepository> adminRepositoryProvider =
 /// Maps any thrown error to an [AdminFailure]; a non-AppError can only come
 /// from a programming mistake, so it is reported as unexpected rather than
 /// shown.
-AdminFailure adminFailureOf(Object error) =>
-    error is AppError ? adminFailureFrom(error) : const AdminFailure(
-      AdminFailureKind.unexpected,
-    );
+AdminFailure adminFailureOf(Object error) => error is AppError
+    ? adminFailureFrom(error)
+    : const AdminFailure(AdminFailureKind.unexpected);
 
 /// One bounded page of a server-paginated list (S1, S5).
 enum AdminListStatus { loading, ready, error, denied }
@@ -170,7 +169,9 @@ class AdminAuditFilter {
   );
 
   bool get isEmpty =>
-      actorUserId == null && tenantId == null && action == null &&
+      actorUserId == null &&
+      tenantId == null &&
+      action == null &&
       outcome == null;
 }
 
@@ -333,10 +334,9 @@ class AdminStatusNotifier extends Notifier<AdminStatusState> {
 }
 
 final NotifierProvider<AdminStatusNotifier, AdminStatusState>
-adminStatusProvider =
-    NotifierProvider<AdminStatusNotifier, AdminStatusState>(
-      AdminStatusNotifier.new,
-    );
+adminStatusProvider = NotifierProvider<AdminStatusNotifier, AdminStatusState>(
+  AdminStatusNotifier.new,
+);
 
 /// One write result: [failure] is null only when the server confirmed it.
 class AdminWriteResult {
