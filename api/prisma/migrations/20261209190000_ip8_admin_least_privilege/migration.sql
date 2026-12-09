@@ -13,7 +13,9 @@
 --   users          SELECT (id, email, status, created_at)   S4 member list, guard identity
 --   memberships    SELECT, INSERT, UPDATE   S4 grant (INSERT/UPDATE) and list (SELECT)
 --   audit_log      SELECT, INSERT           S5/S6 read, ADM-03 write
---   admin_step_up  SELECT, INSERT, UPDATE   D3 password re-entry window
+--   admin_step_up  SELECT, INSERT           D3 password re-entry window (a step-up row is
+--                           inserted once and read until it expires; nothing updates it, and
+--                           the grant table has never carried UPDATE on this table)
 --
 -- What this migration removes:
 --   memberships    DELETE   No admin code path deletes a membership. Revoke is UPDATE
@@ -32,8 +34,19 @@
 -- the RLS suites and the admin HTTP suite are the proof.
 
 REVOKE DELETE ON memberships FROM multistore_admin;
-REVOKE SELECT ON categories FROM multistore_admin;
-REVOKE SELECT ON products FROM multistore_admin;
-REVOKE SELECT ON media_assets FROM multistore_admin;
-REVOKE SELECT ON store_branding FROM multistore_admin;
-REVOKE SELECT ON favorites FROM multistore_admin;
+
+-- The five catalog/branding/favorites grants were made by IP-5 and IP-6, so this migration has to
+-- be applicable on a database where those tables exist and on one where they do not yet (a suite
+-- that applies IP-4 alone, for instance). Guarding on the table's presence keeps it idempotent in
+-- shape without weakening it: wherever the table exists, the grant goes.
+DO $$
+DECLARE
+  t text;
+BEGIN
+  FOREACH t IN ARRAY ARRAY['categories', 'products', 'media_assets', 'store_branding', 'favorites']
+  LOOP
+    IF to_regclass('public.' || t) IS NOT NULL THEN
+      EXECUTE format('REVOKE SELECT ON %I FROM multistore_admin', t);
+    END IF;
+  END LOOP;
+END $$;
