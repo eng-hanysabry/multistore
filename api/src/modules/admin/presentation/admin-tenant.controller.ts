@@ -109,13 +109,17 @@ export class AdminTenantController {
   @Patch(':tenantId')
   @ApiOperation({
     summary: 'S3 suspend or reactivate a tenant',
-    description: 'Requires a fresh D3 step-up (five-minute window), checked again in the write transaction.',
+    description:
+      'Requires a fresh D3 step-up (five-minute window), checked again in the write transaction.',
   })
   @ApiParam({ name: 'tenantId', format: 'uuid' })
   @ApiBody({ type: AdminTenantStatusDto })
   @ApiOkResponse({ type: AdminTenantViewDto })
   @ApiNotFoundResponse({ type: AdminErrorDto, description: 'NOT_FOUND: no such tenant.' })
-  @ApiConflictResponse({ type: AdminErrorDto, description: 'INVALID_STATE: not a settable status.' })
+  @ApiConflictResponse({
+    type: AdminErrorDto,
+    description: 'INVALID_STATE: not a settable status.',
+  })
   @AdminActionName(ADMIN_ACTIONS.tenantStatus)
   @UseGuards(StepUpGuard)
   setTenantStatus(
