@@ -204,7 +204,7 @@ export function parseConfig(env: Record<string, string | undefined>): AppConfig 
   if (!Number.isInteger(authWindowRaw) || authWindowRaw < 1) {
     problems.push('AUTH_RATE_LIMIT_WINDOW_MS must be a positive integer of milliseconds');
   }
-  const authIdentityBlockRaw = Number(env['AUTH_RATE_LIMIT_IDENTITY_BLOCK_MS'] ?? '300000');
+  const authIdentityBlockRaw = Number(env['AUTH_RATE_LIMIT_IDENTITY_BLOCK_MS'] ?? '60000');
   if (!Number.isInteger(authIdentityBlockRaw) || authIdentityBlockRaw < 1) {
     problems.push('AUTH_RATE_LIMIT_IDENTITY_BLOCK_MS must be a positive integer of milliseconds');
   }
@@ -217,6 +217,21 @@ export function parseConfig(env: Record<string, string | undefined>): AppConfig 
   const authTrustedProxyRaw = env['AUTH_RATE_LIMIT_TRUSTED_PROXY'] ?? trustedProxyRaw;
   if (authTrustedProxyRaw !== 'none' && authTrustedProxyRaw !== 'vercel') {
     problems.push('AUTH_RATE_LIMIT_TRUSTED_PROXY must be none or vercel');
+  }
+  // Startup validation, not proof of origin: in production the edge assumption must be stated
+  // explicitly, so a deployment cannot inherit a default that reads a header it does not
+  // control (which would let a caller choose its own rate-limit bucket). 'none' trusts only
+  // the socket address; 'vercel' reads the leftmost x-vercel-forwarded-for entry. Neither is
+  // verified at startup: the setting says what the deployment claims about its edge, and the
+  // only way to establish that claim is to check the platform, which code cannot do.
+  if (
+    nodeEnv === 'production' &&
+    env['AUTH_RATE_LIMIT_TRUSTED_PROXY'] === undefined &&
+    env['PUBLIC_CATALOG_TRUSTED_PROXY'] === undefined
+  ) {
+    problems.push(
+      'AUTH_RATE_LIMIT_TRUSTED_PROXY (or PUBLIC_CATALOG_TRUSTED_PROXY) must be set explicitly in production: none trusts only the socket address, vercel trusts x-vercel-forwarded-for',
+    );
   }
 
   if (problems.length > 0) throw new ConfigError(problems);
