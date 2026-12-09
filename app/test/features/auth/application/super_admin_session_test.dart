@@ -65,8 +65,7 @@ void main() {
     expect(container.read(sessionControllerProvider).isSuperAdmin, isFalse);
   });
 
-  test('adopting SUPER_ADMIN tokens makes the session a Super Admin',
-      () async {
+  test('adopting SUPER_ADMIN tokens makes the session a Super Admin', () async {
     controller();
     await settle();
     await container
@@ -98,13 +97,15 @@ void main() {
           ),
         );
     await expectLater(
-      container.read(sessionControllerProvider.notifier).sessionRotated(
-        const AuthTokens(
-          accessToken: 'b',
-          accessTokenExpiresIn: 900,
-          refreshToken: '12345678-1234-1234-1234-123456789012',
-        ),
-      ),
+      container
+          .read(sessionControllerProvider.notifier)
+          .sessionRotated(
+            const AuthTokens(
+              accessToken: 'b',
+              accessTokenExpiresIn: 900,
+              refreshToken: '12345678-1234-1234-1234-123456789012',
+            ),
+          ),
       throwsA(isA<SessionRoleMismatch>()),
     );
     expect(
