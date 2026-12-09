@@ -1,6 +1,8 @@
 name: outbox-sweep
-# Serverless host (spec 10.3, 10.7): retries queued mail about every 5 minutes. GitHub may delay
-# scheduled runs under load, so mail is also sent once right after it is queued.
+# Serverless host (spec 10.3, 10.7): retries queued mail from the schedule below, and mail is also
+# sent once right after it is queued. GitHub throttles scheduled workflows, so the real gap between
+# runs is far longer than the cron asks for (DI-1: 31 gaps, 4.71 h to 25.98 h, median 8.73 h).
+# Evidence and limits: docs/backend/DI1_OUTBOX_SWEEP_OBSERVABILITY.md
 on:
   schedule:
     - cron: '*/5 * * * *'
@@ -19,8 +21,72 @@ jobs:
           API_BASE_URL: ${{ secrets.API_BASE_URL }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
-          if [ -z "$API_BASE_URL" ] || [ -z "$CRON_SECRET" ]; then echo "sweep not configured"; exit 0; fi
-          code=$(curl -sS -o /tmp/out.json -w '%{http_code}' --max-time 60 -X POST \
-            -H "Authorization: Bearer $CRON_SECRET" "$API_BASE_URL/internal/outbox/drain")
-          echo "status $code"; cat /tmp/out.json; echo
-          [ "$code" = "200" ]
+          # DI-1: report what happened in the run summary without printing anything sensitive.
+          # The drain response carries counts only; the raw body is parsed for the two integers
+          # and never echoed, and neither the secret nor the Authorization header is printed.
+          set -u
+          summary="${GITHUB_STEP_SUMMARY:-/dev/null}"
+
+          write_summary() {
+            state="$1"; executed="$2"; status="$3"; sent="$4"; passes="$5"; detail="$6"
+            {
+              echo "### Outbox sweep: ${state}"
+              echo
+              echo "| Field | Value |"
+              echo "| --- | --- |"
+              echo "| State | \`${state}\` |"
+              echo "| Drain request executed | ${executed} |"
+              echo "| HTTP status | ${status} |"
+              echo "| Messages sent | ${sent} |"
+              echo "| Worker passes | ${passes} |"
+              echo "| Detail | ${detail} |"
+            } >> "$summary"
+          }
+
+          missing=""
+          if [ -z "${API_BASE_URL:-}" ]; then missing="${missing:+$missing, }API_BASE_URL"; fi
+          if [ -z "${CRON_SECRET:-}" ]; then missing="${missing:+$missing, }CRON_SECRET"; fi
+
+          if [ -n "$missing" ]; then
+            echo "state=NOT_CONFIGURED drain_executed=false missing=${missing}"
+            write_summary NOT_CONFIGURED no "-" "-" "-" "Missing repository secrets: ${missing}"
+            echo "::notice title=Outbox sweep not configured::No drain request was sent because ${missing} is not set."
+            exit 0
+          fi
+
+          body_file="$(mktemp)"
+          err_file="$(mktemp)"
+          code="$(curl -sS -o "$body_file" -w '%{http_code}' --max-time 60 -X POST \
+            -H "Authorization: Bearer $CRON_SECRET" "$API_BASE_URL/internal/outbox/drain" 2>"$err_file")"
+          rc=$?
+
+          if [ "$rc" -ne 0 ]; then
+            echo "state=REQUEST_FAILED drain_executed=false curl_exit=${rc}"
+            write_summary REQUEST_FAILED no "-" "-" "-" "The request did not complete (curl exit ${rc})."
+            echo "::error title=Outbox sweep request failed::curl exited with ${rc}; no HTTP status was received."
+            rm -f "$body_file" "$err_file"
+            exit 1
+          fi
+
+          # Keep at most 4 KiB and take only the two counts. Nothing else from the body is used.
+          body="$(head -c 4096 "$body_file" 2>/dev/null || true)"
+          sent="$(printf '%s' "$body" | grep -o '"sent"[[:space:]]*:[[:space:]]*[0-9][0-9]*' | head -n 1 | grep -o '[0-9][0-9]*$' || true)"
+          passes="$(printf '%s' "$body" | grep -o '"passes"[[:space:]]*:[[:space:]]*[0-9][0-9]*' | head -n 1 | grep -o '[0-9][0-9]*$' || true)"
+          rm -f "$body_file" "$err_file"
+
+          if [ "$code" = "200" ]; then
+            if [ -n "$sent" ] && [ -n "$passes" ]; then
+              echo "state=SUCCEEDED drain_executed=true status=200 sent=${sent} passes=${passes}"
+              write_summary SUCCEEDED yes 200 "$sent" "$passes" "The drain endpoint answered 200 with counts."
+              exit 0
+            fi
+            echo "state=INVALID_RESPONSE drain_executed=true status=200"
+            write_summary INVALID_RESPONSE yes 200 unknown unknown "The endpoint answered 200 but the body did not carry sent and passes counts."
+            echo "::warning title=Outbox sweep response not recognised::Status 200 but the body did not carry the expected counts; whether anything was sent is unknown."
+            exit 0
+          fi
+
+          echo "state=FAILED drain_executed=true status=${code}"
+          write_summary FAILED yes "$code" unknown unknown "The drain endpoint answered a non-200 status."
+          echo "::error title=Outbox sweep failed::The drain endpoint answered HTTP ${code}."
+          exit 1

@@ -38,7 +38,23 @@ Operational consequences: `vercel` on a host that does not overwrite the header 
 With `NODE_ENV=production` the API refuses to start unless at least one of the two variables is set explicitly. That check validates that a stated assumption exists; it does not prove the edge behaves as claimed, which code cannot establish. **NOT VERIFIED:** the values configured on the Vercel project were not read while writing this runbook. The deployment owner must confirm that the project sets one of these variables and that the value matches how the origin is actually reached.
 
 ## Scheduled retry (GitHub Actions)
-`.github/workflows/outbox-sweep.yml` runs every 5 minutes (GitHub may delay it) and calls `POST $API_BASE_URL/internal/outbox/drain` with `Authorization: Bearer $CRON_SECRET`. Repository secrets: `API_BASE_URL` (the Vercel production URL, no trailing slash) and `CRON_SECRET`. Without them the job exits quietly.
+`.github/workflows/outbox-sweep.yml` calls `POST $API_BASE_URL/internal/outbox/drain` with `Authorization: Bearer $CRON_SECRET`. Repository secrets: `API_BASE_URL` (the Vercel production URL, no trailing slash) and `CRON_SECRET`.
+
+The cron asks for every 5 minutes, but GitHub throttles scheduled workflows. Observed through the public Actions API on 9 Dec 2026: 32 scheduled runs since 26 Nov, every one successful, with gaps from 4.7 h to 26 h and a median of 8.7 h. The sweep is the retry net; the real delivery path is the attempt made right after `queue()`, which works in the same function call. Evidence: `docs/backend/DI1_OUTBOX_SWEEP_OBSERVABILITY.md`.
+
+Each run writes a job summary with one of five states:
+
+| State | Meaning | Run result |
+|---|---|---|
+| `NOT_CONFIGURED` | one or both secrets are missing; no request was sent | success (unchanged behaviour) |
+| `SUCCEEDED` | HTTP 200 and the body carried `sent` and `passes` | success |
+| `INVALID_RESPONSE` | HTTP 200 but the body carried no counts | success, with a warning annotation |
+| `FAILED` | any non-200 answer | failure |
+| `REQUEST_FAILED` | curl did not complete (DNS, TLS, timeout) | failure |
+
+The summary shows the HTTP status, the messages sent, the worker passes, and whether the request was actually executed. The response body, the secret and the Authorization header are never printed.
+
+A green run proves only that the endpoint answered. It does not prove delivery: `sent` counts rows the worker handed to Gmail, and `INVALID_RESPONSE` means the drain outcome is unknown. When delivery is in question, read the `email_outbox` table and `/health/ready` (`DEGRADED: auth_failed`, `DEGRADED: daily_limit`).
 
 ## Migrations
 Applied with the owner role, never by the API: `prisma/migrations/*/migration.sql` (psql or `prisma migrate deploy` with the owner URL on the session pooler or direct connection).
