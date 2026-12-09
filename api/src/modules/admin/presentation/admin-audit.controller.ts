@@ -19,10 +19,7 @@ import {
   ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
-import {
-  AdminAuditPageDto,
-  AdminErrorDto,
-} from './admin-dto';
+import { AdminAuditPageDto, AdminErrorDto } from './admin-dto';
 import { PrivateNoStoreInterceptor } from '../../../common/http/private-no-store.interceptor';
 import { AdminService } from '../application/admin-service';
 import { ADMIN_ACTIONS } from '../domain/admin-rules';
