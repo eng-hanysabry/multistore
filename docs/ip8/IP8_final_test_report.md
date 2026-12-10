@@ -129,11 +129,13 @@ high-severity defect. This section is the resolution record for every finding it
 
 What stays open after this pass:
 
-- S7 (Gmail OAuth start), as above. S6 reports Gmail state without calling it, and no route starts
-  a Gmail authorization.
 - Anonymous throttling of `/admin/*` (LOW-4): the limitation is now documented in the code and
   here. Closing it means registering a throttler as an `APP_GUARD` ahead of the auth guard, which
   changes the behaviour of every route in the API and is not part of this milestone.
+
+S7 (Gmail OAuth start) is not open work: it is an accepted, documented out-of-scope deferral, as
+recorded in the GAP-1 row above. S6 reports Gmail state without calling it, and no route starts a
+Gmail authorization.
 
 ## 8. Definition of Done (plan section 12) and milestone status
 
@@ -142,13 +144,13 @@ two that depend on S7, which the user has accepted as deferred.
 
 | Group | Items | State |
 | --- | --- | --- |
-| Backend | 19 | 18 satisfied. "S7 implemented" is not done and is accepted as out of scope (below). |
+| Backend | 19 | 18 satisfied. The remaining item, "S7 implemented", is an accepted, documented out-of-scope deferral (below), not open work. |
 | Admin Route Protection | 8 | All satisfied. |
-| Flutter | 12 | 11 satisfied. "S1-S7 screens implemented" is satisfied for S1-S6 plus D3; the S7 screen is not built and is covered by the same accepted deferral. |
+| Flutter | 12 | 11 satisfied. "S1-S7 screens implemented" is satisfied for S1-S6 plus D3; the remaining S7 item is covered by the same accepted, documented out-of-scope deferral. |
 | Documentation and Evidence | 12 | All satisfied. |
 | Quality and Review | 5 | All satisfied. |
 
-**Milestone status: complete except for S7, which the user has accepted as deferred.**
+**Milestone status: complete as delivered. S7 (Gmail OAuth start) is an accepted, documented out-of-scope deferral, not open work and not a pending decision.**
 
 The distinction that matters, in the words to use:
 
