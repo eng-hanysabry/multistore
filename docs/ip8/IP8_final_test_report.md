@@ -125,7 +125,7 @@ high-severity defect. This section is the resolution record for every finding it
 | LOW-4: anonymous traffic to `/admin/*` is not throttled, and the policy comment claims the ip bucket bounds it | LOW | Took the reviewer's second option: corrected the comment. `admin-rate-limit-policy.ts` now states that the ip bucket bounds attributable traffic only, that the global `JwtAuthGuard` answers an unauthenticated request 401 before the limiter runs, and that anonymous probing is bounded only by what the deployment puts in front of the API. Recorded as an open limitation, not as covered. No production behaviour changed. | CLOSED as a documentation fix; the underlying limitation is recorded below |
 | LOW-5 (raised by the closure review): the route suite ran against the pre-review grant set, and `ip4.rls.spec.ts` still asserted the removed `DELETE` | LOW | `admin-http.rls.spec.ts` now applies `20261209190000_ip8_admin_least_privilege`, so every admin route is exercised under the grants that actually ship; `ip4.rls.spec.ts` applies it too and its expected row for `multistore_admin` on `memberships` is now INSERT/SELECT/UPDATE. The catalog, media, branding and favorites revokes are guarded on table presence, so the migration applies on a database where IP-5 and IP-6 have not run. Executed: ip4 + admin-http + admin-grants together, 53 tests pass. | CLOSED |
 | Nit: the least-privilege migration's header said `admin_step_up` keeps `SELECT, INSERT, UPDATE` | NIT | Header corrected to `SELECT, INSERT`, with the reason (a step-up row is inserted once and read until it expires; nothing updates it). | CLOSED |
-| GAP-1: S7 (Gmail OAuth start) is not implemented | GAP | Not implemented. It is pending the user's product decision on what the OAuth start endpoint should do for a Super Admin, and the milestone does not declare it. | OPEN, awaiting a product decision |
+| GAP-1: S7 (Gmail OAuth start) is not implemented | GAP | Accepted deferral, not an open decision. On 10 December 2026 the user chose Option 1 (user message 90687306, relayed by the main agent): the existing operator script `scripts/gmail-authorize.ts` stays unchanged, and no Super Admin endpoint, OAuth callback, redirect allowlist or new OAuth architecture is added. Nothing in the S7 area was coded or changed after that decision. It stays recorded here as a limitation of the delivered scope. | CLOSED as an accepted, documented out-of-scope deferral |
 
 What stays open after this pass:
 
@@ -134,3 +134,31 @@ What stays open after this pass:
 - Anonymous throttling of `/admin/*` (LOW-4): the limitation is now documented in the code and
   here. Closing it means registering a throttler as an `APP_GUARD` ahead of the auth guard, which
   changes the behaviour of every route in the API and is not part of this milestone.
+
+## 8. Definition of Done (plan section 12) and milestone status
+
+The plan's Definition of Done has 56 items across five groups. Every item is satisfied except the
+two that depend on S7, which the user has accepted as deferred.
+
+| Group | Items | State |
+| --- | --- | --- |
+| Backend | 19 | 18 satisfied. "S7 implemented" is not done and is accepted as out of scope (below). |
+| Admin Route Protection | 8 | All satisfied. |
+| Flutter | 12 | 11 satisfied. "S1-S7 screens implemented" is satisfied for S1-S6 plus D3; the S7 screen is not built and is covered by the same accepted deferral. |
+| Documentation and Evidence | 12 | All satisfied. |
+| Quality and Review | 5 | All satisfied. |
+
+**Milestone status: complete except for S7, which the user has accepted as deferred.**
+
+The distinction that matters, in the words to use:
+
+> IP-8 is complete as delivered. One plan item, S7 (Gmail OAuth start), is not implemented. On 10
+> December 2026 the user decided that the existing operator script `scripts/gmail-authorize.ts`
+> stays unchanged and that no Super Admin endpoint, OAuth callback, redirect allowlist or new OAuth
+> architecture is added. S7 is therefore an accepted, documented deferral outside the delivered
+> scope, not unfinished work and not a pending decision. Nothing else in the milestone is open.
+
+That is not the same as "S7 is done", and it is not the same as "S7 was forgotten": the operator
+script still performs the one-time authorization, and the absence of a server-side OAuth surface is
+recorded here, in the admin module documentation, in the G-23 and STM-24 evidence, in the route
+inventory comment, in the Flutter notes and in the PR body.
