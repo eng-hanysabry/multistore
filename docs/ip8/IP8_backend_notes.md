@@ -82,7 +82,7 @@ the environment, and the 9.1.1 callback allowlist exists nowhere in the code. A 
 means adding a redirect URI, a callback route with the account allowlist check and a token
 destination the server can write, which is new integration architecture rather than a reuse of
 what exists. It is left out and reported instead of invented. On 10 December 2026 the user decided Option 1: the existing operator script `scripts/gmail-authorize.ts` stays unchanged, and no Super Admin endpoint, no OAuth callback, no redirect allowlist and no new OAuth architecture are added. That makes S7 an accepted, documented deferral outside IP-8's delivered scope, not an open decision (user message 90687306, relayed by the main agent).
-The milestone is complete except for this item.
+IP-8 is complete as delivered. S7 is an accepted, documented out-of-scope deferral, not open work and not a pending decision, and no gate is passed or closed by that.
 
 ## Tests
 
