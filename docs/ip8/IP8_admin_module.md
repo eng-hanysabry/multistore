@@ -3,7 +3,7 @@
 Status: describes what exists on `feat/ip8-admin-foundation` at the head recorded in the
 Phase 5 report. It records executed evidence and open gaps separately; nothing here closes a
 gate. S7 (Gmail OAuth start) is **not implemented** and is recorded as such everywhere it
-touches a gate or this documentation.
+touches a gate or this documentation; the user has accepted it as a deferral (see section 11).
 
 ## 1. Module layout
 
@@ -131,11 +131,16 @@ non-admin token before `SuperAdminGuard` runs, and the refusal would then not be
 
 ## 11. Known limitations (stated, not papered over)
 
-1. **S7 (Gmail OAuth start) is not implemented.** There is no server callback route and no
-   redirect allowlist in the code; today's one-time authorization is the operator script
-   `scripts/gmail-authorize.ts`. A server-side S7 needs a redirect URI, a callback route with
-   the account allowlist and a token destination the server can write. This is pending a
-   product decision, and the surface is S1-S6 plus D3 until it lands.
+1. **S7 (Gmail OAuth start) is not implemented, and is now an accepted deferral.** There is no
+   server callback route and no redirect allowlist in the code; today's one-time authorization is
+   the operator script `scripts/gmail-authorize.ts`. A server-side S7 would need a redirect URI, a
+   callback route with the account allowlist and a token destination the server can write.
+   On 10 December 2026 the user decided Option 1: the existing operator script
+`scripts/gmail-authorize.ts` stays unchanged, and no Super Admin endpoint, no OAuth callback,
+no redirect allowlist and no new OAuth architecture are added. That makes S7 an accepted,
+documented deferral outside IP-8's delivered scope, not an open decision (user message
+90687306, relayed by the main agent).
+   The delivered surface is S1-S6 plus D3.
 2. **The rate limiter is in-memory per process.** `AdminThrottlerGuard` extends the Nest
    throttler with a per-instance store. It does not provide a distributed or global limit
    across serverless instances, and this documentation does not claim one. On a
