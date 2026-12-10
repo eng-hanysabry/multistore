@@ -8,8 +8,10 @@ complete until every admin route has verified protection and automated coverage.
 
 Phase 1 estimated "approximately 34 admin routes". The implemented surface is **eight** routes,
 because the approved surface is S1-S6 plus the D3 step-up endpoint, and S1-S5 collapse into one
-handler per operation rather than one route per verb and resource. S7 is not implemented (it needs
-a product decision), so it contributes no route.
+handler per operation rather than one route per verb and resource. S7 (Gmail OAuth start) is an
+accepted, documented out-of-scope deferral: on 10 December 2026 the user decided that the operator
+script `scripts/gmail-authorize.ts` stays unchanged and that no server-side OAuth surface is added.
+It therefore contributes no route.
 
 | # | Method | Path | Controller.handler | Auth | Authorization | Step-up | Tenant/resource validation | Audit | Tests |
 |---|---|---|---|---|---|---|---|---|---|
@@ -109,4 +111,5 @@ routes. The full existing suites were run with these changes and stay green.
   bypassing Nest's routing, would not be seen; nothing in this codebase does that, and the check is
   the only place that assumption lives.
 - The throttle counters are per instance and in memory, so the 429 evidence is about one instance.
-- S7 is not implemented, so it has no route and no protection to verify yet.
+- S7 (Gmail OAuth start) is an accepted, documented out-of-scope deferral, so it contributes no
+  route and there is no route protection of its own to verify.
