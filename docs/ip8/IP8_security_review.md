@@ -1,3 +1,14 @@
+> **Status note, added after this review on 10 December 2026.** S7 (Gmail OAuth start) was
+> subsequently decided by the user on 10 December 2026 (user message 90687306) as an accepted
+> out-of-scope deferral: the operator script `scripts/gmail-authorize.ts` stays unchanged, and no
+> server-side OAuth surface is added (no Super Admin endpoint, no OAuth callback, no redirect
+> allowlist, no new OAuth architecture). GAP-1 below is therefore closed as an accepted deferral
+> rather than an open finding, and it is not a pending product decision. This note does not say S7
+> is implemented, and it passes or closes no gate. The body below is the reviewer's original text,
+> left verbatim as written at review time.
+
+---
+
 # IP-8 Super Admin — independent security review
 
 Repository `eng-hanysabry/multistore`. Draft PR #16, branch `feat/ip8-admin-foundation`.
