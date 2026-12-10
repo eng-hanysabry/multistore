@@ -24,11 +24,16 @@ boundaries, ADM-01 to ADM-06", level P1, blocks "Enabling Super Admin sensitive 
 | D3 password step-up | `POST /admin/step-up` | n/a | `ADMIN_STEP_UP` |
 | **S7 Gmail OAuth start** | **does not exist** | n/a | n/a |
 
-S7 is **not implemented**. There is no OAuth callback route and no redirect allowlist in the
-code; the one-time Gmail authorization is the operator script `scripts/gmail-authorize.ts`. A
-server-side S7 needs a redirect URI, a callback route with the account allowlist and a token
-destination the server can write. This is a product decision that has not been made, so the
-delivered surface is S1-S6 plus D3.
+S7 is **not implemented**, and the user has accepted that as a deferral. There is no OAuth
+callback route and no redirect allowlist in the code; the one-time Gmail authorization is the
+operator script `scripts/gmail-authorize.ts`. A server-side S7 would need a redirect URI, a
+callback route with the account allowlist and a token destination the server can write.
+On 10 December 2026 the user decided Option 1: the existing operator script
+`scripts/gmail-authorize.ts` stays unchanged, and no Super Admin endpoint, no OAuth callback,
+no redirect allowlist and no new OAuth architecture are added. That makes S7 an accepted,
+documented deferral outside IP-8's delivered scope, not an open decision (user message
+90687306, relayed by the main agent).
+The delivered surface is S1-S6 plus D3.
 
 ## 2. Relevant code locations
 
@@ -108,7 +113,8 @@ nothing in this document rests on a skipped job.
 
 ## 6. Remaining limitations
 
-1. S7 is not implemented (see section 1).
+1. S7 is not implemented and is an accepted deferral (see section 1): the operator script stays
+   unchanged and no server-side OAuth surface is added.
 2. The admin rate limiter is in-memory per process and is not a distributed limit.
 3. No device or emulator run for the Flutter area.
 4. No audit retention or partitioning policy.
