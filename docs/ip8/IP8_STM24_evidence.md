@@ -27,8 +27,9 @@ list the boot assertion checks against the live router). There are no exemptions
 A route with no policy entry is limited by the fail-closed fallback (10/min per ip) and the
 coverage audit fails until its real policy is added, so a new admin route cannot ship unlimited.
 
-S7 (Gmail OAuth start) has no route, so it has no inventory row. It is not implemented and is
-pending a product decision; the inventory's completeness claim is completeness over what exists.
+S7 (Gmail OAuth start) has no route, so it has no inventory row. It is not implemented, and the
+user has accepted it as a deferral: the operator script stays and no server-side OAuth surface is
+added (user message 90687306). The inventory's completeness claim is completeness over what exists.
 
 ## 2. Authorization matrix
 
