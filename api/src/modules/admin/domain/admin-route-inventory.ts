@@ -12,8 +12,8 @@
  *
  * The plan's Phase 1 estimate was "approximately 34 admin routes". The real number after
  * implementation is eight, because Phase 1 narrowed the surface to S1-S7 and S6/S7 are single
- * routes: S7 is not implemented, and S1-S5 collapse into eight handlers rather than one route per
- * verb per resource. The count is recorded here rather than repeated from the estimate.
+ * routes: S7 is not implemented (an accepted deferral, user message 90687306), and S1-S5 collapse
+ * into eight handlers rather than one route per verb per resource. The count is recorded here rather than repeated from the estimate.
  */
 
 export type AdminRouteMethod = 'GET' | 'POST' | 'PATCH' | 'DELETE';
