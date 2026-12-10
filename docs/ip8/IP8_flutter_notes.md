@@ -182,5 +182,7 @@ files themselves fell from 117 to 39 on the admin-only coverage run.
 
 ## Remaining
 
-1. S7 (Gmail OAuth start) stays out until the product decision on it is made.
+1. S7 (Gmail OAuth start) stays out, and the user has accepted that as a deferral: the operator
+   script stays unchanged and no server-side OAuth surface or S7 screen is added (user message
+   90687306).
 2. Phase 5 (documentation and evidence reconciliation) has not been started.
