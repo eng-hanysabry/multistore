@@ -1,0 +1,160 @@
+# Release Gate Sign-Off Register
+
+Status: **initial register**. Only **G-16** is populated. No other gate has been reviewed, assessed
+or signed off through this file, and this file does not change any status recorded in the
+requirements baseline or in `docs/DEFERRED_ISSUES.md`.
+
+Prepared 11 December 2026 against branch `feat/ip8-admin-foundation`, evidence head
+`0b17941c4741468778c42f0f0a28e8483b1bbe6b`.
+
+---
+
+## 1. Purpose and authority
+
+This register is the place where a named reviewer records a release-gate sign-off decision together
+with the evidence that supports it.
+
+It carries no authority of its own. The acceptance criteria for every gate live in the requirements
+baseline, `docs/spec/MultiStore_Final_Technical_Document_v4.9.md`:
+
+- **Section 22.1**, the gate table, states each gate's level, what it blocks and the evidence it
+  requires.
+- **Section 8.8** defines the STM test items that the gates refer to.
+- **Section 23**, "Test status register", is the baseline's own register, including section 23.3 on
+  how to update it.
+
+This file **references** those sections. It does not replace them, restate their criteria as its own,
+or move any gate to PASSED. Where this file and the baseline disagree, the baseline wins.
+
+A gate is PASSED only when the evidence rule in section 22.1 (line 1860) is satisfied: the commit
+identifier, the CI run identifier or report file, the environment, the date, and the person who
+reviewed it, all recorded. Until a named reviewer signs, the gate's recorded status is whatever the
+baseline records, which for the gates with evidence is OPEN with `AVAILABLE EVIDENCE — PENDING
+SIGN-OFF`.
+
+## 2. Relationship to the requirements baseline
+
+| Item | Value |
+| --- | --- |
+| Baseline path | `docs/spec/MultiStore_Final_Technical_Document_v4.9.md` |
+| Baseline state at the evidence head | Unmodified. Blob `4435969c7888dd49b8ef1c8fae1332ff63ca0cc3`, 210,296 bytes. The file is not in the diff between the branch base `fd7ad50` and this register's head |
+| What this register adds | An independent record of gate evidence and sign-off decisions, kept outside the baseline so the baseline does not have to be edited to record a sign-off |
+| What this register cannot do | Change a criterion, change a gate status in the baseline, or sign on anyone's behalf |
+
+## 3. Status definitions
+
+**Gate status.** The values used here are the baseline's.
+
+| Value | Meaning |
+| --- | --- |
+| `OPEN` | The baseline's gate table records the gate as not passed. This is the baseline's current value for G-16. |
+| `AVAILABLE EVIDENCE — PENDING SIGN-OFF` | Evidence exists in the repository and has been inspected, and a named reviewer has not yet signed it. It is not PASSED. |
+| `PASSED` | Evidence recorded per section 22.1's rule, reviewed and signed by a named reviewer. Nothing in this register is PASSED. |
+
+**Evidence classification.** Used per row, never merged.
+
+| Value | Meaning |
+| --- | --- |
+| `VERIFIED, LOCAL EVIDENCE ONLY` | The evidence was produced locally or in CI, was inspected, and is not production verification. |
+| `CI PASS` | The named CI job executed and succeeded. |
+| `PARTIAL` | Part of the claim holds and part does not; the split is stated. |
+| `NOT RUN` | Not executed, with the reason. |
+| `REPORTED — NOT INDEPENDENTLY VERIFIED` | Taken from a repository document or an earlier report and not re-derived. |
+
+**CI job outcome.** Three outcomes, never collapsed.
+
+| Value | Meaning |
+| --- | --- |
+| `EXECUTED — SUCCESS` | The job ran and concluded success. |
+| `SKIPPED` | The job did not run, for example because a path filter found no relevant change. A skipped job is never reported as PASS. |
+| `FAILED` | The job ran and failed. |
+
+A missing piece of evidence is never classified PASS, and nothing in this register upgrades a PARTIAL
+or a NOT RUN.
+
+---
+
+## 4. Register entries
+
+| Field | G-16 |
+| --- | --- |
+| Gate ID | **G-16** |
+| Gate title | P1 XSS defenses, STM-22 |
+| Recorded status | **AVAILABLE EVIDENCE — PENDING SIGN-OFF**. The baseline gate table records the gate as `OPEN`; this register records that evidence is available and no sign-off exists yet. Not PASSED |
+| Acceptance criteria reference | Baseline section 22.1, gate table row G-16 (line 1881): level P1, blocks "Enabling catalog and branding content", required evidence "Encoding and URL tests passed". Test definition: baseline section 8.8, STM-22 (line 1131). Priority restatement: section 8.9 (line 1179), which also requires re-review if rich HTML is ever allowed. Decision D6 (line 1596) fixed plain text only for Phase 1, which keeps STM-22 as written |
+| Evidence commit SHA | `0b17941c4741468778c42f0f0a28e8483b1bbe6b` (branch `feat/ip8-admin-foundation`) |
+| CI workflow / run | Workflow `api` (`.github/workflows/api.yml`), run `48836013170`, event `pull_request`, conclusion `success`, started 2026-12-11T17:25:07Z, completed 2026-12-11T17:28:24Z |
+| CI job result | Job `api`: `EXECUTED — SUCCESS`, 16 steps, 0 failed. Job `changes`: `EXECUTED — SUCCESS`, 5 steps, 0 failed |
+| Relevant step evidence | Job `api`, step 12, "Unit, isolation and RLS tests with coverage gate": `success`. That step runs `npm run test:all`, which is the step that executes both Jest projects, `unit` and `rls` |
+| Environment | GitHub Actions, `ubuntu-latest`, Node 24, PostgreSQL 16 service container. Not a production environment and not a deployed instance |
+| Verification date | Evidence run 2026-12-11. Evidence records dated 2026-11-29, 2026-12-08 and 2026-12-09. Register prepared 2026-12-11 |
+| Evidence file references | `api/test/unit/field-policies.spec.ts` (18 cases); `api/test/rls/stm22.rls.spec.ts` (6 cases); `docs/evidence/gates/GATE_EVIDENCE_RECONCILIATION_2026-12-08.md` section 3, the G-16 evidence record; `docs/evidence/gates/GATE_EVIDENCE_RECONCILIATION_2026-12-09_IP8.md` section 2, the recounted inventory; `docs/evidence/ip6/IP6_minibatch_evidence.md` section 1 and line 110, which record STM-22 as verified on local test evidence within its stated scope |
+| Named reviewer | *(empty — awaiting the user)* |
+| Sign-off status | **PENDING** — awaiting the user's review and formal sign-off |
+| Sign-off date | *(empty)* |
+| Accepted limitations | Plain text only for Phase 1 (D6). No rich-HTML surface exists, so no HTML sanitizer is in scope, and STM-22 is assessed as written |
+| Remaining limitations | Local and CI evidence only, never production-verified. CI exposes job and step results, not per-case results, so the 24 individual case outcomes are repository-reported rather than independently re-derived. If rich HTML is ever allowed, section 8.9 requires a re-review |
+
+---
+
+## 5. G-16 evidence detail
+
+### 5.1 Test inventory, verified by inspection
+
+Counted at `0b17941c` by reading the two files and counting their test declarations.
+
+| File | Cases | Size |
+| --- | --- | --- |
+| `api/test/unit/field-policies.spec.ts` | 18 | 8,263 bytes |
+| `api/test/rls/stm22.rls.spec.ts` | 6 | 6,398 bytes |
+| **Total** | **24** | |
+
+Classification: `VERIFIED, LOCAL EVIDENCE ONLY`. The inventory is verified; the pass or fail of each
+individual case is not, because CI reports at job and step level.
+
+### 5.2 CI outcome, verified from the CI evidence
+
+Workflow `api`, run `48836013170`, on `0b17941c`: `success`. Job `api`: 16 steps, 0 failed, including
+step 12 "Unit, isolation and RLS tests with coverage gate". Job `changes`: 5 steps, 0 failed.
+
+Classification: `CI PASS` for the job and step outcome. This is a job-level and step-level fact. It
+is not a per-case result.
+
+### 5.3 Repository-reported and not independently re-derived
+
+The following come from the repository's own records and were not re-derived here:
+
+- That each of the 24 cases passes, and the exact per-case outcome.
+- The implementation claims in `docs/evidence/gates/GATE_EVIDENCE_RECONCILIATION_2026-12-08.md`
+  section 3: per-field validators in `api/src/common/validation/field-policies.ts`, inert storage of
+  merchant-editable text, JSON-only responses with no HTML templating, and rejection of bad URL
+  schemes.
+
+Classification: `REPORTED — NOT INDEPENDENTLY VERIFIED`.
+
+### 5.4 What this entry does not claim
+
+- It does not claim G-16 is PASSED, closed, or signed off.
+- It does not claim the tests were re-run or revalidated by the documentation commit that adds this
+  register. That commit changes a Markdown file under `docs/` and does not alter `api/**`, so it
+  cannot revalidate API tests; any CI that runs after it is a separate result and is reported
+  separately.
+- It does not claim production verification of any kind.
+
+---
+
+## 6. Scope of this batch
+
+- G-16 only. G-12, G-23, G-21, G-22, DI-1 and DI-2 are **not** reviewed, assessed or signed off
+  here, and nothing in this file should be read as evidence about them.
+- The requirements baseline is not modified by this register.
+- `docs/DEFERRED_ISSUES.md` is not modified by this register.
+- No gate status in the baseline changes because this file exists.
+
+---
+
+## 7. Change log
+
+| Date | Change |
+| --- | --- |
+| 2026-12-11 | Register created with the G-16 entry prepared. No sign-off recorded. Reviewer fields left empty pending the user's review |
