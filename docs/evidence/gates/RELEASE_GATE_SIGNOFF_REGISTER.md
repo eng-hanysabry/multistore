@@ -95,6 +95,11 @@ or a NOT RUN.
 | Accepted limitations | Plain text only for Phase 1 (D6). No rich-HTML surface exists, so no HTML sanitizer is in scope, and STM-22 is assessed as written |
 | Remaining limitations | Local and CI evidence only, never production-verified. CI exposes job and step results, not per-case results, so the 24 individual case outcomes are repository-reported rather than independently re-derived. If rich HTML is ever allowed, section 8.9 requires a re-review |
 
+**Evidence commits and register commits are different things.** `0b17941c4741468778c42f0f0a28e8483b1bbe6b`
+is the commit the G-16 evidence was produced on, and it is the only evidence commit cited in this
+entry. The commits that create and update this register record this file; they are not evidence
+commits, they change no test and no code, and they revalidate nothing.
+
 ---
 
 ## 5. G-16 evidence detail
@@ -141,6 +146,24 @@ Classification: `REPORTED — NOT INDEPENDENTLY VERIFIED`.
   separately.
 - It does not claim production verification of any kind.
 
+### 5.5 Evidence basis, stated plainly
+
+- The evidence rests on **local evidence and one successful CI run**: api workflow run
+  `48836013170` on `0b17941c`.
+- The **API CI job executed successfully** on that run: job `api`, 16 steps, 0 failed, including
+  step 12 "Unit, isolation and RLS tests with coverage gate".
+- The **inventory is 24 cases**: 18 in `api/test/unit/field-policies.spec.ts` and 6 in
+  `api/test/rls/stm22.rls.spec.ts`, counted by inspection at the evidence head.
+- This **establishes no production verification**. Nothing was run against a deployed instance.
+- It **claims no independent case-by-case verification**. CI reports at job and step level, so the
+  outcome of each of the 24 cases is repository-reported, not independently re-derived.
+- The **Phase 1 plain-text-only limitation stays documented**: D6 decided plain text only, no
+  rich-HTML surface exists, so no HTML sanitizer is in scope, and a re-review is required if rich
+  HTML is ever allowed.
+
+None of the above is a sign-off. The gate status stays `AVAILABLE EVIDENCE — PENDING SIGN-OFF`
+and the reviewer fields stay empty.
+
 ---
 
 ## 6. Scope of this batch
@@ -157,4 +180,5 @@ Classification: `REPORTED — NOT INDEPENDENTLY VERIFIED`.
 
 | Date | Change |
 | --- | --- |
-| 2026-12-11 | Register created with the G-16 entry prepared. No sign-off recorded. Reviewer fields left empty pending the user's review |
+| 2026-12-11 | Register created in commit `1c75ae17869f162f4384f53ddd6732a7814bb4ac` ("docs: add release gate sign-off register for G-16"), parent `0b17941c4741468778c42f0f0a28e8483b1bbe6b`, one file added. The G-16 entry prepared. No sign-off recorded; reviewer fields left empty pending the user's review |
+| 2026-12-11 | Change log updated to record the register creation commit for traceability, and section 5.5 added to state the evidence basis explicitly. The evidence commit `0b17941c` and the CI run `48836013170` reference are unchanged, and G-16 remains `AVAILABLE EVIDENCE — PENDING SIGN-OFF` |
