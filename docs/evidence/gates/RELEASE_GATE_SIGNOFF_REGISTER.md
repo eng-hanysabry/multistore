@@ -38,7 +38,7 @@ reads NOT PASSED, because a sign-off is not a pass and the baseline's section 23
 | Item | Value |
 | --- | --- |
 | Baseline path | `docs/spec/MultiStore_Final_Technical_Document_v4.9.md` |
-| Baseline state at the evidence head | Unmodified. Blob `4435969c7888dd49b8ef1c8fae1332ff63ca0cc3`, 210,296 bytes. The file is not in the diff between the branch base `fd7ad50` and this register's head |
+| Baseline state at the evidence head | Unmodified at the evidence head, as recorded when this register was created: blob `4435969c7888dd49b8ef1c8fae1332ff63ca0cc3`, 210,296 bytes, and not in the diff between the branch base `fd7ad50` and this register's head at that time. That statement is kept as the historical record and is no longer the current state of the branch: a later local, unpushed commit `b888b4bcf9ed785b9f598f6741b55e8df4644156` (11 December 2026, parent `8f4a3013e5a8337e6b0e556f49ff083c23bc82a5`) changes the section 23 STM-22 row, taking the file to blob `cbe704397d8924d91bef0c5d8cb608ce90e29014`, 210,664 bytes. That commit is local only and is not on the remote, where branch head `8f4a3013` still carries the baseline at blob `4435969c`. See the change log entry for 2026-12-11 |
 | What this register adds | An independent record of gate evidence and sign-off decisions, kept outside the baseline so the baseline does not have to be edited to record a sign-off |
 | What this register cannot do | Change a criterion, change a gate status in the baseline, or sign on anyone's behalf |
 
@@ -91,7 +91,7 @@ or a NOT RUN.
 | Verification date | Evidence run 2026-12-11. Evidence records dated 2026-11-29, 2026-12-08 and 2026-12-09. Register prepared 2026-12-11 |
 | Evidence file references | `api/test/unit/field-policies.spec.ts` (18 cases); `api/test/rls/stm22.rls.spec.ts` (6 cases); `docs/evidence/gates/GATE_EVIDENCE_RECONCILIATION_2026-12-08.md` section 3, the G-16 evidence record; `docs/evidence/gates/GATE_EVIDENCE_RECONCILIATION_2026-12-09_IP8.md` section 2, the recounted inventory; `docs/evidence/ip6/IP6_minibatch_evidence.md` section 1 and line 110, which record STM-22 as verified on local test evidence within its stated scope |
 | Named reviewer | **Hany Sabry**, named by the user in her sign-off authorisation of 2026-12-11 |
-| Sign-off status | **SIGNED** on 2026-12-11, scope limited to local and CI evidence. The gate status is deliberately left at NOT PASSED: the baseline's own rules for PASSED are not yet satisfied. Section 23's STM-22 row still records Implemented: No, Executed: No, Passed: No, and section 23.3 rule 5 says a gate in 22.1 can be PASSED only when every test it depends on shows Passed there. Recording that entry means editing the requirements baseline, which this batch does not do |
+| Sign-off status | **SIGNED** on 2026-12-11, scope limited to local and CI evidence. The gate status is deliberately left at NOT PASSED: the baseline's own rules for PASSED were not satisfied when the sign-off was given. At that time section 23's STM-22 row recorded Implemented: No, Executed: No, Passed: No, and that is still the state of the remote at commit `8f4a3013e5a8337e6b0e556f49ff083c23bc82a5`; section 23.3 rule 5 says a gate in 22.1 can be PASSED only when every test it depends on shows Passed there. Recording that entry meant editing the requirements baseline, which the sign-off batch did not do. After the sign-off, the local, unpushed commit `b888b4bcf9ed785b9f598f6741b55e8df4644156` changed that row to Implemented, Executed and Passed: Yes, and an uncommitted Phase 1 clarification then added the reflected-payload limitation to its Evidence cell. Neither changes this sign-off decision or the gate status, and neither is on the remote |
 | Sign-off date | 2026-12-11 |
 | Accepted limitations | Plain text only for Phase 1 (D6). No rich-HTML surface exists, so no HTML sanitizer is in scope, and STM-22 is assessed as written |
 | Remaining limitations | Local and CI evidence only, never production-verified. CI exposes job and step results, not per-case results, so the 24 individual case outcomes are repository-reported rather than independently re-derived. If rich HTML is ever allowed, section 8.9 requires a re-review |
@@ -142,7 +142,9 @@ Classification: `REPORTED — NOT INDEPENDENTLY VERIFIED`.
 
 - It does not claim G-16 is PASSED or closed. The formal sign-off is recorded in the entry above as
   SIGNED on 2026-12-11, and a sign-off is not the same thing as the gate passing: the gate reads
-  NOT PASSED because the baseline's section 23 row has not been updated.
+  NOT PASSED, and when this was written the baseline's section 23 row had not been updated. That is still
+  the state of the remote at `8f4a3013`; the local commit `b888b4b` and the uncommitted Phase 1 Evidence
+  clarification that followed it are not on the remote.
 - It does not claim the tests were re-run or revalidated by the documentation commit that adds this
   register. That commit changes a Markdown file under `docs/` and does not alter `api/**`, so it
   cannot revalidate API tests; any CI that runs after it is a separate result and is reported
@@ -165,7 +167,10 @@ Classification: `REPORTED — NOT INDEPENDENTLY VERIFIED`.
   HTML is ever allowed.
 
 The sign-off itself is recorded in the entry above: SIGNED on 2026-12-11 by Hany Sabry. The gate reads
-NOT PASSED, and the baseline's section 23 STM-22 row has not yet been updated.
+NOT PASSED. When this was written the baseline's section 23 STM-22 row had not yet been updated; the remote
+at `8f4a3013` still shows it unchanged, while the local, unpushed commit `b888b4b` records it as Implemented,
+Executed and Passed: Yes, with the reflected-payload limitation added by the uncommitted Phase 1
+clarification that followed it.
 
 ---
 
@@ -187,3 +192,5 @@ NOT PASSED, and the baseline's section 23 STM-22 row has not yet been updated.
 | 2026-12-11 | Change log updated to record the register creation commit for traceability, and section 5.5 added to state the evidence basis explicitly. The evidence commit `0b17941c` and the CI run `48836013170` reference are unchanged, and G-16 remains `AVAILABLE EVIDENCE — PENDING SIGN-OFF` |
 | 2026-12-11 | G-16 formal sign-off recorded, and the status cell's stale "no sign-off exists yet" wording replaced. Reviewer: Hany Sabry. Date: 2026-12-11. Sign-off status: SIGNED, scope limited to local and CI evidence. Gate status: **NOT PASSED**, pending the section 23 requirements. Evidence commit `0b17941c4741468778c42f0f0a28e8483b1bbe6b` and CI run `48836013170` unchanged |
 | 2026-12-11 | Two stale statements corrected so the file speaks with one voice: section 5.4 no longer says the register does not claim a sign-off, and section 5.5 no longer says none of the evidence is a sign-off. Status is now stated consistently: sign-off **SIGNED**, gate **NOT PASSED**, baseline section 23 row not yet updated. Evidence commit and CI run unchanged |
+| 2026-12-11 | Historical wording corrected without erasing it. The section 2 row said the baseline was "not in the diff"; that was true when this register was created and is no longer the current branch state, because a later local, unpushed commit `b888b4bcf9ed785b9f598f6741b55e8df4644156` changes the section 23 STM-22 row (baseline blob `4435969c` to `cbe70439`, 210,296 to 210,664 bytes). The row now records both the historical fact and the current local state. The sign-off decision, the gate status and every other field are unchanged; nothing was committed or pushed |
+| 2026-12-12 | Three statements qualified so the file distinguishes the remote from the local working tree: the sign-off status row (section 4), the section 5.4 bullet and the section 5.5 closing each now say that the section 23 STM-22 row reading No describes the remote at `8f4a3013`, and record that the local, unpushed commit `b888b4bcf9ed785b9f598f6741b55e8df4644156` changed it to Implemented, Executed and Passed: Yes, followed by an uncommitted Phase 1 clarification of its Evidence cell. Historical meaning and chronology are preserved: the SIGNED decision of 2026-12-11 and the NOT PASSED gate status are unchanged, and nothing was committed or pushed |
