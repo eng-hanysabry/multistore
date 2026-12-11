@@ -1975,7 +1975,7 @@ This register shows, for every test or suite specified in this document, four se
 | STM-19 | RLS pooling | Integration | Yes | No | No | No | None |
 | STM-20 | RLS / UUID schema | Migration | Yes | No | No | No | None |
 | STM-21 | SQL injection | API | Yes | No | No | No | None |
-| STM-22 | XSS | API + Unit | Yes | No | No | No | None |
+| STM-22 | XSS | API + Unit | Yes | Yes | Yes | Yes | Commit `0b17941c4741468778c42f0f0a28e8483b1bbe6b`; CI run `48836013170`, workflow api, job api, step 12 "Unit, isolation and RLS tests with coverage gate", conclusion success; environment GitHub Actions ubuntu-latest, Node 24, PostgreSQL 16 service container; date 2026-12-11; reviewer Hany Sabry; result is suite-level, no per-case enumeration; not production-verified |
 | STM-23 | File upload | API | Yes | No | No | No | None |
 | STM-24 | Rate limiting | API | Yes | No | No | No | None |
 | STM-25 | Account enumeration | API | Yes | No | No | No | None |
