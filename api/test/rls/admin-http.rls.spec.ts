@@ -277,6 +277,68 @@ describe('IP-8 admin authorization boundary (6.6, 19.4)', () => {
     await http().get('/admin/tenants').set('Authorization', `Bearer ${token}`).expect(403);
   }, 40_000);
 
+  it('refuses a Customer token on the admin routes it is tried against, with one audited refusal per call', async () => {
+    const customerId = seedId(980);
+    const hash = await argon2.hash('customer-pw-123456');
+    await su((c) =>
+      c.query(
+        'INSERT INTO users (id, email, password_hash, status, is_super_admin, email_verified_at) VALUES ($1,$2,$3,$4,$5, now())',
+        [customerId, 'customer@example.com', hash, 'ACTIVE', false],
+      ),
+    );
+    // No membership row exists, so this sign-in issues a CUSTOMER token (ADM-01, STM-15).
+    const customer = await login('customer@example.com', 'customer-pw-123456');
+
+    for (const route of ['/admin/tenants', '/admin/audit-log']) {
+      const res = await http().get(route).set('Authorization', `Bearer ${customer.token}`);
+      expect(res.status).toBe(403);
+      expect(res.body.code).toBe('FORBIDDEN');
+    }
+
+    const rows = await auditRows();
+    expect(rows).toHaveLength(2);
+    for (const row of rows) {
+      expect(row['outcome']).toBe('REJECTED');
+      expect(row['actor_user_id']).toBe(customerId);
+    }
+    expect(rows.filter((row) => row['outcome'] === 'ALLOWED')).toHaveLength(0);
+  }, 30_000);
+
+  it('refuses a validly signed SUPER_ADMIN claim for a user with no admin grant, at the database re-check', async () => {
+    const customerId = seedId(981);
+    const sessionId = seedId(982);
+    const hash = await argon2.hash('customer-pw-123456');
+    await su(async (c) => {
+      await c.query(
+        'INSERT INTO users (id, email, password_hash, status, is_super_admin, email_verified_at) VALUES ($1,$2,$3,$4,$5, now())',
+        [customerId, 'claimant@example.com', hash, 'ACTIVE', false],
+      );
+      // A real, live session, so the refusal cannot be the expired-session branch.
+      await c.query(
+        "INSERT INTO sessions (id, user_id, expires_at, mode) VALUES ($1,$2, now() + interval '1 hour', 'CUSTOMER')",
+        [sessionId, customerId],
+      );
+    });
+    // The signature is genuine: this is a token the signer would issue, carrying a role claim the
+    // database does not support. Signature verification is not weakened anywhere (STM-17).
+    const forgedClaim = await new JwtAccessTokenSigner(JWT_SECRET).sign(
+      customerId,
+      'SUPER_ADMIN' as never,
+      sessionId,
+    );
+
+    const res = await http().get('/admin/tenants').set('Authorization', `Bearer ${forgedClaim}`);
+    expect(res.status).toBe(403);
+    expect(res.body.code).toBe('FORBIDDEN');
+    expect(res.body).not.toHaveProperty('items');
+
+    const rows = await auditRows();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.['outcome']).toBe('REJECTED');
+    expect(rows[0]?.['actor_user_id']).toBe(customerId);
+    expect(rows.filter((row) => row['outcome'] === 'ALLOWED')).toHaveLength(0);
+  }, 30_000);
+
   it('S3 needs step-up: 403 STEP_UP_REQUIRED, then the same call succeeds after the password', async () => {
     const { token } = await login(ADMIN_EMAIL, ADMIN_PW);
     const tenant = await http()
