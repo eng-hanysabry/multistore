@@ -158,7 +158,9 @@ The distinction that matters, in the words to use:
 > December 2026 the user decided that the existing operator script `scripts/gmail-authorize.ts`
 > stays unchanged and that no Super Admin endpoint, OAuth callback, redirect allowlist or new OAuth
 > architecture is added. S7 is therefore an accepted, documented deferral outside the delivered
-> scope, not unfinished work and not a pending decision. Nothing else in the milestone is open.
+> scope, not unfinished work and not a pending decision. IP-8 implementation is complete as
+> delivered, with S7 accepted as an out-of-scope deferral. Related release-gate approvals remain
+> pending and are tracked separately.
 
 That is not the same as "S7 is done", and it is not the same as "S7 was forgotten": the operator
 script still performs the one-time authorization, and the absence of a server-side OAuth surface is
