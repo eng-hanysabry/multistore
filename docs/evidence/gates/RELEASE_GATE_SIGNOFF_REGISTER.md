@@ -89,9 +89,9 @@ or a NOT RUN.
 | Environment | GitHub Actions, `ubuntu-latest`, Node 24, PostgreSQL 16 service container. Not a production environment and not a deployed instance |
 | Verification date | Evidence run 2026-12-11. Evidence records dated 2026-11-29, 2026-12-08 and 2026-12-09. Register prepared 2026-12-11 |
 | Evidence file references | `api/test/unit/field-policies.spec.ts` (18 cases); `api/test/rls/stm22.rls.spec.ts` (6 cases); `docs/evidence/gates/GATE_EVIDENCE_RECONCILIATION_2026-12-08.md` section 3, the G-16 evidence record; `docs/evidence/gates/GATE_EVIDENCE_RECONCILIATION_2026-12-09_IP8.md` section 2, the recounted inventory; `docs/evidence/ip6/IP6_minibatch_evidence.md` section 1 and line 110, which record STM-22 as verified on local test evidence within its stated scope |
-| Named reviewer | *(empty — awaiting the user)* |
-| Sign-off status | **PENDING** — awaiting the user's review and formal sign-off |
-| Sign-off date | *(empty)* |
+| Named reviewer | **Hany Sabry**, named by the user in her sign-off authorisation of 2026-12-11 |
+| Sign-off status | **SIGNED** on 2026-12-11, scope limited to local and CI evidence. The gate status is deliberately left at `AVAILABLE EVIDENCE — PENDING SIGN-OFF`: the baseline's own rules for PASSED are not yet satisfied. Section 23's STM-22 row still records Implemented: No, Executed: No, Passed: No, and section 23.3 rule 5 says a gate in 22.1 can be PASSED only when every test it depends on shows Passed there. Recording that entry means editing the requirements baseline, which this batch does not do |
+| Sign-off date | 2026-12-11 |
 | Accepted limitations | Plain text only for Phase 1 (D6). No rich-HTML surface exists, so no HTML sanitizer is in scope, and STM-22 is assessed as written |
 | Remaining limitations | Local and CI evidence only, never production-verified. CI exposes job and step results, not per-case results, so the 24 individual case outcomes are repository-reported rather than independently re-derived. If rich HTML is ever allowed, section 8.9 requires a re-review |
 
