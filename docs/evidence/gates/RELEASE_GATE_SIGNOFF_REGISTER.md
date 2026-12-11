@@ -30,7 +30,8 @@ A gate is PASSED only when the evidence rule in section 22.1 (line 1860) is sati
 identifier, the CI run identifier or report file, the environment, the date, and the person who
 reviewed it, all recorded. Until a named reviewer signs, the gate's recorded status is whatever the
 baseline records, which for the gates with evidence is OPEN with `AVAILABLE EVIDENCE — PENDING
-SIGN-OFF`.
+SIGN-OFF`. G-16 is the one exception to that sentence today: it carries a named sign-off and still
+reads NOT PASSED, because a sign-off is not a pass and the baseline's section 23 row is unchanged.
 
 ## 2. Relationship to the requirements baseline
 
@@ -139,7 +140,9 @@ Classification: `REPORTED — NOT INDEPENDENTLY VERIFIED`.
 
 ### 5.4 What this entry does not claim
 
-- It does not claim G-16 is PASSED, closed, or signed off.
+- It does not claim G-16 is PASSED or closed. The formal sign-off is recorded in the entry above as
+  SIGNED on 2026-12-11, and a sign-off is not the same thing as the gate passing: the gate reads
+  NOT PASSED because the baseline's section 23 row has not been updated.
 - It does not claim the tests were re-run or revalidated by the documentation commit that adds this
   register. That commit changes a Markdown file under `docs/` and does not alter `api/**`, so it
   cannot revalidate API tests; any CI that runs after it is a separate result and is reported
@@ -161,8 +164,8 @@ Classification: `REPORTED — NOT INDEPENDENTLY VERIFIED`.
   rich-HTML surface exists, so no HTML sanitizer is in scope, and a re-review is required if rich
   HTML is ever allowed.
 
-None of the above is a sign-off. The gate status stays `AVAILABLE EVIDENCE — PENDING SIGN-OFF`
-and the reviewer fields stay empty.
+The sign-off itself is recorded in the entry above: SIGNED on 2026-12-11 by Hany Sabry. The gate reads
+NOT PASSED, and the baseline's section 23 STM-22 row has not yet been updated.
 
 ---
 
@@ -183,3 +186,4 @@ and the reviewer fields stay empty.
 | 2026-12-11 | Register created in commit `1c75ae17869f162f4384f53ddd6732a7814bb4ac` ("docs: add release gate sign-off register for G-16"), parent `0b17941c4741468778c42f0f0a28e8483b1bbe6b`, one file added. The G-16 entry prepared. No sign-off recorded; reviewer fields left empty pending the user's review |
 | 2026-12-11 | Change log updated to record the register creation commit for traceability, and section 5.5 added to state the evidence basis explicitly. The evidence commit `0b17941c` and the CI run `48836013170` reference are unchanged, and G-16 remains `AVAILABLE EVIDENCE — PENDING SIGN-OFF` |
 | 2026-12-11 | G-16 formal sign-off recorded, and the status cell's stale "no sign-off exists yet" wording replaced. Reviewer: Hany Sabry. Date: 2026-12-11. Sign-off status: SIGNED, scope limited to local and CI evidence. Gate status: **NOT PASSED**, pending the section 23 requirements. Evidence commit `0b17941c4741468778c42f0f0a28e8483b1bbe6b` and CI run `48836013170` unchanged |
+| 2026-12-11 | Two stale statements corrected so the file speaks with one voice: section 5.4 no longer says the register does not claim a sign-off, and section 5.5 no longer says none of the evidence is a sign-off. Status is now stated consistently: sign-off **SIGNED**, gate **NOT PASSED**, baseline section 23 row not yet updated. Evidence commit and CI run unchanged |
