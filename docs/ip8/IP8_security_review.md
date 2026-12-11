@@ -102,7 +102,7 @@ closed before IP-8 is declared complete.
 **Where.** `api/src/modules/admin/presentation/admin-membership.controller.ts:93-111`
 (`@Delete(':userId')` with `@ApiNoContentResponse`, no `@HttpCode(204)`),
 `contracts/openapi.json` → `DELETE /admin/tenants/{tenantId}/memberships/{userId}` → `"204"`,
-`api/test/rls/admin-http.rls.spec.ts:389-398` (`expect(200)`, `body.status === 'REVOKED'`).
+`api/test/rls/admin-http.rls.spec.ts:460-464` (`expect(200)`, `body.status === 'REVOKED'`).
 
 **Reproduction.** Start the app, call the route with a valid step-up, observe `200` and a JSON
 body; `npm run contract:check` still passes, so the contract is internally consistent and
