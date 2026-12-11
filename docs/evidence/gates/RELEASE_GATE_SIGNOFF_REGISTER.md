@@ -1,8 +1,9 @@
 # Release Gate Sign-Off Register
 
-Status: **initial register**. Only **G-16** is populated. No other gate has been reviewed, assessed
-or signed off through this file, and this file does not change any status recorded in the
-requirements baseline or in `docs/DEFERRED_ISSUES.md`.
+Status: **initial register**. **G-16** and **G-23** are populated. G-16 carries a sign-off; G-23 carries a
+designated reviewer and **no sign-off**. No other gate has been reviewed, assessed or signed off through this
+file, and this file does not change any status recorded in the requirements baseline or in
+`docs/DEFERRED_ISSUES.md`.
 
 Prepared 11 December 2026 against branch `feat/ip8-admin-foundation`, evidence head
 `0b17941c4741468778c42f0f0a28e8483b1bbe6b`.
@@ -101,6 +102,30 @@ is the commit the G-16 evidence was produced on, and it is the only evidence com
 entry. The commits that create and update this register record this file; they are not evidence
 commits, they change no test and no code, and they revalidate nothing.
 
+### G-23 entry (added 2026-12-12, no sign-off)
+
+| Field | G-23 |
+| --- | --- |
+| Gate ID | **G-23** |
+| Gate title | Super Admin step-up (D3) and admin boundaries, ADM-01 to ADM-06 |
+| Recorded status | **OPEN, NOT PASSED.** The baseline gate table records the gate as `OPEN` (section 22.1, line 1888). No sign-off exists. Hany Sabry is designated below as the reviewer for a future review, and a designation is not a review. The gate cannot pass while ADM-06 remains PARTIAL in section 23.2 (line 2006) and while the environment-dependent checks under Remaining limitations are outstanding |
+| Acceptance criteria reference | Baseline section 22.1 row G-23 (line 1888): level P1, blocks "Enabling Super Admin sensitive operations", required evidence "Tests passed after D3 is decided". Test definitions: section 19.5, ADM-01 to ADM-06 (lines 1729-1734). Decision D3 (line 1593): fresh password re-entry in a 5-minute window, built in IP-8 |
+| Evidence branch and head | Branch `feat/ip8-admin-foundation`. The evidence head for the CI runs below is `8f4a3013e5a8337e6b0e556f49ff083c23bc82a5`. The local branch head when this entry was written is `48929f55c6c45de3a05bb9e5f5d8639139af3c35`, which is not on the remote |
+| CI workflow and runs | Workflow `api`, run `48876883022`, event `pull_request`, conclusion `success`, head `8f4a3013`, created 2026-12-11T21:13:05Z. Workflow `app`, run `48876883066`, conclusion `success`, same head |
+| CI job result | Job `api`: `EXECUTED — SUCCESS`, including the unit, isolation and RLS tests with the coverage gate. Suite-level only: CI exposes no per-case results |
+| Environment | GitHub Actions `ubuntu-latest`, Node 24, PostgreSQL 16 service container. Local re-execution on 2026-12-12 with Node 24.24.0 and PostgreSQL 16.16: unit 33 suites / 409 tests and rls 27 suites / 368 tests, all passing. No deployed or production environment was exercised |
+| Evidence file references | `docs/ip8/IP8_G23_evidence.md`; `docs/ip8/IP8_admin_module.md`; `docs/ip8/IP8_admin_route_protection.md`; `docs/ip8/IP8_STM24_evidence.md`; `docs/ip8/IP8_final_test_report.md` sections 1-4 and 7-8; `docs/ip8/IP8_security_review.md`. Tests: `api/test/unit/admin-audit-writer.spec.ts` (4 cases), `admin-route-protection.spec.ts` (11), `admin-rules.spec.ts` (10), `credential-isolation.spec.ts` (4), `api/test/rls/admin-grants.rls.spec.ts` (5), `admin-http.rls.spec.ts` (13), `admin-route-protection.rls.spec.ts` (9), `admin-tenant-cache.rls.spec.ts` (1) |
+| Designated reviewer | **Hany Sabry**, designated on 2026-12-12 as the reviewer for a future G-23 review. Designation only: no review has been performed, and no name, signature or timestamp in this entry may be read as one |
+| Sign-off status | **NOT SIGNED.** No reviewer has signed G-23 |
+| Sign-off date | None |
+| Accepted limitations | S7 (Gmail OAuth start) is an accepted, documented out-of-scope deferral under the user's decision of 10 December 2026: the operator script `scripts/gmail-authorize.ts` stays unchanged, and no Super Admin endpoint, OAuth callback, redirect allowlist or new OAuth architecture is added |
+| Remaining limitations | ADM-06 is **PARTIAL**: the 60-second post-suspend bound has not been measured in a deployed environment. The admin rate limiter is in-memory per process, not distributed. The proxy client-address header is unverified. No Flutter device or emulator run exists. Audit retention and partitioning are not addressed. CI is suite-level, so per-case outcomes are repository-reported rather than independently re-derived. Nothing here is production-verified |
+
+**What this entry does not claim.** It does not claim G-23 is PASSED, closed or reviewed. It records
+existing test evidence and outstanding environment-dependent verification, and it keeps the two
+apart: the executed suites are evidence; the ADM-06 timing, the device run and the proxy header are
+not.
+
 ---
 
 ## 5. G-16 evidence detail
@@ -176,7 +201,8 @@ clarification that followed it.
 
 ## 6. Scope of this batch
 
-- G-16 only. G-12, G-23, G-21, G-22, DI-1 and DI-2 are **not** reviewed, assessed or signed off
+- G-16 and G-23 are populated. G-23 has an entry with a designated reviewer and **no** sign-off: it has
+  not been reviewed, assessed or signed off. G-12, G-21, G-22, DI-1 and DI-2 are **not** reviewed, assessed or signed off
   here, and nothing in this file should be read as evidence about them.
 - The requirements baseline is not modified by this register.
 - `docs/DEFERRED_ISSUES.md` is not modified by this register.
@@ -194,3 +220,4 @@ clarification that followed it.
 | 2026-12-11 | Two stale statements corrected so the file speaks with one voice: section 5.4 no longer says the register does not claim a sign-off, and section 5.5 no longer says none of the evidence is a sign-off. Status is now stated consistently: sign-off **SIGNED**, gate **NOT PASSED**, baseline section 23 row not yet updated. Evidence commit and CI run unchanged |
 | 2026-12-11 | Historical wording corrected without erasing it. The section 2 row said the baseline was "not in the diff"; that was true when this register was created and is no longer the current branch state, because a later local, unpushed commit `b888b4bcf9ed785b9f598f6741b55e8df4644156` changes the section 23 STM-22 row (baseline blob `4435969c` to `cbe70439`, 210,296 to 210,664 bytes). The row now records both the historical fact and the current local state. The sign-off decision, the gate status and every other field are unchanged; nothing was committed or pushed |
 | 2026-12-12 | Three statements qualified so the file distinguishes the remote from the local working tree: the sign-off status row (section 4), the section 5.4 bullet and the section 5.5 closing each now say that the section 23 STM-22 row reading No describes the remote at `8f4a3013`, and record that the local, unpushed commit `b888b4bcf9ed785b9f598f6741b55e8df4644156` changed it to Implemented, Executed and Passed: Yes, followed by an uncommitted Phase 1 clarification of its Evidence cell. Historical meaning and chronology are preserved: the SIGNED decision of 2026-12-11 and the NOT PASSED gate status are unchanged, and nothing was committed or pushed |
+| 2026-12-12 | G-23 entry added, with Hany Sabry designated as the reviewer for a future review and **no** sign-off recorded. Recorded status OPEN / NOT PASSED, because ADM-06 remains PARTIAL (the deployed 60-second measurement is outstanding) and the environment-dependent checks are open. The header status and the section 6 scope line were updated to match. The G-16 entry, its sign-off and its historical evidence are unchanged; nothing was pushed and no remote operation was performed |
