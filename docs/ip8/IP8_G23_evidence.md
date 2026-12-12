@@ -273,3 +273,54 @@ What CI proves here: both projects ran on this exact head and nothing failed. Wh
 prove: per-case results are not published, so the case counts and the ADM-06 numbers above are
 local evidence. The runs cited in section 4 (`48340287127`, `48340287393`) ran on head `2c909f34`,
 before these tests existed, and are not evidence for them.
+
+## 9. Implementation record, 2026-12-12
+
+What changed, on branch `feat/ip8-admin-foundation`:
+
+- Implementation commit: `2f66928b33f7f6dea6fe1ba3c00359b7c76396c2`, parent
+  `e4a2d059daa6c23ce06f64974e9cd5c1938bb50c`.
+- S6: `ADMIN_STATUS_READ` added to `ADMIN_ACTIONS`; the S6 handler carries
+  `@AdminActionName(ADMIN_ACTIONS.statusRead)`; the route inventory names it; S5 can filter on it;
+  successful S6 reads stay unaudited; rows written earlier as `ADMIN_UNRECOGNIZED_ROUTE` are legacy
+  and were neither rewritten nor backfilled.
+- ADM-06: tenant-resolution TTL 30 s, a `TenantCacheInvalidator` port, `invalidate()` on the
+  resolver, the call made after the status transaction commits in `AdminService.setTenantStatus`,
+  and one resolver per process through the global `TenancyModule` (`TENANT_CACHE` is `useExisting`
+  on `TENANT_RESOLVER`). No epoch row, no LISTEN/NOTIFY, no new dependency.
+- Baseline: only the S6 clause (section 19.3) and the ADM-06 clause (section 19.5) changed.
+
+Local execution, Node 24.24.0, PostgreSQL 16.16:
+
+| Suite | Cases | Result |
+| --- | --- | --- |
+| `api/test/rls/admin-http.rls.spec.ts` | 19 | pass (2 new S6 cases) |
+| `api/test/rls/admin-route-protection.rls.spec.ts` | 9 | pass |
+| `api/test/rls/admin-grants.rls.spec.ts` | 5 | pass |
+| `api/test/rls/tenant-resolution.rls.spec.ts` and `tenancy-runner.rls.spec.ts` | 9 | pass |
+| `api/test/rls/admin-tenant-cache.rls.spec.ts` | 7 | pass (rewritten for ADM-06) |
+| unit project, all suites | 34 suites / 414 tests | pass (5 new resolver-cache cases) |
+| RLS project excluding the cache spec, one invocation | 26 suites / 373 tests | pass |
+
+Also green locally: `npm run build`, `npm run contract:check`, `npm run lint:migrations` (8 sql
+files, 155 source files, 0 violations), `prettier --check`, `eslint` on the changed files and
+`tsc --noEmit`.
+
+CI on this exact head, `2f66928b`: `api` run `48953300811`, event `pull_request`, conclusion
+`success`, including the step that runs `npm run test:all`. `app` run `48953300823` was still
+`in_progress` when this record was written; its conclusion is reported separately and is not claimed
+here. CI is suite-level: it shows the projects ran on this head and nothing failed, not per-case
+results.
+
+Limitations recorded with the result: no deployed environment was exercised; the cross-instance
+measurement is two Nest applications in one process with separate caches and one database, not two
+processes; invalidation is local with the TTL as the cross-instance bound; the failure path for an
+expired entry plus a failed read is proven at the resolver level only; the tenant cache is still
+unbounded, which a separate issue proposal covers and which is not addressed here.
+
+Gate status after this record: **G-23 stays OPEN, NOT PASSED, NOT SIGNED.** Two factual reasons:
+ADM-01's Guest case answers 401 where the requirement's parenthetical says 404 or 403, and that
+wording has not been reconciled the way the S6 clause now has; and no G-23 evidence has been
+produced in a deployed environment. No delegated-owner acceptance wording is recorded, because it
+was conditional on every dependent test being Passed and the evidence being complete.
+
