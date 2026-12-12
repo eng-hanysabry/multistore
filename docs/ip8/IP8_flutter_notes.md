@@ -185,4 +185,7 @@ files themselves fell from 117 to 39 on the admin-only coverage run.
 1. S7 (Gmail OAuth start) stays out, and the user has accepted that as a deferral: the operator
    script stays unchanged and no server-side OAuth surface or S7 screen is added (user message
    90687306).
-2. Phase 5 (documentation and evidence reconciliation) has not been started.
+2. Phase 5 (documentation and evidence reconciliation) was done in commit `a3289a7` (2026-12-12)
+   for the final test report, the IP-8 evidence index, the S7 entry in `IP8_admin_module.md`
+   and the register's environment line only. Nothing else was reconciled, and this file was not
+   updated beyond this line.
