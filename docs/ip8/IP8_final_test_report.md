@@ -1,5 +1,67 @@
 # IP-8 final test report (plan section 10)
 
+> **Structure of this document.** Section 0 is the current state at head
+> `728c3d9c62595eb52755cc9cab8f520a128eb8f3` (2026-12-12). Sections 1 to 8 below were produced at
+> head `fe9272c41f6cf4fd9abf5034097cec16cca35c6f` and are kept unchanged as history: their numbers,
+> their "not run" rows and their milestone wording describe that head, not the current one.
+
+## 0. Current state (2026-12-12)
+
+**Implementation reference: head `728c3d9c62595eb52755cc9cab8f520a128eb8f3`** on branch
+`feat/ip8-admin-foundation`, Draft PR #16 (open, Draft, unmerged). Sections 1 to 8 were written at
+`fe9272c4` and are retained as history.
+
+### 0.1 Commits after the historical head
+
+| Commit | Scope | Evidence class |
+| --- | --- | --- |
+| `29dfb8a` | C8 backend: `GET /me`, `PATCH /me`, migration `20261212120000_c8_profile_settings`, rate-limit entries, `api/test/rls/profile-http.rls.spec.ts` (12 cases), doc phases | CI verified on that commit; local results reported in the batch report |
+| `4da2259` | C8 Flutter half: `app/lib/features/profile/**`, route and entry point, 16 ARB keys, 21 tests | CI verified (api run `48957399360`, app run `48957399385`) |
+| `ef5d26d` | OpenAPI fix: `ProfileController` registered in `api/scripts/generate-openapi.ts`, contract regenerated (+112 lines, -0), `api/test/unit/contract-profile-operations.spec.ts` | CI verified (api run `48960236441`: 810 tests; app run `48960236422`: 1245 tests, coverage 92.15%) |
+| `728c3d9` | Tenant-cache hardening: fixed quotas (7,500 positive / 2,500 negative / 10,000 total), FIFO eviction, sweep-on-write, epoch guard against a stale write, `api/test/unit/tenant-resolver-cache.spec.ts` 5 to 24 cases | CI verified (api run `48963281761`: 63 suites / 829 tests, coverage 96.45%; app run `48963281767` green) |
+
+C8 is complete at implementation and test level on both halves. That is not deployed verification
+and it is not an acceptance decision.
+
+### 0.2 The five evidence classes, kept apart
+
+| Class | What it covers here |
+| --- | --- |
+| Local verification (this sandbox) | `npm run format:check`, `lint`, `typecheck`, `build`, `lint:migrations`, `contract:check`; api unit project 35 suites / 437 tests on Node 24; `flutter analyze`, `dart format --set-exit-if-changed`, `check_boundaries`, `check_l10n_parity`, and the profile and cache suites. The RLS and ADM-06 suites cannot run here at all: this sandbox has the PostgreSQL client but no server binary. |
+| CI verification (GitHub Actions, per commit) | The api workflow (format, lint, typecheck, build, lint:migrations, contract:check, unit + isolation + RLS with the coverage gate, against `postgres:16`) and the app workflow (gen-l10n, format, analyze, boundaries, dependency guard, l10n parity, `flutter test --coverage`, 91.5% gate, APK build). Run IDs are in section 0.1. |
+| Reported but not re-checked in this pass | The run IDs above were read from the GitHub API at the time of each batch and are quoted from those reads. I did not re-open every job log while writing this section; the per-commit status and the quoted test counts are what the API returned then. The `app` run for `29dfb8a` (`48955694906`) was still `in_progress` at its last read and was superseded by the app run on `ef5d26d`, which exercised the same app tree plus the C8 Flutter half. |
+| Deployed verification | **None.** Nothing in IP-8 has been verified in a deployed environment. |
+| Formal acceptance | **None added.** No gate moved. G-16 is SIGNED (Hany Sabry, 2026-12-11) and remains NOT PASSED; G-23 remains OPEN / NOT PASSED / NOT SIGNED; G-12 remains OPEN. |
+
+### 0.3 Corrections to the historical sections
+
+- **ADM-06.** Section 3 records ADM-06 as `PARTIAL` because the 60-second bound was not measured.
+  That was accurate at `fe9272c4`. The bound is now measured inside one CI job against PostgreSQL
+  16, with two application instances: `api/test/rls/admin-tenant-cache.rls.spec.ts` (7 cases) shows
+  the serving instance answering 404 on the next request and a second instance bounded by the 30 s
+  TTL (measured 30,162.2 ms), recorded in `docs/ip8/IP8_G23_evidence.md` section 8. **CI does not
+  establish deployed cross-instance behaviour**: both instances live in one job, on one database,
+  with no load balancer, no network latency and no second deployment. The 60,000 ms requirement
+  therefore still needs a timed check against a deployed environment, and this document does not
+  claim one.
+- **ADM-06's requirement is 60,000 ms.** The 30-second cache TTL is the implementation's bound
+  under that requirement, not a substitute for it. `CACHE_TTL_MS` is still 30,000 (commit
+  `728c3d9`), unchanged by the hardening.
+- **Documentation staleness.** The previous version of this document and
+  `docs/ip8/IP8_flutter_notes.md` were stale relative to the four commits in section 0.1: neither
+  mentioned C8, the OpenAPI registration fix or the cache hardening, and the numbers in sections 1
+  to 4 (56 suites / 751 tests, coverage 96.14%, 409 ARB keys) describe `fe9272c4`. An earlier
+  statement that the documentation set was consistent with the code was wrong for those documents.
+  `IP8_flutter_notes.md` still ends with "Phase 5 ... has not been started"; this section is that
+  phase, and it covers the test report, the evidence index, the S7 location and the register's
+  environment line only.
+- **S7.** S7 (Gmail OAuth start) is an approved deferral under the 2026-12-10 decision (user
+  message 90687306), not a passed criterion, not a partial implementation and not pending work.
+  Section 8's milestone wording stays as history; nothing here upgrades S7.
+- **Suite counts are not per-requirement proof.** A green suite proves that the cases in it passed.
+  It does not prove every sub-requirement of an acceptance item, and no row below should be read
+  that way.
+
 Head under test: `fe9272c41f6cf4fd9abf5034097cec16cca35c6f` (the last commit that changes code,
 tests or the review document; this report is committed on top of it, and the doc-only commit
 re-runs the same two workflows), branch `feat/ip8-admin-foundation`,

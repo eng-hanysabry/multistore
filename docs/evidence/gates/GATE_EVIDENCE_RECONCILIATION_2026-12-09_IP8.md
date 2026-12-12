@@ -108,3 +108,38 @@ S7's absence is recorded wherever it touches a gate: G-23's scope, the admin doc
 It does not close a gate, does not invent a sign-off, does not claim a distributed rate limit,
 and does not treat a skipped CI job as evidence. Where the record depends on local execution, it
 says so.
+
+## 6. Evidence added after this reconciliation (recorded 2026-12-12)
+
+This reconciliation was written at the 2026-12-09 evidence head. Four commits have landed on the
+branch since, and none of them is an acceptance event: they add implementation and tests, and no
+gate status changes because of them.
+
+| Commit | Scope actually delivered | Suites and cases touched | CI evidence |
+| --- | --- | --- | --- |
+| `29dfb8a` | C8 backend: `GET /me`, `PATCH /me`, migration `20261212120000_c8_profile_settings`, `ProfileController` rate-limit entries, STM-15/ADM-01 wording, STM-24 search correction, tenant-cache TTL documentation | `api/test/rls/profile-http.rls.spec.ts` (12 cases, new); `api/test/unit/auth-rate-limit-policy.spec.ts` expectations | api run `48955694914` success. The app run for this commit (`48955694906`) was still in progress at its last read and is superseded by the app run on `ef5d26d`. |
+| `4da2259` | C8 Flutter half: `app/lib/features/profile/**`, `/t/:tenantCode/profile` route and guest guard, store-home entry point, 16 ARB keys in `en` and `ar`, 21 tests | `app/test/features/profile/{data,application,presentation}` | api run `48957399360` success; app run `48957399385` success |
+| `ef5d26d` | Contract completeness: `ProfileController` and a stub `ProfileService` registered in `api/scripts/generate-openapi.ts`; `contracts/openapi.json` +112 lines, -0; new `api/test/unit/contract-profile-operations.spec.ts` (4 cases) | api unit project 810 tests in CI | api run `48960236441` success ("contract check: contracts/openapi.json is up to date"); app run `48960236422` success (1245 tests, coverage 92.15%) |
+| `728c3d9` | Tenant-cache hardening: fixed quotas (7,500 / 2,500 / 10,000), FIFO eviction per category, sweep-on-write, epoch guard against a stale write; `CACHE_TTL_MS` unchanged at 30,000 | `api/test/unit/tenant-resolver-cache.spec.ts` 5 to 24 cases; `api/test/rls/admin-tenant-cache.rls.spec.ts` unchanged and green | api run `48963281761` success (63 suites / 829 tests, coverage 96.45%, ADM-06 RLS suite PASS); app run `48963281767` success |
+
+What this changes for the gates above: nothing. G-12, G-16, G-21, G-22 and G-23 keep the statuses
+recorded in section 4, and G-16 keeps its sign-off without becoming passed. ADM-06 gains the
+two-instance measurement recorded in `docs/ip8/IP8_G23_evidence.md` section 8; that evidence is CI
+and local, not deployed.
+
+Evidence still missing, unchanged by these commits: a timed 60,000 ms ADM-06 check against a
+deployed environment; G-18 scans, secrets scan, CORS, HTTPS and headers on a deployed host; G-21
+restore rehearsal; G-22 secret rotation rehearsal; the G-23 review and sign-off; S7, which stays an
+approved deferral under the 2026-12-10 decision.
+
+Superseded references, marked rather than rewritten: the case counts in
+`docs/ip8/IP8_final_test_report.md` sections 1 to 4 and in section 1 of this document describe the
+2026-12-09 head. The current numbers are in section 0 of that report at head `728c3d9`.
+
+Traceability limitation, recorded rather than filled: there is no consolidated authoritative IP-8
+plan document in the repository. The test report, the admin module documentation and this
+reconciliation cite "the plan" by section (9.2, 10, 12, and the DoD in section 12), but no such
+file exists under `docs/ip8/`. The requirement set those sections refer to is the baseline,
+`docs/spec/MultiStore_Final_Technical_Document_v4.9.md`, which is present and is what the gates are
+assessed against. I did not reconstruct or invent the plan; the gap is recorded here as an
+outstanding documentation limitation.

@@ -142,6 +142,10 @@ no redirect allowlist and no new OAuth architecture are added. That makes S7 an 
 documented deferral outside IP-8's delivered scope, not an open decision (user message
 90687306, relayed by the main agent).
    The delivered surface is S1-S6 plus D3.
+   Verification status, stated as it is: S7 has no code, no test, no CI run and no deployed
+   evidence, because it is out of scope by that decision. It is neither implemented nor passed,
+   and nothing in this repository should be read as a partial S7. Adding it would need a product
+   decision first, not more testing.
 2. **The rate limiter is in-memory per process.** `AdminThrottlerGuard` extends the Nest
    throttler with a per-instance store. It does not provide a distributed or global limit
    across serverless instances, and this documentation does not claim one. On a

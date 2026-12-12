@@ -8,6 +8,15 @@ file, and this file does not change any status recorded in the requirements base
 Prepared 11 December 2026 against branch `feat/ip8-admin-foundation`, evidence head
 `0b17941c4741468778c42f0f0a28e8483b1bbe6b`.
 
+Environment status, updated 2026-12-12 (documentation only; no entry, status or sign-off below
+changes): the branch head at the time of this update is
+`728c3d9c62595eb52755cc9cab8f520a128eb8f3`, and it is on the remote. The evidence heads named in
+the G-16 and G-23 entries are unchanged and remain the heads their evidence was produced on. The
+commits after those heads (`29dfb8a`, `4da2259`, `ef5d26d`, `728c3d9`) are recorded in
+`docs/ip8/IP8_final_test_report.md` section 0 and in
+`docs/evidence/gates/GATE_EVIDENCE_RECONCILIATION_2026-12-09_IP8.md` section 6. Nothing in this
+file has been verified in a deployed environment.
+
 ---
 
 ## 1. Purpose and authority
