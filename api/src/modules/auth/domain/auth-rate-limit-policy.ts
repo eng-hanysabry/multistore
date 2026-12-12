@@ -117,6 +117,11 @@ export const AUTH_RATE_LIMIT_POLICY: Readonly<Record<string, AuthEndpointPolicy>
   'AuthController.resetRequest': { identity: 3, identityFrom: 'email', ip: 10 },
   'AuthController.resetConfirm': { identity: 10, identityFrom: 'email', ip: 60 },
   'AuthController.changePassword': { identity: 5, identityFrom: 'token', ip: 60 },
+  // C8 profile reads and writes. Both are authenticated and act on the caller's own row, so they
+  // carry a token identity bucket as well as the origin bucket: one account cannot use a shared
+  // network to exceed its own share, and a write is charged less than a read.
+  'ProfileController.get': { identity: 30, identityFrom: 'token', ip: 60 },
+  'ProfileController.update': { identity: 10, identityFrom: 'token', ip: 30 },
 });
 
 /**

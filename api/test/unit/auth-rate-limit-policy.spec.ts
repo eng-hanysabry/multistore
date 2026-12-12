@@ -203,7 +203,13 @@ describe('G-12 identity source is declared per route', () => {
     const tokenSourced = Object.entries(AUTH_RATE_LIMIT_POLICY)
       .filter(([, policy]) => policy.identityFrom === 'token')
       .map(([route]) => route);
-    expect(tokenSourced).toEqual(['AuthController.changePassword']);
+    // C8 adds the two profile routes: both are authenticated and act on the caller's own row, so
+    // they take their identity bucket from the verified token like password change does.
+    expect(tokenSourced).toEqual([
+      'AuthController.changePassword',
+      'ProfileController.get',
+      'ProfileController.update',
+    ]);
   });
 
   it('the fail-closed fallback charges an unregistered route to the body email', () => {

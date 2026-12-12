@@ -22,6 +22,9 @@ import { PrismaAuthStore } from './infrastructure/prisma-auth-store';
 import { MerchantTenantsService } from './application/merchant-tenants-service';
 import { PrismaMerchantTenantsRepository } from './infrastructure/prisma-merchant-tenants-repository';
 import { AuthController } from './presentation/auth.controller';
+import { ProfileController } from './presentation/profile.controller';
+import { ProfileService } from './application/profile-service';
+import { PrismaProfileStore } from './infrastructure/prisma-profile-store';
 import { AuthThrottlerGuard, authThrottlerOptions } from './presentation/auth-throttler.guard';
 import { MerchantTenantsController } from './presentation/merchant-tenants.controller';
 
@@ -47,7 +50,7 @@ import { MerchantTenantsController } from './presentation/merchant-tenants.contr
       useFactory: (cfg: AppConfig) => authThrottlerOptions(cfg),
     }),
   ],
-  controllers: [AuthController, MerchantTenantsController],
+  controllers: [AuthController, MerchantTenantsController, ProfileController],
   providers: [
     AuthThrottlerGuard,
     {
@@ -68,6 +71,12 @@ import { MerchantTenantsController } from './presentation/merchant-tenants.contr
           outbox,
         ),
       inject: [PrismaService, JwtAccessTokenSigner, OutboxService],
+    },
+    {
+      provide: ProfileService,
+      inject: [PrismaService],
+      useFactory: (db: PrismaService): ProfileService =>
+        new ProfileService(new PrismaTenantTransactionRunner(db), new PrismaProfileStore()),
     },
     {
       provide: MerchantTenantsService,
