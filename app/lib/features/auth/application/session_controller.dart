@@ -56,6 +56,10 @@ enum SessionStatus {
 
   /// A Merchant session (role received from the API) is held.
   merchant,
+
+  /// A Super Admin session (role assigned by the API for a flagged account,
+  /// IP-8) is held. The backend still authorizes every admin operation.
+  superAdmin,
 }
 
 class SessionState {
@@ -72,8 +76,15 @@ class SessionState {
   const SessionState.merchant(AuthSession session)
     : this._(SessionStatus.merchant, session);
 
+  const SessionState.superAdmin(AuthSession session)
+    : this._(SessionStatus.superAdmin, session);
+
   bool get isCustomer => status == SessionStatus.customer;
   bool get isMerchant => status == SessionStatus.merchant;
+
+  /// True only for a session the API reported as SUPER_ADMIN. Never inferred
+  /// from anything cached on the client.
+  bool get isSuperAdmin => status == SessionStatus.superAdmin;
 }
 
 /// Owns the session lifecycle (B5, B12, auto-login amendment): restore at
@@ -131,9 +142,11 @@ class SessionController extends Notifier<SessionState> {
 
   SessionState _stateFor(AuthTokens tokens) {
     final session = AuthSession(tokens: tokens);
-    return tokens.role == AuthRole.merchant
-        ? SessionState.merchant(session)
-        : SessionState.customer(session);
+    return switch (tokens.role) {
+      AuthRole.merchant => SessionState.merchant(session),
+      AuthRole.superAdmin => SessionState.superAdmin(session),
+      AuthRole.customer => SessionState.customer(session),
+    };
   }
 
   /// Persist a token pair as ONE logical record and become a session of the

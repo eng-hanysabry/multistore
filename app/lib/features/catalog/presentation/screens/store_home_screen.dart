@@ -53,6 +53,13 @@ class StoreHomeScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(title),
         actions: [
+          if (session.session != null)
+            IconButton(
+              key: const Key('profileOpenButton'),
+              tooltip: l10n.profileTitle,
+              icon: const Icon(Icons.person_outline),
+              onPressed: () => context.push(AppRoutes.profilePath(tenantCode)),
+            ),
           if (session.isCustomer)
             IconButton(
               key: const Key('authSignOutButton'),

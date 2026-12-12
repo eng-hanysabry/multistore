@@ -32,7 +32,8 @@ class FavoritesScreen extends ConsumerWidget {
         // A Merchant session has no Customer favorites: it sees the same
         // sign-in prompt as a guest and no Customer request is made.
         SessionStatus.guest ||
-        SessionStatus.merchant => _guestPrompt(context, l10n),
+        SessionStatus.merchant ||
+        SessionStatus.superAdmin => _guestPrompt(context, l10n),
         SessionStatus.customer => _list(context, ref, l10n),
       },
     );

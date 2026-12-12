@@ -2,7 +2,7 @@
 
 Multi-tenant store platform: a NestJS API (`api/`) and a Flutter app (`app/`) in one repository, linked only by `contracts/openapi.json`. Spec: MultiStore Final Technical Document v4.9, section 3.
 
-Status: IP-2 (Foundation). No feature code yet.
+Status: IP-2 (Foundation) milestone record; later work (IP-3 to IP-8) exists on feature branches and in Draft pull requests, and no gate in the spec's section 22.1 is closed by it.
 
 ## Run and test, step by step
 

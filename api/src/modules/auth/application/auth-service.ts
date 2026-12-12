@@ -15,6 +15,7 @@ import {
   DAILY_CODE_CAP,
   DEFAULT_SESSION_MODE,
   SessionMode,
+  SessionRole,
   MAX_CODE_ATTEMPTS,
   RESEND_COOLDOWN_SECONDS,
   sessionExpiry,
@@ -35,8 +36,8 @@ export interface AuthTokens {
   readonly accessToken: string;
   readonly accessTokenExpiresIn: number;
   readonly refreshToken: string;
-  /** IP-7 B1: the mode this session was issued in; the access token carries the same role. */
-  readonly role: SessionMode;
+  /** The role this session was issued in; the access token carries the same role. */
+  readonly role: SessionRole;
 }
 
 /** 8.6.8: the one response shape for register, resend and reset request. */
@@ -116,13 +117,18 @@ export class AuthService {
    * reveals nothing about memberships. The mode never selects an identity or a tenant.
    */
   async login(input: { email: string; password: string; mode?: SessionMode }): Promise<AuthTokens> {
-    const mode: SessionMode = input.mode ?? DEFAULT_SESSION_MODE;
+    const requested: SessionMode = input.mode ?? DEFAULT_SESSION_MODE;
     const email = input.email.toLowerCase();
     return this.runner.run({ role: 'GUEST', loginEmail: email }, async (tx) => {
       const user = await this.store.findUserByLoginEmail(tx, email);
       const ok = await this.hasher.verify(user?.passwordHash ?? DUMMY_HASH, input.password);
       if (!user || !ok || user.status === 'DISABLED') throw new AuthError('INVALID_CREDENTIALS');
       if (user.status === 'PENDING_VERIFICATION') throw new AuthError('EMAIL_NOT_VERIFIED');
+      // IP-8 (spec 6.6 point 3): a SUPER_ADMIN session is issued only by the server, only to an
+      // ACTIVE account whose database flag is set, and never because the request asked for it.
+      // The approved product decision keeps admin and store identities apart (19.1), so an
+      // admin account's session is SUPER_ADMIN even when the client asked for another mode.
+      const mode: SessionRole = user.isSuperAdmin ? 'SUPER_ADMIN' : requested;
       if (mode === 'MERCHANT') {
         // Credentials verified: from here the context may read this user's own rows only.
         await this.store.assumeUser(tx, user.id);
@@ -180,10 +186,37 @@ export class AuthService {
           refreshToken: newRaw,
           role: mode,
         },
+        session: { userId: token.userId, sessionId: token.sessionId },
       };
     });
     if ('reused' in outcome) throw new AuthError('TOKEN_INVALID');
+    if (outcome.tokens.role === 'SUPER_ADMIN') {
+      await this.recheckSuperAdmin(outcome.session, tokenHash);
+    }
     return outcome.tokens;
+  }
+
+  /**
+   * IP-8: a SUPER_ADMIN session is re-checked against the database on every refresh, so a
+   * cleared flag or a disabled account cannot keep rotating tokens. The per-request re-check in
+   * SuperAdminGuard stays the authority; this closes the refresh path as well, and revokes the
+   * session (all of its tokens) when the privilege is gone.
+   */
+  private async recheckSuperAdmin(
+    session: { userId: string; sessionId: string },
+    tokenHash: string,
+  ): Promise<void> {
+    const state = await this.runner.run({ role: 'SUPER_ADMIN', userId: session.userId }, (tx) =>
+      this.store.findSuperAdminState(tx, session.userId),
+    );
+    if (state && state.status === 'ACTIVE' && state.isSuperAdmin) return;
+    // Revoked under the refresh token's own GUEST context, which is the context that already
+    // owns this session row (no SUPER_ADMIN UPDATE policy exists, and none is needed).
+    await this.runner.run({ role: 'GUEST', tokenHash }, async (tx) => {
+      await this.store.assumeUser(tx, session.userId);
+      await this.store.revokeSession(tx, session.sessionId, 'ADMIN', this.clock());
+    });
+    throw new AuthError('TOKEN_INVALID');
   }
 
   /** Logout: revoke the session behind the presented refresh token. Always succeeds. */
@@ -301,7 +334,7 @@ export class AuthService {
   private async issueSession(
     tx: TxHandle,
     user: UserRecord,
-    mode: SessionMode,
+    mode: SessionRole,
   ): Promise<AuthTokens> {
     const now = this.clock();
     const sessionId = this.ids();

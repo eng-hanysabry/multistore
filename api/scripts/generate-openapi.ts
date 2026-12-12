@@ -22,9 +22,25 @@ import { PublicBrandingController } from '../src/modules/branding/presentation/p
 import { MerchantBrandingController } from '../src/modules/branding/presentation/merchant-branding.controller';
 import { MerchantTenantsService } from '../src/modules/auth/application/merchant-tenants-service';
 import { MerchantTenantsController } from '../src/modules/auth/presentation/merchant-tenants.controller';
+import { ProfileService } from '../src/modules/auth/application/profile-service';
+import { ProfileController } from '../src/modules/auth/presentation/profile.controller';
 import { MerchantLogoController } from '../src/modules/media/presentation/merchant-logo.controller';
 import { FavoritesService } from '../src/modules/favorites/application/favorites-service';
 import { FavoritesController } from '../src/modules/favorites/presentation/favorites.controller';
+import { AdminService } from '../src/modules/admin/application/admin-service';
+import { AdminStatusService } from '../src/modules/admin/application/admin-status-service';
+import { AdminStepUpService } from '../src/modules/admin/application/step-up-service';
+import { AdminAuditWriter } from '../src/modules/admin/application/admin-audit-writer';
+import {
+  ADMIN_DATABASE,
+  ADMIN_IDENTITY,
+  ADMIN_REPOSITORY,
+} from '../src/modules/admin/domain/admin-ports';
+import { AdminTenantController } from '../src/modules/admin/presentation/admin-tenant.controller';
+import { AdminMembershipController } from '../src/modules/admin/presentation/admin-membership.controller';
+import { AdminAuditController } from '../src/modules/admin/presentation/admin-audit.controller';
+import { AdminStatusController } from '../src/modules/admin/presentation/admin-status.controller';
+import { AdminStepUpController } from '../src/modules/admin/presentation/admin-step-up.controller';
 
 /**
  * The contract is built from controllers only, with stub providers, so it needs no database, no
@@ -40,6 +56,7 @@ import { FavoritesController } from '../src/modules/favorites/presentation/favor
     HealthController,
     AuthController,
     MerchantTenantsController,
+    ProfileController,
     CatalogController,
     PublicCatalogController,
     MediaController,
@@ -48,16 +65,31 @@ import { FavoritesController } from '../src/modules/favorites/presentation/favor
     PublicBrandingController,
     MerchantBrandingController,
     FavoritesController,
+    AdminTenantController,
+    AdminMembershipController,
+    AdminAuditController,
+    AdminStatusController,
+    AdminStepUpController,
   ],
   providers: [
     { provide: HealthService, useValue: {} },
     { provide: AuthService, useValue: {} },
     { provide: MerchantTenantsService, useValue: {} },
+    { provide: ProfileService, useValue: {} },
     { provide: CatalogService, useValue: {} },
     { provide: PublicCatalogService, useValue: {} },
     { provide: MediaService, useValue: {} },
     { provide: BrandingService, useValue: {} },
     { provide: FavoritesService, useValue: {} },
+    { provide: AdminService, useValue: {} },
+    { provide: AdminStatusService, useValue: {} },
+    { provide: AdminStepUpService, useValue: {} },
+    // The admin guards are instantiated by @UseGuards at bootstrap; their dependencies are inert
+    // here because the contract app never serves a request.
+    { provide: AdminAuditWriter, useValue: {} },
+    { provide: ADMIN_DATABASE, useValue: {} },
+    { provide: ADMIN_REPOSITORY, useValue: {} },
+    { provide: ADMIN_IDENTITY, useValue: {} },
     {
       provide: APP_CONFIG,
       useValue: {

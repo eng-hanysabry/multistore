@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_ar.dart';
@@ -78,8 +78,7 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -87,9 +86,7 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -2149,6 +2146,504 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Current store logo'**
   String get merchantLogoImageLabel;
+
+  /// No description provided for @adminLoginTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Super Admin sign in'**
+  String get adminLoginTitle;
+
+  /// No description provided for @adminLoginHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with the account that operates this installation.'**
+  String get adminLoginHint;
+
+  /// No description provided for @adminLoginNotAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'This account is not a Super Admin.'**
+  String get adminLoginNotAdmin;
+
+  /// No description provided for @adminCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get adminCancel;
+
+  /// No description provided for @adminAccessDeniedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Access denied'**
+  String get adminAccessDeniedTitle;
+
+  /// No description provided for @adminAccessDeniedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This account cannot open the administration area.'**
+  String get adminAccessDeniedMessage;
+
+  /// No description provided for @adminStepUpTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm your password'**
+  String get adminStepUpTitle;
+
+  /// No description provided for @adminStepUpHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Changing a tenant or a membership needs your password again.'**
+  String get adminStepUpHint;
+
+  /// No description provided for @adminStepUpPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get adminStepUpPassword;
+
+  /// No description provided for @adminStepUpPasswordRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your password'**
+  String get adminStepUpPasswordRequired;
+
+  /// No description provided for @adminStepUpSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get adminStepUpSubmit;
+
+  /// No description provided for @adminErrorUnauthenticated.
+  ///
+  /// In en, this message translates to:
+  /// **'Your session ended. Sign in again.'**
+  String get adminErrorUnauthenticated;
+
+  /// No description provided for @adminErrorForbidden.
+  ///
+  /// In en, this message translates to:
+  /// **'This account is not allowed to perform admin operations.'**
+  String get adminErrorForbidden;
+
+  /// No description provided for @adminErrorStepUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm your password and try again.'**
+  String get adminErrorStepUp;
+
+  /// No description provided for @adminErrorNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'That record no longer exists.'**
+  String get adminErrorNotFound;
+
+  /// No description provided for @adminErrorValidation.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the values you entered.'**
+  String get adminErrorValidation;
+
+  /// No description provided for @adminErrorConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'That record already exists.'**
+  String get adminErrorConflict;
+
+  /// No description provided for @adminErrorInvalidState.
+  ///
+  /// In en, this message translates to:
+  /// **'That record cannot change state right now.'**
+  String get adminErrorInvalidState;
+
+  /// No description provided for @adminErrorUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The admin database is not available right now.'**
+  String get adminErrorUnavailable;
+
+  /// No description provided for @adminErrorNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection. Nothing was confirmed.'**
+  String get adminErrorNetwork;
+
+  /// No description provided for @adminErrorRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many requests. Wait a moment and try again.'**
+  String get adminErrorRateLimited;
+
+  /// No description provided for @adminErrorInvalidData.
+  ///
+  /// In en, this message translates to:
+  /// **'The server answer was not understood.'**
+  String get adminErrorInvalidData;
+
+  /// No description provided for @adminErrorUnexpected.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Try again.'**
+  String get adminErrorUnexpected;
+
+  /// No description provided for @adminTenantsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tenants'**
+  String get adminTenantsTitle;
+
+  /// No description provided for @adminTenantsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No tenants yet.'**
+  String get adminTenantsEmpty;
+
+  /// No description provided for @adminTenantActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get adminTenantActive;
+
+  /// No description provided for @adminTenantSuspended.
+  ///
+  /// In en, this message translates to:
+  /// **'Suspended'**
+  String get adminTenantSuspended;
+
+  /// No description provided for @adminSuspend.
+  ///
+  /// In en, this message translates to:
+  /// **'Suspend'**
+  String get adminSuspend;
+
+  /// No description provided for @adminReactivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Reactivate'**
+  String get adminReactivate;
+
+  /// No description provided for @adminCreateTenantTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New tenant'**
+  String get adminCreateTenantTitle;
+
+  /// No description provided for @adminAuditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Audit log'**
+  String get adminAuditTitle;
+
+  /// No description provided for @adminStatusTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'System status'**
+  String get adminStatusTitle;
+
+  /// No description provided for @adminMembershipsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Memberships'**
+  String get adminMembershipsTitle;
+
+  /// No description provided for @adminTenantStatusChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Tenant updated.'**
+  String get adminTenantStatusChanged;
+
+  /// No description provided for @adminLoadMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Load more'**
+  String get adminLoadMore;
+
+  /// No description provided for @adminCreateTenantHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The code is the public store code. It cannot be changed later.'**
+  String get adminCreateTenantHint;
+
+  /// No description provided for @adminCreateTenantCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Store code'**
+  String get adminCreateTenantCode;
+
+  /// No description provided for @adminCreateTenantName.
+  ///
+  /// In en, this message translates to:
+  /// **'Store name'**
+  String get adminCreateTenantName;
+
+  /// No description provided for @adminCreateTenantCodeRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a store code'**
+  String get adminCreateTenantCodeRequired;
+
+  /// No description provided for @adminCreateTenantNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a store name'**
+  String get adminCreateTenantNameRequired;
+
+  /// No description provided for @adminCreateTenantDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Tenant created.'**
+  String get adminCreateTenantDone;
+
+  /// No description provided for @adminStatusDatabase.
+  ///
+  /// In en, this message translates to:
+  /// **'Database'**
+  String get adminStatusDatabase;
+
+  /// No description provided for @adminStatusCanary.
+  ///
+  /// In en, this message translates to:
+  /// **'Row-level security canary'**
+  String get adminStatusCanary;
+
+  /// No description provided for @adminStatusMail.
+  ///
+  /// In en, this message translates to:
+  /// **'Email sending'**
+  String get adminStatusMail;
+
+  /// No description provided for @adminStatusUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Up'**
+  String get adminStatusUp;
+
+  /// No description provided for @adminStatusDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Down'**
+  String get adminStatusDown;
+
+  /// No description provided for @adminStatusCanaryOk.
+  ///
+  /// In en, this message translates to:
+  /// **'Passed'**
+  String get adminStatusCanaryOk;
+
+  /// No description provided for @adminStatusCanaryFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get adminStatusCanaryFailed;
+
+  /// No description provided for @adminStatusCanaryUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown'**
+  String get adminStatusCanaryUnknown;
+
+  /// No description provided for @adminStatusMailOk.
+  ///
+  /// In en, this message translates to:
+  /// **'Working'**
+  String get adminStatusMailOk;
+
+  /// No description provided for @adminStatusMailDegraded.
+  ///
+  /// In en, this message translates to:
+  /// **'Degraded'**
+  String get adminStatusMailDegraded;
+
+  /// No description provided for @adminRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get adminRefresh;
+
+  /// No description provided for @adminMembershipUserId.
+  ///
+  /// In en, this message translates to:
+  /// **'User id'**
+  String get adminMembershipUserId;
+
+  /// No description provided for @adminMembershipUserIdRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the user id'**
+  String get adminMembershipUserIdRequired;
+
+  /// No description provided for @adminMembershipUserIdInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'A user id is a UUID'**
+  String get adminMembershipUserIdInvalid;
+
+  /// No description provided for @adminMembershipGrant.
+  ///
+  /// In en, this message translates to:
+  /// **'Grant Merchant access'**
+  String get adminMembershipGrant;
+
+  /// No description provided for @adminMembershipRevoke.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke Merchant access'**
+  String get adminMembershipRevoke;
+
+  /// No description provided for @adminMembershipGranted.
+  ///
+  /// In en, this message translates to:
+  /// **'Membership granted.'**
+  String get adminMembershipGranted;
+
+  /// No description provided for @adminMembershipRevoked.
+  ///
+  /// In en, this message translates to:
+  /// **'Membership revoked.'**
+  String get adminMembershipRevoked;
+
+  /// No description provided for @adminAuditOutcome.
+  ///
+  /// In en, this message translates to:
+  /// **'Outcome'**
+  String get adminAuditOutcome;
+
+  /// No description provided for @adminAuditAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get adminAuditAll;
+
+  /// No description provided for @adminAuditAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Allowed'**
+  String get adminAuditAllowed;
+
+  /// No description provided for @adminAuditRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected'**
+  String get adminAuditRejected;
+
+  /// No description provided for @adminAuditFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get adminAuditFailed;
+
+  /// No description provided for @adminAuditEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No audit entries match.'**
+  String get adminAuditEmpty;
+
+  /// No description provided for @adminAuditActor.
+  ///
+  /// In en, this message translates to:
+  /// **'Actor'**
+  String get adminAuditActor;
+
+  /// No description provided for @adminOpenArea.
+  ///
+  /// In en, this message translates to:
+  /// **'Administration'**
+  String get adminOpenArea;
+
+  /// No description provided for @profileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get profileTitle;
+
+  /// No description provided for @profileLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading your profile...'**
+  String get profileLoading;
+
+  /// No description provided for @profileRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get profileRetry;
+
+  /// No description provided for @profileEmailLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get profileEmailLabel;
+
+  /// No description provided for @profileNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Display name'**
+  String get profileNameLabel;
+
+  /// No description provided for @profileSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get profileSave;
+
+  /// No description provided for @profileClearName.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear name'**
+  String get profileClearName;
+
+  /// No description provided for @profileSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved.'**
+  String get profileSaved;
+
+  /// No description provided for @profileLanguageLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'App language'**
+  String get profileLanguageLabel;
+
+  /// No description provided for @profileLanguageEnglish.
+  ///
+  /// In en, this message translates to:
+  /// **'English'**
+  String get profileLanguageEnglish;
+
+  /// No description provided for @profileLanguageArabic.
+  ///
+  /// In en, this message translates to:
+  /// **'Arabic'**
+  String get profileLanguageArabic;
+
+  /// No description provided for @profileErrorAuth.
+  ///
+  /// In en, this message translates to:
+  /// **'Your session ended. Sign in again.'**
+  String get profileErrorAuth;
+
+  /// No description provided for @profileErrorValidation.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a name of 80 characters or fewer.'**
+  String get profileErrorValidation;
+
+  /// No description provided for @profileErrorNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reach the server. Check your connection and try again.'**
+  String get profileErrorNetwork;
+
+  /// No description provided for @profileErrorRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Wait a moment and try again.'**
+  String get profileErrorRateLimited;
+
+  /// No description provided for @profileErrorUnexpected.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Try again.'**
+  String get profileErrorUnexpected;
 }
 
 class _AppLocalizationsDelegate

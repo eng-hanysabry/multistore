@@ -107,6 +107,9 @@ beforeAll(async () => {
   await setupDatabase();
   await applyMigration('20261125000001_ip3_mail_and_health');
   await applyMigration('20261126160002_ip4_identity_tenancy');
+  // IP-8's least-privilege migration narrows multistore_admin; it is applied here so this suite
+  // asserts the grant set that actually ships (review LOW-5), not the pre-review one.
+  await applyMigration('20261209190000_ip8_admin_least_privilege');
   app = poolAs('multistore_app', 4);
   admin = poolAs('multistore_admin', 1);
   owner = poolAs('multistore_owner', 1);
@@ -147,7 +150,9 @@ describe('IP-4 role and privilege model (6.6)', () => {
       ['multistore_admin', 'tenants', ['INSERT', 'SELECT', 'UPDATE']],
       // admin users SELECT is column-level only (id, email, status, created_at): it shows up in
       // column_privileges below, not as a table-level grant row here.
-      ['multistore_admin', 'memberships', ['DELETE', 'INSERT', 'SELECT', 'UPDATE']],
+      // DELETE was revoked by IP-8's least-privilege migration (review LOW-3): the only
+      // membership write the admin surface performs is UPDATE ... SET status = 'REVOKED'.
+      ['multistore_admin', 'memberships', ['INSERT', 'SELECT', 'UPDATE']],
       ['multistore_admin', 'audit_log', ['INSERT', 'SELECT']],
     ].flatMap(([g, t, ps]) => (ps as string[]).sort().map((p) => `${g}:${t}:${p}`));
     await s.end();

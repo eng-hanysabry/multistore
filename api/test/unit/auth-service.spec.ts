@@ -7,7 +7,7 @@ import {
   SessionRecord,
   UserRecord,
 } from '../../src/modules/auth/domain/auth-store';
-import { CodePurpose, SessionMode } from '../../src/modules/auth/domain/auth-rules';
+import { CodePurpose, SessionRole } from '../../src/modules/auth/domain/auth-rules';
 import { TxHandle } from '../../src/common/tenancy/tenant-transaction-runner';
 
 type Mut<T> = { -readonly [K in keyof T]: T[K] };
@@ -45,7 +45,7 @@ class FakeStore implements AuthStore {
     _tx: TxHandle,
     row: { id: string; email: string; passwordHash: string },
   ): Promise<void> {
-    this.users.set(row.id, { ...row, status: 'PENDING_VERIFICATION' });
+    this.users.set(row.id, { ...row, status: 'PENDING_VERIFICATION', isSuperAdmin: false });
     return Promise.resolve();
   }
   insertAuthCode(
@@ -101,7 +101,7 @@ class FakeStore implements AuthStore {
   }
   insertSession(
     _tx: TxHandle,
-    row: { id: string; userId: string; expiresAt: Date; mode: SessionMode },
+    row: { id: string; userId: string; expiresAt: Date; mode: SessionRole },
   ): Promise<string> {
     const text = row.expiresAt.toISOString();
     this.sessions.set(row.id, {
@@ -162,6 +162,13 @@ class FakeStore implements AuthStore {
   merchantUsers = new Set<string>();
   hasActiveMerchantMembership(_tx: TxHandle, userId: string): Promise<boolean> {
     return Promise.resolve(this.merchantUsers.has(userId));
+  }
+  findSuperAdminState(
+    _tx: TxHandle,
+    userId: string,
+  ): Promise<{ status: UserRecord['status']; isSuperAdmin: boolean } | null> {
+    const u = this.users.get(userId);
+    return Promise.resolve(u ? { status: u.status, isSuperAdmin: u.isSuperAdmin } : null);
   }
   assumeUser(_tx: TxHandle, userId: string): Promise<void> {
     this.assumed.push(userId);

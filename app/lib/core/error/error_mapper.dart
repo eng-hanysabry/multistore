@@ -82,6 +82,10 @@ AppError mapDioException(DioException e) {
           status == 400 ||
           status == 409 ||
           status == 413 ||
+          // IP-8: an admin operation whose privileged connection is not
+          // configured or reachable answers a safe 503 (fails closed), and the
+          // Admin screens must say so instead of showing a generic failure.
+          status == 503 ||
           status == 415 ||
           storageFailure) {
         final env = _envelope(

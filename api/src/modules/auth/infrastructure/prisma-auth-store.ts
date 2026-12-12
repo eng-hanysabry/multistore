@@ -1,11 +1,12 @@
 import { PrismaClient } from '@prisma/client';
 import { TxHandle } from '../../../common/tenancy/tenant-transaction-runner';
-import { CodePurpose, SessionMode } from '../domain/auth-rules';
+import { CodePurpose, SessionRole } from '../domain/auth-rules';
 import {
   AuthCodeRecord,
   AuthStore,
   RefreshTokenRecord,
   SessionRecord,
+  SuperAdminState,
   UserRecord,
 } from '../domain/auth-store';
 
@@ -15,18 +16,46 @@ const txOf = (tx: TxHandle): PrismaClient => tx as PrismaClient;
 export class PrismaAuthStore implements AuthStore {
   async findUserByLoginEmail(tx: TxHandle, email: string): Promise<UserRecord | null> {
     const rows = await txOf(tx).$queryRaw<
-      { id: string; email: string; password_hash: string; status: UserRecord['status'] }[]
-    >`SELECT id::text, email, password_hash, status FROM users WHERE email = ${email}`;
+      {
+        id: string;
+        email: string;
+        password_hash: string;
+        status: UserRecord['status'];
+        is_super_admin: boolean;
+      }[]
+    >`SELECT id::text, email, password_hash, status, is_super_admin FROM users WHERE email = ${email}`;
     const r = rows[0];
-    return r ? { id: r.id, email: r.email, passwordHash: r.password_hash, status: r.status } : null;
+    return r
+      ? {
+          id: r.id,
+          email: r.email,
+          passwordHash: r.password_hash,
+          status: r.status,
+          isSuperAdmin: r.is_super_admin === true,
+        }
+      : null;
   }
 
   async findUserById(tx: TxHandle, id: string): Promise<UserRecord | null> {
     const rows = await txOf(tx).$queryRaw<
-      { id: string; email: string; password_hash: string; status: UserRecord['status'] }[]
-    >`SELECT id::text, email, password_hash, status FROM users WHERE id = ${id}::uuid`;
+      {
+        id: string;
+        email: string;
+        password_hash: string;
+        status: UserRecord['status'];
+        is_super_admin: boolean;
+      }[]
+    >`SELECT id::text, email, password_hash, status, is_super_admin FROM users WHERE id = ${id}::uuid`;
     const r = rows[0];
-    return r ? { id: r.id, email: r.email, passwordHash: r.password_hash, status: r.status } : null;
+    return r
+      ? {
+          id: r.id,
+          email: r.email,
+          passwordHash: r.password_hash,
+          status: r.status,
+          isSuperAdmin: r.is_super_admin === true,
+        }
+      : null;
   }
 
   async insertPendingUser(
@@ -134,7 +163,7 @@ export class PrismaAuthStore implements AuthStore {
 
   async insertSession(
     tx: TxHandle,
-    row: { id: string; userId: string; expiresAt: Date; mode: SessionMode },
+    row: { id: string; userId: string; expiresAt: Date; mode: SessionRole },
   ): Promise<string> {
     // expires_at is returned as text: the refresh-token row must carry the exact same value
     // (correction A equality check); a JS Date round-trip would lose sub-millisecond digits.
@@ -159,8 +188,11 @@ export class PrismaAuthStore implements AuthStore {
           userId: r.user_id,
           expiresAt: r.expires_at,
           revokedAt: r.revoked_at,
-          // The column CHECK allows only the two modes; anything else is treated as CUSTOMER.
-          mode: r.mode === 'MERCHANT' ? 'MERCHANT' : 'CUSTOMER',
+          // The column CHECK allows only the three roles; anything else is treated as CUSTOMER.
+          mode:
+            r.mode === 'MERCHANT' || r.mode === 'SUPER_ADMIN'
+              ? (r.mode as SessionRole)
+              : 'CUSTOMER',
         }
       : null;
   }
@@ -242,6 +274,15 @@ export class PrismaAuthStore implements AuthStore {
         WHERE m.user_id = ${userId}::uuid AND m.role = 'MERCHANT'
           AND m.status = 'ACTIVE' AND t.status = 'ACTIVE') AS ok`;
     return rows[0]?.ok === true;
+  }
+
+  async findSuperAdminState(tx: TxHandle, userId: string): Promise<SuperAdminState | null> {
+    // The SUPER_ADMIN self-read policy scopes this to the caller's own row.
+    const rows = await txOf(tx).$queryRaw<
+      { status: SuperAdminState['status']; is_super_admin: boolean }[]
+    >`SELECT status, is_super_admin FROM users WHERE id = ${userId}::uuid`;
+    const r = rows[0];
+    return r ? { status: r.status, isSuperAdmin: r.is_super_admin === true } : null;
   }
 
   async assumeUser(tx: TxHandle, userId: string): Promise<void> {
