@@ -4,6 +4,11 @@ import argon2 from 'argon2';
 import request from 'supertest';
 import { AppModule } from '../../src/app.module';
 import { JwtAccessTokenSigner } from '../../src/modules/auth/infrastructure/jwt-access-token-signer';
+import {
+  ADMIN_ROUTE_INVENTORY,
+  adminRouteKey,
+  type AdminRouteSpec,
+} from '../../src/modules/admin/domain/admin-route-inventory';
 import { configureApp } from '../../src/common/http/configure-app';
 import { applyMigration, appDatabaseUrl, seedId, setupDatabase, superClient } from './harness';
 
@@ -585,4 +590,132 @@ describe('IP-8 audit sink failure and rollback (review MEDIUM-1)', () => {
     expect(tenants).toEqual([]);
     expect(await auditRows()).toEqual([]);
   }, 30_000);
+});
+
+/**
+ * ADM-01 (baseline line 1729): every operation S1 to S7 rejects a Guest, Customer and Merchant
+ * token and a forged SUPER_ADMIN claim. The Merchant sweep lives in
+ * admin-route-protection.rls.spec.ts; these two cases close the other two caller classes across
+ * the whole inventory instead of on one representative route.
+ *
+ * The fixtures are real rows - a tenant that exists, a user that exists, bodies a Super Admin
+ * could actually send - so what is refused is authorization, not parsing. The throttle is a
+ * separate mechanism: a 429 is not a refusal, so it fails the case instead of counting as one.
+ */
+const SWEEP_TENANT = seedId(940);
+const SWEEP_CUSTOMER = seedId(941);
+const SWEEP_CLAIMANT = seedId(942);
+const SWEEP_CLAIMANT_SESSION = seedId(943);
+const SWEEP_PW = 'sweep-customer-pw-123456';
+
+const sweepSeed = async (): Promise<void> => {
+  const hash = await argon2.hash(SWEEP_PW);
+  await su(async (c) => {
+    await c.query(
+      "INSERT INTO tenants (id, code, name, status) VALUES ($1,'sweep-store','Sweep Store','ACTIVE')",
+      [SWEEP_TENANT],
+    );
+    await c.query(
+      'INSERT INTO users (id, email, password_hash, status, is_super_admin, email_verified_at) VALUES ($1,$2,$3,$4,$5, now())',
+      [SWEEP_CUSTOMER, 'sweep-customer@example.com', hash, 'ACTIVE', false],
+    );
+    await c.query(
+      'INSERT INTO users (id, email, password_hash, status, is_super_admin, email_verified_at) VALUES ($1,$2,$3,$4,$5, now())',
+      [SWEEP_CLAIMANT, 'sweep-claimant@example.com', hash, 'ACTIVE', false],
+    );
+    // A live session, so a refusal can never be the expired-session branch.
+    await c.query(
+      "INSERT INTO sessions (id, user_id, expires_at, mode) VALUES ($1,$2, now() + interval '1 hour', 'CUSTOMER')",
+      [SWEEP_CLAIMANT_SESSION, SWEEP_CLAIMANT],
+    );
+  });
+};
+
+const sweepPath = (path: string): string =>
+  path.replace(':tenantId', SWEEP_TENANT).replace(':userId', MERCHANT_ID);
+
+/** A body that would be valid for a Super Admin, so a 400 can only come from something else. */
+const sweepBody = (route: AdminRouteSpec): Record<string, unknown> => {
+  switch (adminRouteKey(route)) {
+    case 'POST /admin/tenants':
+      return { code: 'sweep-created-store', name: 'Sweep Created Store' };
+    case 'PATCH /admin/tenants/:tenantId':
+      return { status: 'SUSPENDED' };
+    case 'POST /admin/tenants/:tenantId/memberships':
+      return { userId: MERCHANT_ID, role: 'MERCHANT' };
+    case 'POST /admin/step-up':
+      return { password: 'not-the-admin-password' };
+    default:
+      return {};
+  }
+};
+
+const sweepCall = (route: AdminRouteSpec, token: string): request.Test => {
+  const path = sweepPath(route.path);
+  switch (route.method) {
+    case 'GET':
+      return http().get(path).set('Authorization', `Bearer ${token}`);
+    case 'POST':
+      return http().post(path).set('Authorization', `Bearer ${token}`).send(sweepBody(route));
+    case 'PATCH':
+      return http().patch(path).set('Authorization', `Bearer ${token}`).send(sweepBody(route));
+    case 'DELETE':
+      return http().delete(path).set('Authorization', `Bearer ${token}`);
+    default:
+      throw new Error(`unsupported method ${String(route.method)}`);
+  }
+};
+
+/**
+ * One refusal per inventoried route for one identity: the refusal the guard contract specifies,
+ * exactly one REJECTED row attributed to that attempt, and no ALLOWED row for that caller.
+ */
+const expectRefusedEverywhere = async (token: string, actorId: string): Promise<void> => {
+  for (const route of ADMIN_ROUTE_INVENTORY) {
+    const key = adminRouteKey(route);
+    const res = await sweepCall(route, token);
+    // A 429 would mean the throttle answered, not the guard, and would prove nothing.
+    expect({ route: key, status: res.status }).toEqual({ route: key, status: 403 });
+    expect({ route: key, code: res.body.code }).toEqual({ route: key, code: 'FORBIDDEN' });
+
+    const rows = await auditRows();
+    const attempt = rows.filter((row) => row['request_id'] === res.body.requestId);
+    expect({ route: key, rows: attempt.length }).toEqual({ route: key, rows: 1 });
+    expect({ route: key, outcome: attempt[0]?.['outcome'] }).toEqual({
+      route: key,
+      outcome: 'REJECTED',
+    });
+    expect({ route: key, actor: attempt[0]?.['actor_user_id'] }).toEqual({
+      route: key,
+      actor: actorId,
+    });
+    expect({ route: key, action: attempt[0]?.['action'] }).toEqual({
+      route: key,
+      action: route.auditAction ?? 'ADMIN_UNRECOGNIZED_ROUTE',
+    });
+  }
+
+  const allowed = (await auditRows()).filter(
+    (row) => row['actor_user_id'] === actorId && row['outcome'] === 'ALLOWED',
+  );
+  expect(allowed).toHaveLength(0);
+};
+
+describe('IP-8 ADM-01: every inventoried route refuses a Customer and a forged claim', () => {
+  it('refuses a real Customer with no admin grant on every inventoried route, one REJECTED row each', async () => {
+    await sweepSeed();
+    const customer = await login('sweep-customer@example.com', SWEEP_PW);
+    await expectRefusedEverywhere(customer.token, SWEEP_CUSTOMER);
+  }, 60_000);
+
+  it('refuses a validly signed SUPER_ADMIN claim for a non-admin user on every inventoried route', async () => {
+    await sweepSeed();
+    // The real signer with the configured test secret: the claim is the only thing wrong.
+    const forged = await new JwtAccessTokenSigner(JWT_SECRET).sign(
+      SWEEP_CLAIMANT,
+      'SUPER_ADMIN' as never,
+      SWEEP_CLAIMANT_SESSION,
+    );
+    await expectRefusedEverywhere(forged, SWEEP_CLAIMANT);
+  }, 60_000);
 });
