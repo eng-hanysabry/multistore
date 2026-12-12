@@ -22,6 +22,8 @@ import { PublicBrandingController } from '../src/modules/branding/presentation/p
 import { MerchantBrandingController } from '../src/modules/branding/presentation/merchant-branding.controller';
 import { MerchantTenantsService } from '../src/modules/auth/application/merchant-tenants-service';
 import { MerchantTenantsController } from '../src/modules/auth/presentation/merchant-tenants.controller';
+import { ProfileService } from '../src/modules/auth/application/profile-service';
+import { ProfileController } from '../src/modules/auth/presentation/profile.controller';
 import { MerchantLogoController } from '../src/modules/media/presentation/merchant-logo.controller';
 import { FavoritesService } from '../src/modules/favorites/application/favorites-service';
 import { FavoritesController } from '../src/modules/favorites/presentation/favorites.controller';
@@ -54,6 +56,7 @@ import { AdminStepUpController } from '../src/modules/admin/presentation/admin-s
     HealthController,
     AuthController,
     MerchantTenantsController,
+    ProfileController,
     CatalogController,
     PublicCatalogController,
     MediaController,
@@ -72,6 +75,7 @@ import { AdminStepUpController } from '../src/modules/admin/presentation/admin-s
     { provide: HealthService, useValue: {} },
     { provide: AuthService, useValue: {} },
     { provide: MerchantTenantsService, useValue: {} },
+    { provide: ProfileService, useValue: {} },
     { provide: CatalogService, useValue: {} },
     { provide: PublicCatalogService, useValue: {} },
     { provide: MediaService, useValue: {} },
