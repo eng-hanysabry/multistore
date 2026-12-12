@@ -540,5 +540,21 @@
   "adminAuditFailed": "Failed",
   "adminAuditEmpty": "No audit entries match.",
   "adminAuditActor": "Actor",
-  "adminOpenArea": "Administration"
+  "adminOpenArea": "Administration",
+  "profileTitle": "Profile",
+  "profileLoading": "Loading your profile...",
+  "profileRetry": "Retry",
+  "profileEmailLabel": "Email",
+  "profileNameLabel": "Display name",
+  "profileSave": "Save",
+  "profileClearName": "Clear name",
+  "profileSaved": "Saved.",
+  "profileLanguageLabel": "App language",
+  "profileLanguageEnglish": "English",
+  "profileLanguageArabic": "Arabic",
+  "profileErrorAuth": "Your session ended. Sign in again.",
+  "profileErrorValidation": "Enter a name of 80 characters or fewer.",
+  "profileErrorNetwork": "Could not reach the server. Check your connection and try again.",
+  "profileErrorRateLimited": "Too many attempts. Wait a moment and try again.",
+  "profileErrorUnexpected": "Something went wrong. Try again."
 }

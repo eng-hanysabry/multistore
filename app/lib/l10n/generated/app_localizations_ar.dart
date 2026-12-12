@@ -1357,4 +1357,54 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get adminOpenArea => 'الإدارة';
+
+  @override
+  String get profileTitle => 'الملف الشخصي';
+
+  @override
+  String get profileLoading => 'جارٍ تحميل ملفك الشخصي...';
+
+  @override
+  String get profileRetry => 'إعادة المحاولة';
+
+  @override
+  String get profileEmailLabel => 'البريد الإلكتروني';
+
+  @override
+  String get profileNameLabel => 'الاسم الظاهر';
+
+  @override
+  String get profileSave => 'حفظ';
+
+  @override
+  String get profileClearName => 'مسح الاسم';
+
+  @override
+  String get profileSaved => 'تم الحفظ.';
+
+  @override
+  String get profileLanguageLabel => 'لغة التطبيق';
+
+  @override
+  String get profileLanguageEnglish => 'الإنجليزية';
+
+  @override
+  String get profileLanguageArabic => 'العربية';
+
+  @override
+  String get profileErrorAuth => 'انتهت الجلسة. سجّل الدخول من جديد.';
+
+  @override
+  String get profileErrorValidation => 'اكتب اسمًا لا يزيد على ٨٠ حرفًا.';
+
+  @override
+  String get profileErrorNetwork =>
+      'تعذّر الوصول إلى الخادم. تحقّق من الاتصال وحاول مرة أخرى.';
+
+  @override
+  String get profileErrorRateLimited =>
+      'محاولات كثيرة. انتظر قليلًا ثم حاول مرة أخرى.';
+
+  @override
+  String get profileErrorUnexpected => 'حدث خطأ غير متوقع. حاول مرة أخرى.';
 }

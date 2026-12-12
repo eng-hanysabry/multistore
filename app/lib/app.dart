@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:multistore_app/core/routing/app_router.dart';
 import 'package:multistore_app/features/merchant_media/merchant_media.dart'
     show lostPickRecoveryProvider;
+import 'package:multistore_app/features/profile/profile.dart';
 import 'package:multistore_app/l10n/generated/app_localizations.dart';
 
 /// App shell: gen_l10n wired (spec 4.5), neutral default theme (D1), store
@@ -31,7 +32,7 @@ class _AppState extends ConsumerState<App> {
   Widget build(BuildContext context) {
     final router = ref.watch(routerProvider);
     return MaterialApp.router(
-      locale: widget.locale,
+      locale: widget.locale ?? ref.watch(appLocaleProvider),
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
       localizationsDelegates: [
         AppLocalizations.delegate,

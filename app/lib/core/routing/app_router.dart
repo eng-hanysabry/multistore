@@ -19,6 +19,7 @@ import 'package:multistore_app/features/catalog/presentation/screens/store_entry
 import 'package:multistore_app/features/branding/presentation/screens/contact_store_screen.dart';
 import 'package:multistore_app/features/catalog/presentation/screens/store_home_screen.dart';
 import 'package:multistore_app/features/favorites/presentation/screens/favorites_screen.dart';
+import 'package:multistore_app/features/profile/profile.dart';
 import 'package:multistore_app/features/merchant_access/presentation/merchant_entry_screen.dart';
 import 'package:multistore_app/features/merchant_access/presentation/store_selection_screen.dart';
 import 'package:multistore_app/features/merchant_branding/merchant_branding.dart';
@@ -38,6 +39,7 @@ class AppRoutes {
   static const search = '/t/:tenantCode/search';
   static const productDetails = '/t/:tenantCode/products/:productId';
   static const favorites = '/t/:tenantCode/favorites';
+  static const profile = '/t/:tenantCode/profile';
   static const contactStore = '/t/:tenantCode/contact';
   static const login = '/t/:tenantCode/auth/login';
   static const register = '/t/:tenantCode/auth/register';
@@ -101,6 +103,7 @@ class AppRoutes {
   static String productDetailsPath(String tenantCode, String productId) =>
       '/t/$tenantCode/products/$productId';
   static String favoritesPath(String tenantCode) => '/t/$tenantCode/favorites';
+  static String profilePath(String tenantCode) => '/t/$tenantCode/profile';
   static String contactStorePath(String tenantCode) => '/t/$tenantCode/contact';
   static String loginPath(String tenantCode, {String? from}) => from == null
       ? '/t/$tenantCode/auth/login'
@@ -260,6 +263,10 @@ List<RouteBase> buildAppRoutes() {
           FavoritesScreen(tenantCode: tenantCodeOf(state)!),
     ),
     GoRoute(
+      path: AppRoutes.profile,
+      builder: (context, state) => const ProfileScreen(),
+    ),
+    GoRoute(
       path: AppRoutes.contactStore,
       builder: (context, state) =>
           ContactStoreScreen(tenantCode: tenantCodeOf(state)!),
@@ -343,6 +350,13 @@ String? appRouteRedirect(SessionState session, GoRouterState state) {
   // screen shows a loading state until restoration resolves).
   final isFavorites = location == AppRoutes.favoritesPath(tenant);
   if (isFavorites && session.status == SessionStatus.guest) {
+    return AppRoutes.loginPath(tenant, from: location);
+  }
+  // The profile and settings page belongs to the signed-in user (C8): a known
+  // guest is sent to Login keeping the tenant context, exactly like
+  // favorites.
+  final isProfile = location == AppRoutes.profilePath(tenant);
+  if (isProfile && session.status == SessionStatus.guest) {
     return AppRoutes.loginPath(tenant, from: location);
   }
   return null;

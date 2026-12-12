@@ -537,5 +537,21 @@
   "adminAuditFailed": "فاشل",
   "adminAuditEmpty": "لا توجد سجلات مطابقة.",
   "adminAuditActor": "المنفّذ",
-  "adminOpenArea": "الإدارة"
+  "adminOpenArea": "الإدارة",
+  "profileTitle": "الملف الشخصي",
+  "profileLoading": "جارٍ تحميل ملفك الشخصي...",
+  "profileRetry": "إعادة المحاولة",
+  "profileEmailLabel": "البريد الإلكتروني",
+  "profileNameLabel": "الاسم الظاهر",
+  "profileSave": "حفظ",
+  "profileClearName": "مسح الاسم",
+  "profileSaved": "تم الحفظ.",
+  "profileLanguageLabel": "لغة التطبيق",
+  "profileLanguageEnglish": "الإنجليزية",
+  "profileLanguageArabic": "العربية",
+  "profileErrorAuth": "انتهت الجلسة. سجّل الدخول من جديد.",
+  "profileErrorValidation": "اكتب اسمًا لا يزيد على ٨٠ حرفًا.",
+  "profileErrorNetwork": "تعذّر الوصول إلى الخادم. تحقّق من الاتصال وحاول مرة أخرى.",
+  "profileErrorRateLimited": "محاولات كثيرة. انتظر قليلًا ثم حاول مرة أخرى.",
+  "profileErrorUnexpected": "حدث خطأ غير متوقع. حاول مرة أخرى."
 }

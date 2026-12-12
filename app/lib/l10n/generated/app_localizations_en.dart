@@ -1377,4 +1377,55 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get adminOpenArea => 'Administration';
+
+  @override
+  String get profileTitle => 'Profile';
+
+  @override
+  String get profileLoading => 'Loading your profile...';
+
+  @override
+  String get profileRetry => 'Retry';
+
+  @override
+  String get profileEmailLabel => 'Email';
+
+  @override
+  String get profileNameLabel => 'Display name';
+
+  @override
+  String get profileSave => 'Save';
+
+  @override
+  String get profileClearName => 'Clear name';
+
+  @override
+  String get profileSaved => 'Saved.';
+
+  @override
+  String get profileLanguageLabel => 'App language';
+
+  @override
+  String get profileLanguageEnglish => 'English';
+
+  @override
+  String get profileLanguageArabic => 'Arabic';
+
+  @override
+  String get profileErrorAuth => 'Your session ended. Sign in again.';
+
+  @override
+  String get profileErrorValidation =>
+      'Enter a name of 80 characters or fewer.';
+
+  @override
+  String get profileErrorNetwork =>
+      'Could not reach the server. Check your connection and try again.';
+
+  @override
+  String get profileErrorRateLimited =>
+      'Too many attempts. Wait a moment and try again.';
+
+  @override
+  String get profileErrorUnexpected => 'Something went wrong. Try again.';
 }
