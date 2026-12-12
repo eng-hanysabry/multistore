@@ -14,7 +14,8 @@ import { PrivateNoStoreInterceptor } from '../../../common/http/private-no-store
 import { AdminStatusService } from '../application/admin-status-service';
 import { AdminErrorFilter } from './admin-error.filter';
 import { AdminThrottlerGuard } from './admin-throttler.guard';
-import { SuperAdminGuard } from './super-admin.guard';
+import { AdminActionName, SuperAdminGuard } from './super-admin.guard';
+import { ADMIN_ACTIONS } from '../domain/admin-rules';
 
 /**
  * S6 (spec 19.3): system status. Database readiness and mail status, read from the ports the
@@ -50,6 +51,7 @@ export class AdminStatusController {
   constructor(private readonly status: AdminStatusService) {}
 
   @Get()
+  @AdminActionName(ADMIN_ACTIONS.statusRead)
   @ApiOperation({
     summary: 'S6 system status',
     description: 'Database, RLS canary and mail readiness. Not audited (spec 19.3).',

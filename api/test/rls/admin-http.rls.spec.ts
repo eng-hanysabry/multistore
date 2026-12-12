@@ -160,9 +160,9 @@ describe('IP-8 admin authorization boundary (6.6, 19.4)', () => {
       'ADMIN_TENANT_LIST',
       'ADMIN_TENANT_CREATE',
       'ADMIN_AUDIT_READ',
-      // S6 is not an audited operation (spec 19.3), so a refusal there has no action name of its
-      // own; it is recorded under the generic route marker rather than dropped.
-      'ADMIN_UNRECOGNIZED_ROUTE',
+      // S6 is not audited on success (spec 19.3), but a refusal is recorded under its own action
+      // name so the S5 filter can select it (19.4 rule 9).
+      'ADMIN_STATUS_READ',
       'ADMIN_STEP_UP',
     ]);
     // The request id in the body is the one stored on the row, so a refusal can be traced.
@@ -700,6 +700,82 @@ const expectRefusedEverywhere = async (token: string, actorId: string): Promise<
   );
   expect(allowed).toHaveLength(0);
 };
+
+/**
+ * S6 audit behaviour (baseline 19.3 and 19.4 rule 9). Successful S6 reads are not audited; a
+ * refused S6 call is recorded as REJECTED under ADMIN_STATUS_READ, so it is a named action the S5
+ * filter can select instead of a generic marker. Rows written before this change carry
+ * ADMIN_UNRECOGNIZED_ROUTE and are legacy: they are neither rewritten nor backfilled.
+ */
+describe('IP-8 S6: refusals are audited under their own action, successes are not audited', () => {
+  /**
+   * A real SUPER_ADMIN session minted directly, not through /auth/login: the login limiter is
+   * deliberately tight and this block must not depend on how many logins the cases above spent.
+   */
+  const mintedAdmin = async (): Promise<string> => {
+    const sid = seedId(974);
+    await su((c) =>
+      c.query(
+        "INSERT INTO sessions (id, user_id, expires_at, mode) VALUES ($1,$2, now() + interval '1 hour', 'SUPER_ADMIN')",
+        [sid, ADMIN_ID],
+      ),
+    );
+    return new JwtAccessTokenSigner(JWT_SECRET).sign(ADMIN_ID, 'SUPER_ADMIN' as never, sid);
+  };
+
+  it('persists one ADMIN_STATUS_READ rejection and writes nothing for a successful read', async () => {
+    const customerId = seedId(976);
+    const hash = await argon2.hash('s6-customer-pw-123456');
+    await su((c) =>
+      c.query(
+        'INSERT INTO users (id, email, password_hash, status, is_super_admin, email_verified_at) VALUES ($1,$2,$3,$4,$5, now())',
+        [customerId, 's6-customer@example.com', hash, 'ACTIVE', false],
+      ),
+    );
+    const customer = await login('s6-customer@example.com', 's6-customer-pw-123456');
+
+    const refused = await http()
+      .get('/admin/status')
+      .set('Authorization', `Bearer ${customer.token}`);
+    expect(refused.status).toBe(403);
+    expect(refused.body.code).toBe('FORBIDDEN');
+
+    const afterRefusal = await auditRows();
+    expect(afterRefusal).toHaveLength(1);
+    expect(afterRefusal[0]?.['action']).toBe('ADMIN_STATUS_READ');
+    expect(afterRefusal[0]?.['outcome']).toBe('REJECTED');
+    expect(afterRefusal[0]?.['actor_user_id']).toBe(customerId);
+    expect(afterRefusal[0]?.['request_id']).toBe(refused.body.requestId);
+
+    // A successful S6 read is not audited at all (19.3), so the table does not grow.
+    const adminToken = await mintedAdmin();
+    const allowed = await http().get('/admin/status').set('Authorization', `Bearer ${adminToken}`);
+    expect(allowed.status).toBe(200);
+    expect(await auditRows()).toHaveLength(1);
+  }, 40_000);
+
+  it('lets S5 filter on ADMIN_STATUS_READ', async () => {
+    const customerId = seedId(977);
+    const hash = await argon2.hash('s6-filter-pw-123456');
+    await su((c) =>
+      c.query(
+        'INSERT INTO users (id, email, password_hash, status, is_super_admin, email_verified_at) VALUES ($1,$2,$3,$4,$5, now())',
+        [customerId, 's6-filter@example.com', hash, 'ACTIVE', false],
+      ),
+    );
+    const customer = await login('s6-filter@example.com', 's6-filter-pw-123456');
+    await http().get('/admin/status').set('Authorization', `Bearer ${customer.token}`).expect(403);
+
+    const adminToken = await mintedAdmin();
+    const filtered = await http()
+      .get('/admin/audit-log?action=ADMIN_STATUS_READ')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+    expect(filtered.body.items).toHaveLength(1);
+    expect(filtered.body.items[0].action).toBe('ADMIN_STATUS_READ');
+    expect(filtered.body.items[0].actorUserId).toBe(customerId);
+  }, 40_000);
+});
 
 describe('IP-8 ADM-01: every inventoried route refuses a Customer and a forged claim', () => {
   it('refuses a real Customer with no admin grant on every inventoried route, one REJECTED row each', async () => {

@@ -6,13 +6,12 @@ import { APP_CONFIG } from '../../common/config/config.token';
 import { ACCESS_TOKEN_VERIFIER } from '../../common/auth/verified-token';
 import { JwtAuthGuard } from '../../common/auth/jwt-auth.guard';
 import { RolesGuard } from '../../common/auth/roles.guard';
-import { TENANT_RESOLVER } from '../../common/tenancy/tenant-resolver';
+import { TenancyModule } from '../../infrastructure/prisma/tenancy.module';
 import { MEMBERSHIP_CHECKER } from '../../common/tenancy/membership-checker';
 import { TenantResolverGuard } from '../../common/tenancy/tenant-resolver.guard';
 import { MerchantMembershipGuard } from '../../common/tenancy/merchant-membership.guard';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
 import { PrismaTenantTransactionRunner } from '../../infrastructure/prisma/tenant-transaction-runner';
-import { PrismaTenantResolver } from '../../infrastructure/prisma/prisma-tenant-resolver';
 import { PrismaMembershipChecker } from '../../infrastructure/prisma/prisma-membership-checker';
 import { MailModule } from '../mail/mail.module';
 import { OutboxService } from '../mail/application/outbox-service';
@@ -41,6 +40,7 @@ import { MerchantTenantsController } from './presentation/merchant-tenants.contr
  */
 @Module({
   imports: [
+    TenancyModule,
     MailModule,
     ThrottlerModule.forRootAsync({
       inject: [APP_CONFIG],
@@ -56,7 +56,6 @@ import { MerchantTenantsController } from './presentation/merchant-tenants.contr
       inject: [APP_CONFIG],
     },
     { provide: ACCESS_TOKEN_VERIFIER, useExisting: JwtAccessTokenSigner },
-    { provide: TENANT_RESOLVER, useClass: PrismaTenantResolver },
     { provide: MEMBERSHIP_CHECKER, useClass: PrismaMembershipChecker },
     {
       provide: AuthService,

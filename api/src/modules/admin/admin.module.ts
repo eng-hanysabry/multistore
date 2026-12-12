@@ -3,6 +3,8 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import { AppConfig } from '../../common/config/app-config';
 import { APP_CONFIG } from '../../common/config/config.token';
 import { SafeLogger } from '../../common/logging/safe-logger';
+import { TenancyModule } from '../../infrastructure/prisma/tenancy.module';
+import { TENANT_CACHE, TenantCacheInvalidator } from '../../common/tenancy/tenant-resolver';
 import { MAIL_STATUS, MailStatusProvider } from '../../common/ports/mail-status';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
 import { PrismaTenantTransactionRunner } from '../../infrastructure/prisma/tenant-transaction-runner';
@@ -55,6 +57,7 @@ import { StepUpGuard, SuperAdminGuard } from './presentation/super-admin.guard';
  */
 @Module({
   imports: [
+    TenancyModule,
     HealthModule,
     MailModule,
     ThrottlerModule.forRootAsync({
@@ -94,12 +97,13 @@ import { StepUpGuard, SuperAdminGuard } from './presentation/super-admin.guard';
     },
     {
       provide: AdminService,
-      inject: [ADMIN_DATABASE, ADMIN_REPOSITORY, AdminAuditWriter],
+      inject: [ADMIN_DATABASE, ADMIN_REPOSITORY, AdminAuditWriter, TENANT_CACHE],
       useFactory: (
         db: AdminDatabase,
         repo: AdminRepository,
         audit: AdminAuditWriter,
-      ): AdminService => new AdminService(db, repo, audit),
+        tenantCache: TenantCacheInvalidator,
+      ): AdminService => new AdminService(db, repo, audit, undefined, undefined, tenantCache),
     },
     {
       provide: AdminStepUpService,

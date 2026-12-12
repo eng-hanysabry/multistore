@@ -7,6 +7,7 @@ import {
   AdminTenantRow,
   AdminTx,
 } from '../domain/admin-ports';
+import { TenantCacheInvalidator } from '../../../common/tenancy/tenant-resolver';
 import {
   ADMIN_ACTIONS,
   AdminAction,
@@ -144,7 +145,27 @@ export class AdminService {
     private readonly audit: AdminAuditWriter,
     private readonly ids: () => string = () => randomUUID(),
     private readonly clock: () => Date = () => new Date(),
+    /**
+     * ADM-06: drops the tenant-resolution cache entry for a tenant whose status just committed.
+     * Optional so a unit test can construct the service without a cache; the TTL still bounds
+     * staleness on every instance either way.
+     */
+    private readonly tenantCache?: TenantCacheInvalidator,
   ) {}
+
+  /**
+   * Runs after the status transaction has committed. A failure here must not reverse or
+   * reinterpret the committed change: the cache TTL is the bound, so the failure is logged and
+   * the caller still answers with the committed state.
+   */
+  private invalidateTenantCache(tenantCode: string): void {
+    if (!this.tenantCache) return;
+    try {
+      this.tenantCache.invalidate(tenantCode);
+    } catch {
+      // Deliberately swallowed: the suspension is committed, and the TTL bounds the staleness.
+    }
+  }
 
   /** S1: list tenants and their status. Audited (spec 19.3). */
   async listTenants(actor: AdminActor, query: unknown): Promise<Page<TenantView>> {
@@ -223,7 +244,7 @@ export class AdminService {
     } catch (err) {
       return this.rejectBeforeTransaction(actor, ADMIN_ACTIONS.tenantStatus, requestId, err);
     }
-    return this.audited(
+    const view = await this.audited(
       actor,
       ADMIN_ACTIONS.tenantStatus,
       requestId,
@@ -256,6 +277,9 @@ export class AdminService {
         };
       },
     );
+    // Only reached after the transaction above committed (a rejection throws inside `audited`).
+    this.invalidateTenantCache(view.code);
+    return view;
   }
 
   /** S4 grant: grant (or re-grant) a Merchant membership. Step-up required (D3, ADM-04). */

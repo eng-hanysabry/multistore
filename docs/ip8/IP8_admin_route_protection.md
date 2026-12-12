@@ -21,7 +21,7 @@ It therefore contributes no route.
 | 4 | POST | `/admin/tenants/:tenantId/memberships` | AdminMembershipController.grantMembership | JWT | SUPER_ADMIN, re-read per request | **yes (D3)** | path UUID; a `tenantId` in the body is rejected | ADMIN_MEMBERSHIP_GRANT | route sweep, admin-http S4 |
 | 5 | DELETE | `/admin/tenants/:tenantId/memberships/:userId` | AdminMembershipController.revokeMembership | JWT | SUPER_ADMIN, re-read per request | **yes (D3)** | path UUIDs | ADMIN_MEMBERSHIP_REVOKE | route sweep, admin-http S4 |
 | 6 | GET | `/admin/audit-log` | AdminAuditController.listAuditLog | JWT | SUPER_ADMIN, re-read per request | no | none | ADMIN_AUDIT_READ (the read is itself logged) | route sweep, admin-http S5 |
-| 7 | GET | `/admin/status` | AdminStatusController.status | JWT | SUPER_ADMIN, re-read per request | no | none | not audited on success (spec 19.3); a refusal is recorded under the generic route marker | route sweep, admin-http S6 |
+| 7 | GET | `/admin/status` | AdminStatusController.status | JWT | SUPER_ADMIN, re-read per request | no | none | not audited on success (spec 19.3); a refusal is recorded under `ADMIN_STATUS_READ` (19.4 rule 9) | route sweep, admin-http S6 |
 | 8 | POST | `/admin/step-up` | AdminStepUpController.verify | JWT | SUPER_ADMIN, re-read per request | n/a (this is the step-up) | none | ADMIN_STEP_UP | route sweep, admin-http D3 |
 
 Every row is also carried in code, in `src/modules/admin/domain/admin-route-inventory.ts`. That
@@ -78,9 +78,11 @@ Every item the plan lists, and where it is proven in
 - No admin route bypasses the shared architecture: the audit writer is the only thing that writes
   `audit_log`, and it is injected into the guards and the service, not into a controller.
 - S6 is the one deliberate exception: a successful status read writes nothing, because spec 19.3
-  marks it unaudited. A refused S6 call is still recorded, under the generic route marker
-  `ADMIN_UNRECOGNIZED_ROUTE`, because a refusal is a security event and dropping it would leave a
-  hole in the trail.
+  marks it unaudited. A refused S6 call is still recorded, under its own action
+  `ADMIN_STATUS_READ`, because a refusal is a security event and dropping it would leave a hole in
+  the trail. The name is in `ADMIN_ACTIONS`, so S5 can filter on it. Rows written before
+  2026-12-12 carry `ADMIN_UNRECOGNIZED_ROUTE` and are legacy: they are neither rewritten nor
+  backfilled.
 
 ## STM-24 evidence (plan 7.5)
 

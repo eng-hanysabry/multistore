@@ -154,10 +154,10 @@ export const ADMIN_ROUTE_INVENTORY: readonly AdminRouteSpec[] = Object.freeze([
     authorization: ADMIN_AUTHORIZATION,
     stepUp: false,
     tenantValidation: 'none',
-    // Spec 19.3 marks system status as not audited. A successful read writes nothing; a refused
-    // call is still recorded, under the generic route marker, because the refusal is a security
-    // event that ADM-03 wants on the record.
-    auditAction: null,
+    // Spec 19.3 marks system status as not audited on success: a successful read writes nothing.
+    // A refused call is recorded under ADMIN_STATUS_READ, because 19.4 rule 9 covers rejected
+    // calls and the refusal is a security event ADM-03 wants on the record.
+    auditAction: 'ADMIN_STATUS_READ',
     auditOnRefusal: true,
     tests: [
       'test/rls/admin-route-protection.rls.spec.ts (route inventory negative sweep)',

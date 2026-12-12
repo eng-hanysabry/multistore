@@ -1,11 +1,17 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaClient } from '@prisma/client';
-import { ResolvedTenant, TenantResolver } from '../../common/tenancy/tenant-resolver';
+import {
+  ResolvedTenant,
+  TenantCacheInvalidator,
+  TenantResolver,
+} from '../../common/tenancy/tenant-resolver';
 import { TxHandle } from '../../common/tenancy/tenant-transaction-runner';
 import { PrismaService } from './prisma.service';
 import { PrismaTenantTransactionRunner } from './tenant-transaction-runner';
 
-const CACHE_TTL_MS = 60_000; // spec 6.7: short cache; a suspension takes effect within it
+// ADM-06: the TTL is the bound that holds on every instance, not only the one that served the
+// suspension. 30 s leaves room under the 60 s requirement for request latency and clock skew.
+const CACHE_TTL_MS = 30_000;
 
 interface CacheEntry {
   readonly value: ResolvedTenant | null;
@@ -18,12 +24,22 @@ interface CacheEntry {
  * unknown ones. Lookups (positive and negative) are cached for 60 seconds (6.7).
  */
 @Injectable()
-export class PrismaTenantResolver implements TenantResolver {
+export class PrismaTenantResolver implements TenantResolver, TenantCacheInvalidator {
   private readonly runner: PrismaTenantTransactionRunner;
   private readonly cache = new Map<string, CacheEntry>();
 
   constructor(db: PrismaService) {
     this.runner = new PrismaTenantTransactionRunner(db);
+  }
+
+  /**
+   * Drops one entry. Called only after a tenant-status change has committed, never before, so a
+   * rolled-back change cannot leave the cache pointing at a state the database does not have.
+   * A failure here is not recoverable state: the TTL still bounds the staleness, so the caller
+   * logs it and continues rather than reversing a committed change.
+   */
+  invalidate(tenantCode: string): void {
+    this.cache.delete(tenantCode);
   }
 
   async resolve(tenantCode: string): Promise<ResolvedTenant | null> {

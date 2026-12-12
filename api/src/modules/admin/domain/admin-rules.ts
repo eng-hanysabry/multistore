@@ -49,8 +49,8 @@ export type AuditOutcome = (typeof AUDIT_OUTCOMES)[number];
 
 /**
  * The audited action names. One name per admin operation, stable, so the audit log can be
- * filtered and read without guessing. S6 is deliberately absent: spec 19.3 marks system status
- * as not audited.
+ * filtered and read without guessing. S6 appears here for its refusals only: spec 19.3 marks
+ * system status as not audited on success.
  */
 export const ADMIN_ACTIONS = {
   tenantList: 'ADMIN_TENANT_LIST',
@@ -60,6 +60,9 @@ export const ADMIN_ACTIONS = {
   membershipRevoke: 'ADMIN_MEMBERSHIP_REVOKE',
   auditRead: 'ADMIN_AUDIT_READ',
   stepUp: 'ADMIN_STEP_UP',
+  // S6 is not audited on success (spec 19.3). A refused S6 call is recorded under its own name
+  // rather than a generic marker, so the S5 filter can select it (19.4 rule 9).
+  statusRead: 'ADMIN_STATUS_READ',
 } as const;
 export type AdminAction = (typeof ADMIN_ACTIONS)[keyof typeof ADMIN_ACTIONS];
 

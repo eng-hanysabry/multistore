@@ -24,7 +24,7 @@ boundaries, ADM-01 to ADM-06", level P1, blocks "Enabling Super Admin sensitive 
 | S4 grant membership | `POST /admin/tenants/:tenantId/memberships` | **yes** | `ADMIN_MEMBERSHIP_GRANT` |
 | S4 revoke membership | `DELETE /admin/tenants/:tenantId/memberships/:userId` | **yes** | `ADMIN_MEMBERSHIP_REVOKE` |
 | S5 read audit log | `GET /admin/audit-log` | no | `ADMIN_AUDIT_READ` |
-| S6 system status | `GET /admin/status` | no | not audited (spec 19.3) |
+| S6 system status | `GET /admin/status` | no | not audited on success (spec 19.3); a refusal is audited as `ADMIN_STATUS_READ` (19.4 rule 9) |
 | D3 password step-up | `POST /admin/step-up` | n/a | `ADMIN_STEP_UP` |
 | **S7 Gmail OAuth start** | **does not exist** | n/a | n/a |
 
@@ -76,12 +76,12 @@ Per-ADM mapping:
 
 | Item | Evidence | Status |
 | --- | --- | --- |
-| ADM-01 every operation rejects Guest, Customer and Merchant tokens and a forged SUPER_ADMIN claim | `admin-route-protection.rls.spec.ts` negative sweep over the eight routes (Merchant); `admin-http.rls.spec.ts` sweeps a Customer and a forged claim over the same inventory (section 8.2), asserting against persisted `audit_log` rows matched by request id. Guest is answered 401 by the global guard, not 404/403: an open wording difference, not an untested path | EVIDENCED — tests pass, per route for Customer, Merchant and forged claim; Guest status differs from the requirement's wording; S6 refusals persist under a fallback action name (section 8.2) |
+| ADM-01 every operation rejects Guest, Customer and Merchant tokens and a forged SUPER_ADMIN claim | `admin-route-protection.rls.spec.ts` negative sweep over the eight routes (Merchant); `admin-http.rls.spec.ts` sweeps a Customer and a forged claim over the same inventory (section 8.2), asserting against persisted `audit_log` rows matched by request id. Guest is answered 401 by the global guard, not 404/403: an open wording difference, not an untested path | EVIDENCED — tests pass, per route for Customer, Merchant and forged claim; Guest status differs from the requirement's wording (open, section 8.2); S6 refusals persist under `ADMIN_STATUS_READ` (section 8.2) |
 | ADM-02 tenant parameter validated server-side | `admin-rules.ts` path-uuid + existence checks; RLS cases for missing tenant (`404`) and for a body carrying `tenantId` (`VALIDATION`) | EVIDENCED — tests pass |
 | ADM-03 exactly one audit row per call, accepted or rejected | `admin-http.rls.spec.ts` audit assertions per refusal and per success | EVIDENCED — tests pass |
 | ADM-04 S3 and S4 refused without a fresh step-up | `StepUpGuard` plus the in-transaction re-check; RLS cases for missing, expired and revoked windows | EVIDENCED — tests pass |
 | ADM-05 the admin role has no grant on password hashes, tokens, codes or credentials | migration grants: `SELECT (id, email, status, created_at)` on `users`, no `auth_sessions`, no `verification_codes`, no `password_hash` | EVIDENCED — migration text |
-| ADM-06 after S3 suspend, Guest and Customer access returns 404 within 60 s | Measured, not slept: `admin-tenant-cache.rls.spec.ts` records warm-to-suspend and post-suspend-to-first-404 for a Guest read and a Customer read (section 8.3: 59,984.9 ms and 59,960.8 ms post-suspend locally). The 404 is normal TTL expiry; there is no invalidation on suspend | PARTIAL — satisfied locally against the strict 60,000 ms line with a margin equal to warm-to-suspend, not measured against a deployed environment, and the requirement's intended semantics are ambiguous in the baseline (section 8.3) |
+| ADM-06 after S3 suspend, Guest and Customer access returns 404 within 60 s | Implemented as a 30-second tenant-resolution cache TTL plus post-commit local invalidation, measured per identity and across two application instances (sections 8.3 and 9) | EVIDENCED locally, 7 cases, every assertion held; not verified in a deployed environment, so the gate item stays PARTIAL |
 
 ## 4. CI evidence (historical, head `2c909f34`)
 
@@ -186,66 +186,81 @@ What the baseline says. Section 19.3 (line 1704) lists S6 with `Audited: no`. Se
 rejected calls (6.1, 6.7)", and it does not carve S6 out. The two statements are not reconciled in
 the baseline text.
 
-What the implementation does. A successful S6 call writes nothing, which follows 19.3. A refused S6
-call writes exactly one REJECTED row, which follows 19.4 rule 9. The S6 handler carries no
-`@AdminActionName`, so the guard's fallback applies and the persisted `action` value is
-`ADMIN_UNRECOGNIZED_ROUTE` (`super-admin.guard.ts:56`, used by `actionOf` at line 73).
+What the implementation did until 2026-12-12. A successful S6 call wrote nothing (19.3) and a
+refused S6 call wrote exactly one REJECTED row (19.4 rule 9), but the S6 handler carried no
+`@AdminActionName`, so the guard's fallback applied and the persisted `action` value was
+`ADMIN_UNRECOGNIZED_ROUTE` (`super-admin.guard.ts:56`, used by `actionOf` at line 73). That value
+is a persisted string, not a label: `audit_log.action` is `text NOT NULL` with no value constraint
+(only `outcome` carries a CHECK). It read as "unrecognized route" for a route that is fully
+inventoried, and because it was not in `ADMIN_ACTIONS`, S5's `action` filter (validated against
+`ADMIN_ACTION_NAMES`) could not select those rows.
 
-What that value is. A persisted string, written through the same audit writer as every other
-refusal. `audit_log.action` is `text NOT NULL` with no value constraint (only `outcome` carries a
-CHECK), so the database stores it as written. Two consequences worth recording: the name reads as
-"unrecognized route" for a route that is fully inventoried and known, which is misleading; and the
-value is not in `ADMIN_ACTIONS`, so S5's `action` filter, which validates against
-`ADMIN_ACTION_NAMES`, cannot select those rows. Neither is a security defect and neither was
-changed here.
+What changed on 2026-12-12. The baseline now states the S6 clause explicitly (section 19.3: a
+successful read is not audited; a rejected S6 call is audited as REJECTED under
+`ADMIN_STATUS_READ`, per 19.4 rule 9). The implementation matches it: `ADMIN_STATUS_READ` is in
+`ADMIN_ACTIONS`, the S6 handler carries `@AdminActionName(ADMIN_ACTIONS.statusRead)`, the route
+inventory names it, and S5 can filter on it. Rows written before the change still carry
+`ADMIN_UNRECOGNIZED_ROUTE`; they are legacy, are not rewritten, and are not backfilled.
 
-Status: the refusal record is real and persisted, exactly one per attempt with zero ALLOWED rows.
-The naming and filterability gaps are recorded, and the 19.3 versus 19.4 tension is reported rather
-than resolved.
+Status: the refusal record is real and persisted, exactly one per attempt with zero ALLOWED rows,
+under a named action that the S5 filter selects. The 19.3 versus 19.4 tension is resolved by the
+baseline clause rather than by an implementation choice.
 
 ### 8.3 ADM-06 measured values (new)
 
-#### How the cache behaves, from the code
+#### What the implementation does now
 
-- The entry is created on a miss in `PrismaTenantResolver.resolve()`, and its expiry is stamped at
-  resolution time: `expiresAt = now + 60_000` (`prisma-tenant-resolver.ts:32-40`).
-- Nothing invalidates it on suspension. The resolver exposes no invalidation path and no admin code
-  path touches the cache; S3 writes `tenants.status` through the admin connection only.
-- The observed 404 is therefore normal TTL expiry of the entry the warming read wrote. There is no
-  explicit invalidation on suspend, and this document does not claim one.
+- The tenant-resolution cache TTL is 30 seconds (`prisma-tenant-resolver.ts`), not 60. The TTL is
+  the bound that holds on every instance, including instances that never saw the suspension.
+- A committed status change invalidates the entry locally: `AdminService.setTenantStatus` calls the
+  resolver's `invalidate(tenantCode)` after the transaction commits, never before, so a rejected or
+  rolled-back change cannot drop a cache entry for a state the database does not have. A failure in
+  the invalidation is swallowed and the TTL remains the bound; the committed change is never
+  reversed or reinterpreted.
+- One resolver per process: the provider moved into a global `TenancyModule`
+  (`infrastructure/prisma/tenancy.module.ts`) and `TENANT_CACHE` is `useExisting` on
+  `TENANT_RESOLVER`, so the admin path and the request guard share the same cache object.
+- An expired entry is never served as a fallback: a miss re-queries, and a failed query throws
+  rather than returning the stale tenant (`test/unit/tenant-resolver-cache.spec.ts`).
+- There is still no cross-process notification and no epoch row. Invalidation is local; the TTL is
+  the cross-instance mechanism.
 
-#### Measured intervals
+#### Measured, 2026-12-12, one Node process, two Nest application instances, one database
 
-Timer: `process.hrtime.bigint()`. The post-suspend timer starts when the suspension response
-completes. Polling interval 250 ms, ceiling 70,000 ms.
+Monotonic clock, 250 ms polling, 70,000 ms ceiling. The timer starts when the suspension response
+completes, so each figure includes the polling interval and the request latency.
 
-| Identity | warm_to_suspend_ms | post_suspend_to_first_404_ms | polls |
+| Case | warm_to_suspend_ms | post_suspend_to_first_404_ms | Polls |
 | --- | --- | --- | --- |
-| Guest (anonymous read of `/t/<code>/products`) | 182.1 | 59,984.9 | 236 |
-| Customer (same route with a Customer token) | 177.9 | 59,960.8 | 235 |
+| Guest, instance that served the suspension | 11.4 | 4.3 | 1 |
+| Customer, instance that served the suspension | 9.9 | 5.1 | 1 |
+| Guest, second instance that did not | 9.2 | 30,162.2 | 119 |
 
-The post-suspend figure includes the polling interval and the request latency, so it is an upper
-bound on the true propagation instant, not an exact measurement of it.
+The first two rows are local invalidation: the very next read 404s. The third is TTL expiry on an
+instance that never saw the suspension: it kept serving the tenant (first poll 200) and stopped at
+about the TTL. All three are under the 60,000 ms line. A single-instance number is never presented
+as cross-instance evidence, and the two-instance test is two Nest applications in one process with
+separate caches and a shared database, not a two-process deployment.
 
 #### Against the requirement
 
-The strict line is 60,000 ms. Both figures are under it, so the condition is satisfied by this
-measurement, narrowly. The arithmetic says why: post-suspend is about 60,000 minus warm-to-suspend
-plus a residual of polling and latency (60,000 − 182.1 = 59,817.9 against an observed 59,984.9, a
-residual of about 167 ms). The margin is the interval between the warming read and the suspension,
-so the bound holds only because that interval exceeded the polling residual; a cache warmed in the
-same millisecond as the suspension, polled at 250 ms, could report a first 404 just over 60,000 ms.
+The baseline clause (section 19.5, ADM-06) now reads: after a successfully committed suspension, a
+new Guest or Customer tenant-scoped request must get 404 no later than 60,000 ms after the
+suspension response completes, regardless of when the process's cache entry was populated, across
+application instances, assuming authoritative database availability. Locally that holds for the
+instance that served the suspension (about 5 ms) and for an instance that did not (about 30.2 s,
+with the TTL as the bound). The worst case is the TTL plus request latency, which is why the TTL is
+30 s rather than 60 s.
 
-The baseline's own semantics are ambiguous and this document does not resolve them. Section 19.3
-(line 1710) says "The suspend effect reaches Guests and Customers within the 60-second
-tenant-resolution cache window (6.7)"; ADM-06 (line 1734) says "After S3 suspend, Guest and Customer
-access to the tenant returns 404 within 60 seconds". The baseline neither requires the suspension to
-be instant nor requires the cache to be invalidated on suspend. Read as "within the cache window",
-the local measurement satisfies the requirement. Read strictly as "within 60 seconds of the
-suspension regardless of when the cache was warmed", it passes only by the margin above. That
-choice belongs to the user.
+Not proven: any deployed environment. The clause assumes authoritative database availability, and
+the failure path is proven only at the resolver level (an expired entry plus a failed read throws
+rather than serving stale).
 
-Local, one instance, not a deployed environment.
+#### History
+
+Before 2026-12-12 the design was a 60-second TTL with no invalidation, and the measured figures were
+59,984.9 ms (Guest) and 59,960.8 ms (Customer) with a margin equal to the warm-to-suspend interval.
+Those numbers are kept as the record of that design; they are superseded, not deleted.
 
 ### 8.4 CI on this head
 

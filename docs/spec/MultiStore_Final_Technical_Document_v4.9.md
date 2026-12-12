@@ -1702,7 +1702,7 @@ The functional surface in 19.3 is the same for A and B. Recommendation: B. The c
 | S3 | Suspend or reactivate a tenant | explicit | yes | yes, proposed |
 | S4 | Grant or revoke a Merchant membership (user, tenant, role) | explicit | yes | yes, proposed |
 | S5 | View the audit log (read only) | optional filter | yes (the read is itself logged) | no |
-| S6 | View system status: database ready, mail `OK` or `DEGRADED` (9.1 recovery), without calling Gmail | none | no | no |
+| S6 | View system status: database ready, mail `OK` or `DEGRADED` (9.1 recovery), without calling Gmail | none | no on success: successful reads are not audited, and rejected S6 calls are audited with outcome REJECTED under action `ADMIN_STATUS_READ`, in accordance with 19.4 rule 9 | no |
 | S7 | Start the one-time Gmail OAuth authorization (9.1.1 operator-only flow) | none | yes | to be decided under D3 |
 
 The suspend effect reaches Guests and Customers within the 60-second tenant-resolution cache window (6.7).
@@ -1731,7 +1731,7 @@ These add precision to the existing rules. None weakens a v4.7 requirement.
 | ADM-03 | Each operation, accepted or rejected, writes exactly one audit row with actor, tenant, operation and time | Integration |
 | ADM-04 | S3 and S4 are refused without a fresh step-up, once D3 is decided | API |
 | ADM-05 | The admin role has no grant on password hashes, tokens, codes or credentials (grants snapshot) | Migration |
-| ADM-06 | After S3 suspend, Guest and Customer access to the tenant returns 404 within 60 seconds | Integration |
+| ADM-06 | Following a successfully committed tenant suspension, any new tenant-scoped request initiated by a Guest or Customer must receive 404 no later than 60,000 ms after the suspension response completes, regardless of when the relevant process's tenant-resolution cache entry was populated. The requirement applies across application instances, assuming authoritative database availability. A maximum 30-second tenant-resolution cache TTL and post-commit local invalidation are the accepted implementation approach. Expired cache entries must not be served as a fallback when resolution fails. | Integration |
 
 ## 20. Phase 1 features and deferred features (new in v4.8)
 

@@ -48,8 +48,11 @@ describe('IP-8 admin domain rules', () => {
     expect(new Set(ADMIN_ACTION_NAMES).size).toBe(ADMIN_ACTION_NAMES.length);
     expect(ADMIN_ACTION_NAMES).toContain(ADMIN_ACTIONS.tenantList);
     expect(ADMIN_ACTION_NAMES).toContain(ADMIN_ACTIONS.stepUp);
-    // S6 system status is deliberately not an audited action (spec 19.3).
-    expect(ADMIN_ACTION_NAMES.some((n) => n.includes('STATUS_READ'))).toBe(false);
+    // S6 is not audited on success (spec 19.3), but a refused S6 call has its own action name so
+    // the S5 filter can select it (19.4 rule 9).
+    expect(ADMIN_ACTION_NAMES).toContain(ADMIN_ACTIONS.statusRead);
+    expect(ADMIN_ACTIONS.statusRead).toBe('ADMIN_STATUS_READ');
+    expect(ADMIN_ACTION_NAMES.some((n) => n === 'ADMIN_UNRECOGNIZED_ROUTE')).toBe(false);
     expect(STEP_UP_WINDOW_MS).toBe(5 * 60_000);
   });
 

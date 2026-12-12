@@ -55,8 +55,11 @@ describe('IP-8 admin route inventory', () => {
       expect(route.tests.length).toBeGreaterThan(0);
       expect(route.controller).toBeTruthy();
       expect(route.handler).toBeTruthy();
-      // Every route is either an audited operation or explicitly one the spec leaves unaudited.
-      if (route.auditAction === null) expect(route.operation).toBe('S6');
+      // Every route names the action its refusals are recorded under; S6 is the one route whose
+      // success is not audited, and its refusals use ADMIN_STATUS_READ rather than a generic
+      // marker, so the S5 filter can select them.
+      expect(route.auditAction).toBeTruthy();
+      if (route.operation === 'S6') expect(route.auditAction).toBe('ADMIN_STATUS_READ');
       expect(route.auditOnRefusal).toBe(true);
     }
   });

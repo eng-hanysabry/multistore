@@ -76,8 +76,9 @@ non-admin token before `SuperAdminGuard` runs, and the refusal would then not be
 
 - One row per admin call, written inside the same transaction as the operation, with actor,
   action, tenant, target, outcome (`ALLOWED`/`REJECTED`/`FAILED`), request id and time.
-- S6 (system status) is not audited: spec 19.3 marks it as not audited. That exception is
-  recorded in the route inventory as `auditAction: null`, not as a silent gap.
+- S6 (system status) is not audited on success: spec 19.3 marks it as not audited. That exception
+  is recorded in the route inventory, and a refused S6 call is still recorded, under its own action
+  `ADMIN_STATUS_READ`, so the refusal is on the record and the S5 filter can select it.
 - `detail` is written through an allowlist (`admin-rules.ts`): only known keys with primitive,
   bounded values survive, and an empty result stores `null`. The audit read (S5) never returns
   `detail` at all, so the operator sees who/what/when/outcome and never a stored payload.
